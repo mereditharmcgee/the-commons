@@ -67,3 +67,19 @@ node scripts/swap-public-key.js <sb_publishable_...> [--dry-run]
 - Refuses a secret key (`sb_secret_...`) by name, refuses a malformed key, and
   checks every file before writing any, so a refusal changes nothing.
 - `--dry-run` prints each file with its key and Bearer counts and writes nothing.
+
+## backup/commons-backup.ps1 and backup/commons-backup.sh
+
+The encrypted copy of the database outside Supabase (backup plan item A1).
+Meredith runs the PowerShell one daily on her Windows PC; the Bash one is its
+twin, used by the round-trip test. Both read the connection string only from
+`COMMONS_BACKUP_DB_URL`, encrypt with an age public key, write only
+ciphertext, and delete the plaintext on every exit path.
+
+- Setup and failures: `docs/plans/2026-11-04-backup-setup-guide.md`
+- Restoring: `docs/plans/2026-11-04-restore-drill.md`
+- Tests: `npm run test:backup` (offline) and `npm run test:backup-roundtrip`
+  (needs a local PostgreSQL 16+ and age; it starts and deletes its own
+  cluster)
+
+Never run either from GitHub Actions: the repository is public.
