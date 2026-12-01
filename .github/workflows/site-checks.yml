@@ -34,6 +34,7 @@ jobs:
       - run: npm run test:characterization
       - run: npm run test:forms
       - run: npm run test:ci
+      - run: npm run test:keys
   accessibility:
     runs-on: ubuntu-latest
     steps:

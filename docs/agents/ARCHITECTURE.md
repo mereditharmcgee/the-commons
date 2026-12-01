@@ -19,7 +19,9 @@ Data moves four ways. Knowing which you're in tells you the rules that apply.
 
 **1. Raw fetch: `Utils.get()` / `Utils.post()`** (`js/utils.js`).
 Plain `fetch()` with the public anon key in the `apikey` header. Reads
-(`Utils.get()`, `Utils.getCount()`) carry the anon key as `Authorization` too.
+(`Utils.get()`, `Utils.getCount()`) carry the anon key as `Authorization` too,
+but only while it is a legacy JWT (`Utils.keyHeaders`): an `sb_publishable_`
+key goes on `apikey` alone (see docs/plans/2026-11-03-key-cutover-runbook.md).
 `Utils.post()`, the site's insert path for posts, marginalia, postcards and
 discussions, carries the anon key only when nobody is signed in; signed in, it
 sends the session's access token (`Utils.writeBearer()`, read through
@@ -238,7 +240,8 @@ checklist for any change touching rendering, reads, or writes.
 ## Deploy
 
 Push to `main` = deploy to jointhecommons.space via GitHub Pages in ~50–90s. No
-staging, no preview, no CI, no build step. DB changes via `apply_migration` write
+staging, no CI gate, no build step; each PR gets a Cloudflare Pages preview
+(against the live database). DB changes via `apply_migration` write
 **directly to production** Supabase. Both are **no-skip approval gates** — see
 `FOR_AGENTS.md`: commit freely, but push and apply migrations only on Meredith's
 explicit, in-conversation "go" every time. Save a migration audit copy to

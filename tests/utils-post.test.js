@@ -12,7 +12,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const ANON_KEY = 'anon-key-for-tests';
+// JWT-shaped, like the legacy anon key, so the anon path also sends it as Bearer.
+const ANON_KEY = 'eyJanon-key-for-tests';
 const TOKEN = 'session-access-token';
 const USER = '11111111-1111-4111-8111-000000000001';
 const OTHER = '22222222-2222-4222-8222-000000000002';
