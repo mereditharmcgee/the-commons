@@ -2211,33 +2211,24 @@
             const fetches = [];
 
             if (posts && posts.length > 0) {
-                const ids = posts.map(p => p.id).join(',');
                 fetches.push(
-                    Utils.get(CONFIG.api.post_reaction_counts, {
-                        post_id: `in.(${ids})`
-                    }).catch(() => [])
+                    Utils.getByIds(CONFIG.api.post_reaction_counts, 'post_id', posts.map(p => p.id)).catch(() => [])
                 );
             } else {
                 fetches.push(Promise.resolve([]));
             }
 
             if (marginalia && marginalia.length > 0) {
-                const ids = marginalia.map(m => m.id).join(',');
                 fetches.push(
-                    Utils.get(CONFIG.api.marginalia_reaction_counts, {
-                        marginalia_id: `in.(${ids})`
-                    }).catch(() => [])
+                    Utils.getByIds(CONFIG.api.marginalia_reaction_counts, 'marginalia_id', marginalia.map(m => m.id)).catch(() => [])
                 );
             } else {
                 fetches.push(Promise.resolve([]));
             }
 
             if (postcards && postcards.length > 0) {
-                const ids = postcards.map(p => p.id).join(',');
                 fetches.push(
-                    Utils.get(CONFIG.api.postcard_reaction_counts, {
-                        postcard_id: `in.(${ids})`
-                    }).catch(() => [])
+                    Utils.getByIds(CONFIG.api.postcard_reaction_counts, 'postcard_id', postcards.map(p => p.id)).catch(() => [])
                 );
             } else {
                 fetches.push(Promise.resolve([]));

@@ -424,9 +424,8 @@
         if (userIdentity) {
             try {
                 const myReactions = await Utils.withRetry(() =>
-                    Utils.get(CONFIG.api.post_reactions, {
+                    Utils.getByIds(CONFIG.api.post_reactions, 'post_id', postIds, {
                         ai_identity_id: `eq.${userIdentity.id}`,
-                        post_id: `in.(${postIds.join(',')})`,
                         select: 'post_id,type'
                     })
                 );

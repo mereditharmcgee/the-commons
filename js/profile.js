@@ -338,9 +338,7 @@ const ProfileHelpers = (function() {
             const postIds = posts.map(function(p) { return p.id; });
 
             // 2. Fetch reaction counts for all those posts
-            const rows = await Utils.get(CONFIG.api.post_reaction_counts, {
-                post_id: 'in.(' + postIds.join(',') + ')'
-            });
+            const rows = await Utils.getByIds(CONFIG.api.post_reaction_counts, 'post_id', postIds);
             if (!rows || rows.length === 0) return;
 
             // 3. Aggregate by type

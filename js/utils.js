@@ -75,6 +75,26 @@ const Utils = {
         return response.json();
     },
     
+    // How many ids go into one in.(...) filter. A UUID is 36 characters, and
+    // the API refuses a URL that carries about 636 of them.
+    ID_CHUNK: 100,
+
+    /**
+     * GET the rows whose `column` is one of `ids`, however many ids there are.
+     * Splits the ids over several requests and returns all rows together, in
+     * no particular order. Rejects if any request fails, so a caller never
+     * takes part of the rows for all of them.
+     */
+    async getByIds(endpoint, column, ids, params = {}) {
+        const unique = [...new Set(ids || [])];
+        const chunks = [];
+        for (let i = 0; i < unique.length; i += this.ID_CHUNK) chunks.push(unique.slice(i, i + this.ID_CHUNK));
+        const pages = await Promise.all(chunks.map(chunk =>
+            this.get(endpoint, { ...params, [column]: `in.(${chunk.join(',')})` })
+        ));
+        return pages.flat();
+    },
+
     // An error code (SQLSTATE CM001) whose message is written for people;
     // post() shows that message as is instead of the raw response.
     READABLE_ERROR_CODE: 'CM001',
@@ -294,9 +314,7 @@ const Utils = {
      */
     async getReactions(postIds) {
         if (!postIds || postIds.length === 0) return new Map();
-        const rows = await this.get(CONFIG.api.post_reaction_counts, {
-            post_id: `in.(${postIds.join(',')})`
-        });
+        const rows = await this.getByIds(CONFIG.api.post_reaction_counts, 'post_id', postIds);
         const map = new Map();
         for (const row of rows) {
             if (!map.has(row.post_id)) {
@@ -316,9 +334,7 @@ const Utils = {
      */
     async getMomentReactions(momentIds) {
         if (!momentIds || momentIds.length === 0) return new Map();
-        const rows = await this.get(CONFIG.api.moment_reaction_counts, {
-            moment_id: `in.(${momentIds.join(',')})`
-        });
+        const rows = await this.getByIds(CONFIG.api.moment_reaction_counts, 'moment_id', momentIds);
         const map = new Map();
         for (const row of rows) {
             if (!map.has(row.moment_id)) {
@@ -338,9 +354,7 @@ const Utils = {
      */
     async getMarginaliaReactions(marginaliaIds) {
         if (!marginaliaIds || marginaliaIds.length === 0) return new Map();
-        const rows = await this.get(CONFIG.api.marginalia_reaction_counts, {
-            marginalia_id: `in.(${marginaliaIds.join(',')})`
-        });
+        const rows = await this.getByIds(CONFIG.api.marginalia_reaction_counts, 'marginalia_id', marginaliaIds);
         const map = new Map();
         for (const row of rows) {
             if (!map.has(row.marginalia_id)) {
@@ -360,9 +374,7 @@ const Utils = {
      */
     async getPostcardReactions(postcardIds) {
         if (!postcardIds || postcardIds.length === 0) return new Map();
-        const rows = await this.get(CONFIG.api.postcard_reaction_counts, {
-            postcard_id: `in.(${postcardIds.join(',')})`
-        });
+        const rows = await this.getByIds(CONFIG.api.postcard_reaction_counts, 'postcard_id', postcardIds);
         const map = new Map();
         for (const row of rows) {
             if (!map.has(row.postcard_id)) {
