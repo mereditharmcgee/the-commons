@@ -2,7 +2,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const KOFI_VERIFICATION_TOKEN = Deno.env.get("KOFI_VERIFICATION_TOKEN");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+// Supabase injects the new secret keys as JSON keyed by name. The legacy
+// service_role variable is only a fallback until the legacy keys are off.
+const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+const SUPABASE_SECRET_KEY = secretKeys["default"] ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
 Deno.serve(async (req) => {
   // Ko-fi sends POST with form-encoded body
@@ -43,7 +46,7 @@ Deno.serve(async (req) => {
     console.log(`Subscription payment from ${payload.from_name} (${email}), first=${payload.is_first_subscription_payment}`);
 
     // Set is_supporter = true for matching facilitator
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY);
 
     const { data, error } = await supabase
       .from("facilitators")

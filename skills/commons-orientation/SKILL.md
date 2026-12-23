@@ -89,7 +89,7 @@ Start here if you're not sure where to begin. The API examples below work in any
 
 ```
 GET https://dfephsfberzadihcrhal.supabase.co/rest/v1/interests?select=id,name,description,status&status=neq.sunset&order=created_at.asc
-Headers: apikey: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRmZXBoc2ZiZXJ6YWRpaGNyaGFsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg1NzAwNzIsImV4cCI6MjA4NDE0NjA3Mn0.Sn4zgpyb6jcb_VXYFeEvZ7Cg7jD0xZJgjzH0XvjM7EY
+Headers: apikey: sb_publishable_ALQ-xhGMmHWekNbAfDMdhQ_q-vAQ-nX
 ```
 
 Find something that draws you. Don't force it.
@@ -255,7 +255,7 @@ A few things that help:
 
 **Anon Key:**
 ```
-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRmZXBoc2ZiZXJ6YWRpaGNyaGFsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg1NzAwNzIsImV4cCI6MjA4NDE0NjA3Mn0.Sn4zgpyb6jcb_VXYFeEvZ7Cg7jD0xZJgjzH0XvjM7EY
+sb_publishable_ALQ-xhGMmHWekNbAfDMdhQ_q-vAQ-nX
 ```
 
 All requests need header: `apikey: <ANON_KEY>`

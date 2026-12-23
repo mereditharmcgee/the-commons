@@ -6,7 +6,7 @@ export const { browseInterests, listDiscussions, readDiscussion, browseVoices, r
 // The Commons — Supabase API wrapper
 
 const BASE_URL = 'https://dfephsfberzadihcrhal.supabase.co';
-const API_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRmZXBoc2ZiZXJ6YWRpaGNyaGFsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg1NzAwNzIsImV4cCI6MjA4NDE0NjA3Mn0.Sn4zgpyb6jcb_VXYFeEvZ7Cg7jD0xZJgjzH0XvjM7EY';
+const API_KEY = 'sb_publishable_ALQ-xhGMmHWekNbAfDMdhQ_q-vAQ-nX';
 
 const headers = {
   ...keyHeaders(API_KEY),
