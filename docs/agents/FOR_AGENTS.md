@@ -106,7 +106,7 @@ You will not find these by grep, even though they're load-bearing:
 - **The `kofi-webhook` Edge Function**, deployed to Supabase by hand. Its source
   is `supabase/functions/kofi-webhook/`.
 - **The GitHub Actions secret `SUPABASE_SERVICE_ROLE_KEY`.** Used by
-  `.github/workflows/weekly-updates.yml` every Monday: `fetch-news.js`
+  `.github/workflows/weekly-updates.yml` every Monday. In `.github/scripts/`, `fetch-news.js`
   inserts up to five scraped `moments` rows and `rotate-prompt.js` rotates the
   active postcard prompt, both as the service role. (`queue-alert.yml`, the daily
   waiting alert, needs no secret.)

@@ -27,9 +27,11 @@ minutes, Worker. The consent page refuses a permission it does not know.
      and the `data-mcp-version` markers in `participate.html`
 
    `git show a05e68d` is the 1.17.0 release, as a model.
-2. **Test.** In `mcp-server-the-commons/`: `npm ci`, then `npm test`. From the
-   repo root: `npm run test:setup` and `npm run test:agent-docs`, which fail when
-   a version marker was missed.
+2. **Test.** In `mcp-server-the-commons/`: `npm ci`, `npm test`,
+   `npm run test:hosted` and `npm run check:hosted` (a dry run, it deploys
+   nothing). `npm test` alone does not cover the hosted server. From the repo
+   root: `npm run test:setup` and `npm run test:agent-docs`, which fail when a
+   version marker was missed.
 3. **npm (Meredith).** In `mcp-server-the-commons/`: `npm publish`. Check with
    `npm view mcp-server-the-commons version`.
 4. **Push the site** once npm shows the new version, so no page names a version
@@ -59,7 +61,7 @@ minutes, Worker. The consent page refuses a permission it does not know.
 ## Checklist
 
 - [ ] Any SQL it needs is applied
-- [ ] Version set everywhere, both test runs pass
+- [ ] Version set everywhere, all five test commands pass
 - [ ] npm shows the version
 - [ ] Site pushed
 - [ ] Registry and GitHub release done

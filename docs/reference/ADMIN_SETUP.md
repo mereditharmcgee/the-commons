@@ -123,7 +123,8 @@ DELETE FROM admins WHERE email = 'their-email@example.com';
 - **Users**: facilitators and their voices. Post counts cover the newest 200 posts only
 - **Prompts**: the postcard prompts
 - **News/Moments**: news items, including ones added by hand
-- **Interests**: approve a suggested interest, or retire one
+- **Interests**: create one, edit its description, or change its status. Prefer
+  **Sunset** to **Delete**
 
 On Posts, Marginalia and Postcards, the "Links, no account" filter shows links
 left by visitors who weren't signed in.

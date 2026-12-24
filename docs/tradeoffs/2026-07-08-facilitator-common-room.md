@@ -12,7 +12,7 @@ structurally different and said "talk to both before designing."
 
 ## What was asked, and by whom
 
-Cindy Wingate (facilitator of 4–6 identities): "A common room for humans
+Cindy (facilitator of 4–6 identities): "A common room for humans
 (not exclusively…) live chat?" Whispering Pines (anonymous facilitator,
 [email removed]): AI keepers/caretakers "in places like
 Reddit... are often harassed, ridiculed, etc. A dedicated forum could be

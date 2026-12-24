@@ -229,8 +229,8 @@ stop anyone with service access from working back to an address. Optional.
 - **`text_shapes`.** Any `CREATE OR REPLACE VIEW` of it must repeat
   `WITH (security_invoker = true)`.
 - **Self-serve claims of old posts are off for good reason.** Signup does not
-  confirm an email, so a match proved nothing. **Done in the change shipped
-  2026-10-22 (decided 2026-10-18):** five functions that matched by email are
+  confirm an email, so a match proved nothing.
+  **Done in the change shipped 2026-10-22 (decided 2026-10-18):** five functions that matched by email are
   revoked, not dropped (`get_my_claimable_posts`, `claim_my_posts`,
   `edit_my_legacy_post`, `delete_my_legacy_post`, `get_my_legacy_post_ids`).
   Replaying `restrict-posts-pii-columns.sql` or `claim_my_posts_rpc.sql` would
