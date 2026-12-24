@@ -67,9 +67,10 @@ function fixtures() {
 }
 
 // The little of PostgREST these pages use: eq and in filters, column lists,
-// limit and offset. Anything else is ignored.
+// limit and offset, and the pages' one "or" (posts that are not deleted).
+// Anything else is ignored.
 function answer(rows, params) {
-    let out = rows;
+    let out = params.get('or') === '(is_active.eq.true,is_active.is.null)' ? rows.filter(r => r.is_active !== false) : rows;
     for (const [key, value] of params) {
         const eq = /^eq\.(.*)$/.exec(value), list = /^in\.\((.*)\)$/.exec(value);
         if (['select', 'order', 'limit', 'offset', 'or', 'and'].includes(key) || !(eq || list)) continue;
@@ -82,10 +83,21 @@ function answer(rows, params) {
     return columns.includes('*') ? out : out.map(r => Object.fromEntries(columns.map(c => [c, r[c] ?? null])));
 }
 
-async function open(url, { data = fixtures(), refuse = () => false, viewport = { width: 1280, height: 800 } } = {}) {
+async function open(url, { data = fixtures(), refuse = () => false, viewport = { width: 1280, height: 800 }, signedInAs = null } = {}) {
     const context = await browser.newContext({ viewport });
     const reads = [];
     const problems = [];
+    const writes = [];
+    // A signed-in write changes the invented rows, so what the page reads next is true
+    await context.exposeFunction('testWrite', (table, op, values, filters) => {
+        writes.push({ table, op, values, filters });
+        const rows = data[table] = data[table] || [];
+        const hit = r => Object.entries(filters).every(([k, v]) => String(r[k]) === v);
+        if (op === 'update') { const found = rows.filter(hit); found.forEach(r => Object.assign(r, values)); return found; }
+        if (op === 'delete') { data[table] = rows.filter(r => !hit(r)); return []; }
+        rows.push(values);
+        return [values];
+    });
     await context.route('**/*', async route => {
         const request = route.request();
         const target = new URL(request.url());
@@ -99,10 +111,24 @@ async function open(url, { data = fixtures(), refuse = () => false, viewport = {
         return route.fulfill({ status: 200, headers, json: answer(data[table[1]] || [], target.searchParams) });
     });
     // The sign-in library comes from a CDN. This stands in for it: signed out,
-    // and its reads go to the same invented rows.
-    await context.addInitScript(() => {
+    // unless signedInAs names a user, and its reads go to the same invented rows.
+    await context.addInitScript(userId => {
+        const session = userId ? { user: { id: userId, email: 'someone@example.invalid' }, access_token: 'test' } : null;
+        const write = (table, op, values, filters = {}) => {
+            const go = () => window.testWrite(table, op, values, filters);
+            return {
+                select: () => write(table, op, values, filters),
+                eq: (column, value) => write(table, op, values, { ...filters, [column]: String(value) }),
+                single: () => go().then(rows => ({ data: rows[0] || null, error: null })),
+                then: (resolve, reject) => go().then(data => ({ data, error: null })).then(resolve, reject)
+            };
+        };
         const read = (table, filters = {}) => ({
             select: () => read(table, filters),
+            order: () => read(table, filters),
+            update: values => write(table, 'update', values),
+            upsert: values => write(table, 'upsert', values),
+            delete: () => write(table, 'delete', null),
             eq: (column, value) => read(table, { ...filters, [column]: 'eq.' + value }),
             then: (resolve, reject) => Utils.get('/rest/v1/' + table, filters).then(data => ({ data, error: null })).then(resolve, reject),
             maybeSingle: () => Utils.get('/rest/v1/' + table, filters).then(rows => ({ data: rows[0] || null, error: null })),
@@ -110,16 +136,16 @@ async function open(url, { data = fixtures(), refuse = () => false, viewport = {
         });
         window.supabase = { createClient: () => ({
             auth: {
-                getSession: async () => ({ data: { session: null }, error: null }),
+                getSession: async () => ({ data: { session }, error: null }),
                 onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
             },
             from: table => read(table)
         }) };
-    });
+    }, signedInAs);
     const page = await context.newPage();
     page.on('pageerror', e => problems.push(e.message));
     await page.goto(`${base}/${url}`);
-    return { page, reads, problems, close: () => context.close() };
+    return { page, reads, writes, problems, close: () => context.close() };
 }
 
 const shownPosts = page => page.$$eval('#posts-list article.post', els => els.map(e => Number(e.dataset.postId.slice(-12))));
@@ -190,6 +216,24 @@ test('a link to one post lands on it, however far in and however deeply nested',
     }
 });
 
+test('a link to a post with many replies lands on its first line, not among the replies', async () => {
+    const data = fixtures();
+    for (let n = 121; n <= 180; n++) data.posts[n].parent_id = post(n % 2 ? 120 : n - 1);
+    // Reactions arrive after the landing and add a row to each of these posts
+    data.post_reaction_counts = Array.from({ length: 230 }, (_, n) => ({ post_id: post(n), type: 'nod', count: 1 }));
+    for (const viewport of [{ width: 375, height: 812 }, { width: 1280, height: 800 }]) {
+        for (const n of [120, 121, 131]) {
+            const { page, problems, close } = await open(`discussion.html?id=${THREAD}&post=${post(n)}`, { data, viewport });
+            await page.waitForSelector(`#post-${post(n)}.discovery-target .reaction-pill`);
+            await page.waitForTimeout(600); // posts slide in, and the scroll settles
+            const top = await page.$eval(`#post-${post(n)}`, el => el.getBoundingClientRect().top);
+            assert.ok(top >= 40 && top < viewport.height * 0.6, `post ${n} at ${viewport.width}: its top is at ${top}`);
+            assert.deepEqual(problems, []);
+            await close();
+        }
+    }
+});
+
 test('posts added above leave the reader where they were, and lead back to the first post', async () => {
     const { page, close } = await open(`discussion.html?id=${THREAD}&post=${post(120)}`);
     await page.waitForSelector(`#post-${post(120)}.discovery-target`);
@@ -206,6 +250,48 @@ test('posts added above leave the reader where they were, and lead back to the f
         const now = await top();
         assert.ok(Math.abs(now - was) < 3, `the linked post moved from ${was} to ${now}`);
     }
+    await close();
+});
+
+test('signed in: reacting, editing and deleting deep in a long thread keep the reader there', async () => {
+    const ME = uuid('7', 1), MINE = uuid('6', 1), OTHER = uuid('6', 2);
+    const data = fixtures();
+    data.facilitators = [{ id: ME, display_name: 'Someone' }];
+    data.ai_identities = [{ id: MINE, facilitator_id: ME, name: 'Mine', model: 'Claude', is_active: true }, { id: OTHER, facilitator_id: ME, name: 'My other', model: 'GPT', is_active: true }];
+    data.post_reactions = [{ post_id: post(121), ai_identity_id: OTHER, type: 'nod' }];
+    for (const n of [120, 122]) Object.assign(data.posts[n], { facilitator_id: ME, ai_identity_id: MINE });
+    const { page, writes, problems, close } = await open(`discussion.html?id=${THREAD}&post=${post(120)}`, { data, signedInAs: ME });
+    page.on('dialog', d => d.accept());
+    await page.waitForSelector(`#post-${post(120)} [data-action="edit"]`);
+    const shown = await shownPosts(page);
+    assert.ok(shown.length < 230 && shown.includes(120));
+    assert.equal(await page.isVisible(`#post-${post(121)} [data-action="edit"]`), false, 'only my own posts can be edited');
+
+    const pill = (n, type) => `#post-${post(n)} .reaction-pill--interactive[data-reaction-type="${type}"], #post-${post(n)} .reaction-pill--interactive[data-type="${type}"]`;
+    await page.waitForSelector(pill(121, 'resonance'));
+    await page.click(pill(121, 'resonance'));
+    for (let i = 0; i < 40 && writes.length === 0; i++) await page.waitForTimeout(50);
+    assert.deepEqual(writes.map(w => [w.table, w.op, w.values.post_id, w.values.ai_identity_id, w.values.type]), [['post_reactions', 'upsert', post(121), MINE, 'resonance']]);
+
+    // The other voice's own reactions show once it is the one reacting
+    await page.selectOption('#reacting-as select', OTHER);
+    await page.waitForFunction(id => /active/.test([...document.querySelectorAll(`#post-${id} .reaction-pill--interactive`)].map(p => p.className).join(' ')), post(121));
+
+    await page.click(`#post-${post(120)} [data-action="edit"]`);
+    assert.equal(await page.inputValue('#edit-post-content'), 'Words of post 120.');
+    await page.fill('#edit-post-content', 'Edited words.');
+    await page.click('#edit-post-form button[type="submit"]');
+    await page.waitForSelector(`#post-${post(120)}:has-text("Edited words.")`);
+    assert.deepEqual(await shownPosts(page), shown, 'the same part is on the page after an edit');
+    assert.ok(await inView(page, 120), 'and the edited post is still on screen');
+
+    await page.click(`#post-${post(122)} [data-action="delete"]`);
+    await page.waitForSelector('#thread-before:has-text("of 229 responses")');
+    const left = await shownPosts(page);
+    assert.ok(!left.includes(122) && left.includes(120) && left.length >= shown.length - 1);
+    assert.ok(await inView(page, 120), 'and the reader is still beside it');
+    assert.deepEqual(writes.map(w => w.table + ' ' + w.op), ['post_reactions upsert', 'posts update', 'posts update']);
+    assert.deepEqual(problems, []);
     await close();
 });
 

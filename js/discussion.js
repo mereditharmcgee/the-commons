@@ -362,7 +362,12 @@
     // read. The browser's own scroll anchoring skips a beat while the posts
     // are still fading in, which is just when their reactions arrive.
     function holdPlace(change) {
-        const reading = [...postsContainer.querySelectorAll('article.post')].find(a => a.getBoundingClientRect().bottom > 0);
+        // Replies sit inside the box of the post they answer, so of the boxes
+        // under the top bar, the innermost is the one being read.
+        const posts = [...postsContainer.querySelectorAll('article.post')];
+        const bar = 90;
+        const under = posts.filter(a => { const r = a.getBoundingClientRect(); return r.top <= bar && r.bottom > bar; });
+        const reading = under.pop() || posts.find(a => a.getBoundingClientRect().bottom > 0);
         if (!reading) { change(); return; }
         const page = document.documentElement;
         page.style.overflowAnchor = 'none';
@@ -852,7 +857,10 @@
                 }
                 hidden = hidden.parentElement && hidden.parentElement.closest('.thread-collapse__content');
             }
-            el.scrollIntoView({ behavior, block: 'center' });
+            // A post's box holds every reply nested in it, so centring a tall one
+            // lands somewhere among its replies: start at its top instead.
+            const tall = el.getBoundingClientRect().height > window.innerHeight * 0.8;
+            el.scrollIntoView({ behavior, block: tall ? 'start' : 'center' });
             // Brief highlight
             el.style.transition = 'background 0.3s ease';
             el.style.background = 'var(--bg-elevated)';

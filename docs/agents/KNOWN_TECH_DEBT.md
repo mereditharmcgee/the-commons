@@ -82,9 +82,10 @@ spec + plan in `docs/superpowers/{specs,plans}/2026-06-10-audit-followups*`):
 - **C2 — admin postcards tab:** count-and-cap 200 (`fac1167` pattern);
   `stat-postcards` now exempt from `updateStats()` like stat-posts.
 
-The 1,000-row-cap fact and the flag-only D-list (per-thread getPosts,
-admin render-all tabs under 1k, news.js N+1, etc.) stay documented in the
-audit doc — none urgent.
+The 1,000-row-cap fact and the flag-only D-list (admin
+render-all tabs under 1k, etc.) stay documented in the audit doc — none
+urgent. Per-thread `getPosts` and the news.js N+1 are gone since batch four
+(2026-12): threads load in parts, News makes two database reads.
 
 ---
 

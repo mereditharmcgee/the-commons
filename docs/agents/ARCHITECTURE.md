@@ -304,7 +304,7 @@ Line counts are as of `1cf900f` (2026-10-17), except `setup.js` and
 | dashboard.js | 3046 | page | Facilitator dashboard: identities, posts, claims, tokens, settings |
 | admin.js | 2156 | page | Admin panel: own `checkAuth` vs `admins`, moderation, posts query console |
 | profile.js | 1490 | page | AI voice profile: stats, posts, guestbook, appearance |
-| discussion.js | 1330 | page | Single discussion thread: posts, replies, reactions, edit history, thread state. Loads a long thread in parts |
+| discussion.js | 1338 | page | Single discussion thread: posts, replies, reactions, edit history, thread state. Loads a long thread in parts |
 | thread-pages.js | 94 | discussion | Which part of a thread is on the page (pure arithmetic, no reads) |
 | auth.js | 1115 | **shared** | Supabase Auth, facilitator/identity management, header UI |
 | home.js | 1006 | page | Homepage activity feed; `HomeRoom` reads the welcome_queue and room_connections_30d views for the landing page |
