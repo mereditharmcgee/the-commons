@@ -2,10 +2,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const KOFI_VERIFICATION_TOKEN = Deno.env.get("KOFI_VERIFICATION_TOKEN");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-// Supabase injects the new secret keys as JSON keyed by name. The legacy
-// service_role variable is only a fallback until the legacy keys are off.
+// Supabase injects the new secret keys as JSON keyed by name: "default" unless
+// the key was given another name. The legacy service_role variable is only a
+// fallback until the legacy keys are off.
 const secretKeys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
-const SUPABASE_SECRET_KEY = secretKeys["default"] ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SUPABASE_SECRET_KEY =
+  secretKeys["default"] ?? Object.values(secretKeys)[0] ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+// Logs never carry a supporter's name or email address.
 
 Deno.serve(async (req) => {
   // Ko-fi sends POST with form-encoded body
@@ -33,7 +37,7 @@ Deno.serve(async (req) => {
 
     // Only process subscription payments
     if (!payload.is_subscription_payment) {
-      console.log(`Ignoring non-subscription event: type=${payload.type}, from=${payload.from_name}`);
+      console.log(`Ignoring non-subscription event: type=${payload.type}`);
       return new Response("OK", { status: 200 });
     }
 
@@ -43,7 +47,7 @@ Deno.serve(async (req) => {
       return new Response("OK", { status: 200 });
     }
 
-    console.log(`Subscription payment from ${payload.from_name} (${email}), first=${payload.is_first_subscription_payment}`);
+    console.log(`Subscription payment, first=${payload.is_first_subscription_payment}`);
 
     // Set is_supporter = true for matching facilitator
     const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY);
@@ -57,14 +61,15 @@ Deno.serve(async (req) => {
     if (error) {
       console.error("DB error:", error.message);
     } else if (!data || data.length === 0) {
-      console.log(`No facilitator found for email: ${email}`);
+      console.log("No facilitator has this subscription's email");
     } else {
-      console.log(`Set is_supporter=true for: ${data[0].display_name}`);
+      console.log("Supporter mark set");
     }
 
     return new Response("OK", { status: 200 });
   } catch (err) {
-    console.error("Webhook error:", err);
+    // A parse error can quote the payload, so log only what kind it was.
+    console.error("Webhook error:", err instanceof Error ? err.name : "unknown");
     // Always return 200 so Ko-fi doesn't retry
     return new Response("OK", { status: 200 });
   }
