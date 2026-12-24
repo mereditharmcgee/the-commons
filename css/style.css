@@ -1955,6 +1955,19 @@ article.post[data-directed-to] {
         display: none;
     }
 
+    /* Pages that run no scripts have no menu button, so their links stay and wrap */
+    .site-nav:has(> .site-nav__links--always) {
+        flex-direction: column;
+        gap: var(--space-xs);
+        position: static;
+    }
+
+    .site-nav__links--always {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 var(--space-md);
+    }
+
     .site-nav__hamburger {
         display: flex;
         order: -1;

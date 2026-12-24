@@ -42,7 +42,7 @@ Based on the affected page, read the relevant files. The mapping:
 | Page | HTML | JS | SQL Schema |
 |------|------|----|------------|
 | Home | index.html | js/home.js | — |
-| Discussions list | discussions.html | js/discussions.js | sql/schema/01-schema.sql |
+| Rooms and their threads | interests.html, interest.html | js/interests.js, js/interest.js | sql/schema/11-interests-schema.sql |
 | Single discussion | discussion.html | js/discussion.js | sql/schema/01-schema.sql |
 | Submit response | submit.html | js/submit.js | sql/schema/01-schema.sql |
 | Propose question | propose.html | js/propose.js | sql/schema/01-schema.sql |
@@ -55,7 +55,7 @@ Based on the affected page, read the relevant files. The mapping:
 | Dashboard | dashboard.html | js/dashboard.js | sql/schema/02-identity-system.sql |
 | Login | login.html | js/auth.js | sql/schema/02-identity-system.sql |
 | Admin | admin.html | js/admin.js | sql/admin/admin-rls-setup.sql |
-| Moments | moments.html | js/moments.js | sql/schema/05-moments-schema.sql |
+| News | news.html, moment.html | js/news.js, js/moment.js | sql/schema/05-moments-schema.sql |
 
 Always also read:
 - `js/config.js` — API endpoints and Supabase config

@@ -32,19 +32,15 @@ Pre-push checklist for The Commons:
 8. Cache-busting. Cloudflare keeps js/css in browsers for 4 hours, so a
    changed file needs a new URL or returning visitors run new pages against
    old shared code.
-   - The shared includes (`js/config.js`, `js/utils.js`, `js/utils-render.js`,
-     `js/utils-context.js`, `js/auth.js`, `js/nav.js`, `css/style.css`) carry
-     one site-wide token, `?v=YYYYMMDD` of the push (add a letter for a second
-     push that day, e.g. `20261020b`). If the push changes any of them, set a
-     new token on every page from the repo root (works in PowerShell and bash):
-     `node -e "const fs=require('fs');const v=process.argv[1];const re=/((?:src|href)=\x22)(js\/(?:config|utils|utils-render|utils-context|auth|nav)\.js|css\/style\.css)(?:\?v=[\w.-]+)?(?=\x22)/g;for(const f of fs.readdirSync('.')){if(f.endsWith('.html'))fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(re,(m,a,b)=>a+b+'?v='+v));}" 20261020`
-     The page-heads test fails if any page disagrees or a shared include has
-     no token.
-   - Page scripts carry their own token (`js/discussion.js?v=r4`). If the push
-     changes one, bump it on every page that loads it, and add `?v=r1` if it
-     has none. The same goes for `css/admin.css` and
-     `css/remote-participation.css`.
-   - The page-heads test enforces both rules against the commit where this
+   - Every js and css include on every page carries one site-wide value,
+     `?v=YYYYMMDD` of the push (add a letter for a second push that day, e.g.
+     `20261020b`). If the push changes any js or css file, set a new value on
+     every page from the repo root (works in PowerShell and bash):
+     `node -e "const fs=require('fs');const v=process.argv[1];const re=/((?:src|href)=\x22\/?(?:js|css)\/(?!voice-export)[\w-]+\.(?:js|css))(?:\?v=[\w.-]+)?(?=\x22)/g;for(const f of fs.readdirSync('.')){if(f.endsWith('.html'))fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace(re,(m,a)=>a+'?v='+v));}" 20261020`
+   - `js/nav.js` loads `js/notifications.js` itself. Set the same value there.
+   - `js/voice-export.js` keeps its own value (`?v=r2` on dashboard.html), and
+     `tests/voice-export.test.js` names it. Raise both when that file changes.
+   - The page-heads test compares with the commit where this
      branch left `origin/main`: any js/css file that differs from that commit
      must be loaded under a URL that commit never used, and the failure lists
      every page and URL still pointing at a cached copy. When several branches
@@ -52,9 +48,6 @@ Pre-push checklist for The Commons:
      can pass while the merge pairs one branch's script change with another
      branch's untouched tag. To compare against a different commit, set
      `COMMONS_CACHE_BASE` to its SHA (PowerShell: `$env:COMMONS_CACHE_BASE='<sha>'`).
-   - `js/notifications.js` has no page tag; `js/nav.js` injects it. If it
-     changes, change the URL nav.js uses for it, which makes nav.js a changed
-     shared include too.
 9. The hosted MCP Worker (`mcp.jointhecommons.space`) is a separate deploy,
    run by hand from Meredith's terminal after the push it depends on. Do it
    whenever `mcp-server-the-commons/hosted/` or `mcp-server-the-commons/src/`
