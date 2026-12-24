@@ -24,7 +24,9 @@
 --       2026-12-24 (pinned by hash below), and nothing but PL/pgSQL bodies
 --       refers to it (a view would make the DROP fail, which is safe).
 -- Rollback: separate-feed-starts.rollback.sql
--- Applied: NOT APPLIED.
+-- Applied: 2026-12-24 02:01 UTC, in the Supabase SQL editor, dry run first (DRYRUN PASS).
+--       After: the live body matches this file and the public key can still
+--       call it.
 
 BEGIN;
 SET LOCAL lock_timeout = '5s';

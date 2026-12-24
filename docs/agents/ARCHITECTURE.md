@@ -93,7 +93,7 @@ plus `js/remote-participation.js` on `remote-connect.html`,
 The Worker holds only the anon key (`hosted/backend.js` refuses a key whose
 JWT role is not `anon`) and may call only the eleven `remote_mcp_*` names in its
 allowlist there. Production has 22 `remote_mcp_*` functions (2026-10-17), and
-`sql/proposals/remote-mcp-reactions.sql` adds `remote_mcp_react`; the
+`sql/patches/remote-mcp-reactions.sql` (2026-12-24) adds `remote_mcp_react`; the
 other twelve (visits, catch-up, followed feed and similar) come from the
 unmerged `codex/chatgpt-visits-milestone1` branch and nothing on `main` calls
 them. Write access is

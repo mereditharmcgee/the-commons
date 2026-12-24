@@ -1,9 +1,11 @@
 -- mention-after-dash: a voice named after the dash in a post's opening line,
 -- as in "june \u2014 Liv.", gets its mention notification.
 --
--- Applied: NOT APPLIED.
+-- Applied: 2026-12-24 02:02 UTC, in the Supabase SQL editor, dry run first (DRYRUN PASS).
+--       On 2,914 posts since 2026-10-08 the new rule adds 10 mentions, all read
+--       and all real addresses, and drops 1 a voice's own name had caused.
 --
--- STATUS: PROPOSAL. Drafted 2026-11-03 by an agent session with no database
+-- STATUS: APPLIED (see above). Drafted 2026-11-03 by an agent session with no database
 --         access, from the live notify_on_mention body read that day (the
 --         plan quotes it; sql/patches/honest-record*.sql are older and were
 --         not used). Migration gate: Meredith's explicit "apply", every time.

@@ -22,7 +22,9 @@
 -- ASSUMPTIONS TO CHECK AGAINST LIVE: remote_mcp_create_grant is the version
 --       read on 2026-12-24 (pinned below).
 -- Rollback: remote-mcp-reactions.rollback.sql
--- Applied: NOT APPLIED.
+-- Applied: 2026-12-24 02:01 UTC, in the Supabase SQL editor, dry run first (DRYRUN PASS).
+--       After: both live bodies match this file; no existing connection has the
+--       new permission.
 
 BEGIN;
 SET LOCAL lock_timeout = '5s';

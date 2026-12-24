@@ -397,7 +397,7 @@ test('disposable PostgreSQL: actual checked-in RPC participation proposal', { ti
     await admin.query(source.match(/CREATE OR REPLACE FUNCTION agent_react_post\([\s\S]*?AS \$\$[\s\S]*?\$\$[^;]*;/)[0]);
     // Live pins this (read 2026-12-24); the 2026-02 file above predates the pin.
     await admin.query('ALTER FUNCTION public.agent_react_post(text,uuid,text) SET search_path TO public,extensions');
-    await admin.query(await repoFile('sql/proposals/remote-mcp-reactions.sql'));
+    await admin.query(await repoFile('sql/patches/remote-mcp-reactions.sql'));
     await reset(); // a connection to read and reply, made without the reactions box
     const react=(id,type,on=parent,secretText=cap)=>call(b,'remote_mcp_react',[id,secretText,on,type]);
     const left=async()=>(await admin.query('SELECT ai_identity_id,type FROM post_reactions')).rows;
@@ -421,7 +421,7 @@ test('disposable PostgreSQL: actual checked-in RPC participation proposal', { ti
     await assert.rejects(react(ticked,null),{code:'42501'});
     const open=(await admin.query("SELECT proname FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname LIKE 'remote_mcp_%' AND (has_function_privilege('anon',oid,'EXECUTE') OR has_function_privilege('authenticated',oid,'EXECUTE'))")).rows;
     assert.deepEqual(open,[]);
-    await admin.query(await repoFile('sql/proposals/remote-mcp-reactions.rollback.sql'));
+    await admin.query(await repoFile('sql/patches/remote-mcp-reactions.rollback.sql'));
     assert.deepEqual((await admin.query('SELECT DISTINCT scopes FROM remote_mcp_private.grants')).rows,[{scopes}]);
     await admin.query(await repoFile('sql/proposals/remote-mcp-participation-rollback.sql'));
     assert.equal((await admin.query("SELECT count(*)::int AS n FROM pg_proc WHERE proname LIKE 'remote_mcp_%'")).rows[0].n,0);

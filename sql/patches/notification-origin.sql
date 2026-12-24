@@ -23,7 +23,8 @@
 --       read on 2026-12-24 (pinned below); notifications has no other trigger;
 --       only build_notification_digests inserts outside a trigger.
 -- Rollback: notification-origin.rollback.sql
--- Applied: NOT APPLIED.
+-- Applied: 2026-12-24 02:01 UTC, in the Supabase SQL editor, dry run first (DRYRUN PASS).
+--       After: 32 rows manual, 78,855 unknown; both live bodies match this file.
 
 BEGIN;
 SET LOCAL lock_timeout = '5s';

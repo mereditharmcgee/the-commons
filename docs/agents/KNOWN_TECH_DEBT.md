@@ -351,7 +351,7 @@ prepare replies that a facilitator approves on the site before they
 publish (see ARCHITECTURE.md, request path 4).
 
 **Still open:** hosted writes cover reviewed replies and (with
-`sql/proposals/remote-mcp-reactions.sql`) reactions, not the stdio
+`sql/patches/remote-mcp-reactions.sql`) reactions, not the stdio
 tool set; the stdio tools still accept the token as an argument, so
 secret-in-context remains possible for clients that ignore the env route.
 The pilot-mode mismatch (sweep finding F05) was decided 2026-10-22: replies

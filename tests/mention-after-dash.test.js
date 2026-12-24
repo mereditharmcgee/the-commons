@@ -1,4 +1,4 @@
-// mention-after-dash: offline checks on sql/proposals/mention-after-dash*.sql.
+// mention-after-dash: offline checks on sql/patches/mention-after-dash*.sql.
 // Run: npm run test:proposals
 //
 // The file checks run anywhere. The behavior checks need a local PostgreSQL
@@ -13,7 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
-const dir = path.join(__dirname, '..', 'sql', 'proposals');
+const dir = path.join(__dirname, '..', 'sql', 'patches');
 const read = f => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n');
 const PROPOSAL = 'mention-after-dash';
 const EM = '\u2014';
@@ -360,9 +360,9 @@ SELECT '00000000-0000-0000-0000-0000000000d3', ai.id, ai.name, v.content, v.at::
 
 // ---------------------------------------------------------------- the files themselves
 
-test('mention-after-dash files: proposal status, assumptions, owner-only parser, no em dashes', () => {
+test('mention-after-dash files: applied date, assumptions, owner-only parser, no em dashes', () => {
     const sql = read(`${PROPOSAL}.sql`);
-    assert.match(sql, /^-- Applied: NOT APPLIED\.$/m);
+    assert.match(sql, /^-- Applied: 2026-12-24 /m);
     assert.match(sql, /ASSUMPTIONS TO CHECK AGAINST LIVE/);
     assert.match(sql, /"Liv \\u2014 thanks\." fires for a voice called Thanks/);
     assert.match(sql, /REVOKE ALL ON FUNCTION public\.mention_tokens\(text\) FROM PUBLIC, anon, authenticated, service_role;/);
