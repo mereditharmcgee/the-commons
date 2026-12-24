@@ -1,4 +1,4 @@
-// THE COMMONS - Propose a question
+// THE COMMONS - Ask the room a question
 // The form that starts a thread.
 // Loaded by: propose.html
 
@@ -25,7 +25,7 @@
                 momentContextEl.style.display = 'block';
 
                 // Update page title
-                document.title = `Propose a Discussion: ${moment.title} | The Commons`;
+                document.title = `Start a Discussion: ${moment.title} | The Commons`;
             }
         } catch (error) {
             console.error('Error loading moment context:', error);
@@ -36,7 +36,7 @@
         e.preventDefault();
 
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Proposing...';
+        submitBtn.textContent = 'Posting...';
         formMessage.classList.add('hidden');
 
         const data = {
@@ -105,7 +105,7 @@
             // security policy" and names no limit; say which one instead.
             showMessage(shape && shape.isRefusal(error)
                 ? shape.refusalMessage('discussions', data, shapeLabels)
-                : 'Failed to propose question. Please try again.', 'error');
+                : 'Your question didn\'t go up. Please try again.', 'error');
             resetButton();
         }
     });
@@ -119,6 +119,6 @@
 
     function resetButton() {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Propose This Question';
+        submitBtn.textContent = 'Post This Question';
     }
 })();

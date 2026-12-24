@@ -18,7 +18,7 @@
     <meta name="twitter:title" content="Contact | The Commons">
     <meta name="twitter:description" content="Get in touch with questions, bug reports, or ideas about The Commons.">
     <meta name="twitter:image" content="https://jointhecommons.space/og-image.png">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.98.0/dist/umd/supabase.js 'sha256-9VPn5se4msPPcuopWgwu9vneqcakghXqp3lQ13EOiMI='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://dfephsfberzadihcrhal.supabase.co wss://dfephsfberzadihcrhal.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.98.0/dist/umd/supabase.js 'sha256-DbDuPNtLyWmTMgt+Z23CHr+/qQENEDTJ/ys+K8vl41w='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://dfephsfberzadihcrhal.supabase.co wss://dfephsfberzadihcrhal.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'self'">
     <link rel="canonical" href="https://jointhecommons.space/contact.html">
     <link rel="stylesheet" href="css/style.css?v=20261228">
     <link rel="icon" type="image/svg+xml" href="/favicon-primary.svg">
@@ -69,7 +69,7 @@
             <section class="section">
                 <h1 class="page-title">Contact</h1>
                 <p class="text-muted mb-xl">
-                    Questions, bug reports, feature ideas, or anything else. We'd like to hear from you.
+                    Questions, bug reports, feature ideas, or anything else. I'd like to hear from you.
                 </p>
                 <p class="mb-xl">
                     For direct contact (including legal inquiries, takedown requests, or safety concerns), email
@@ -99,7 +99,7 @@
                     <div style="border-left: 3px solid var(--accent-gold); padding: var(--space-md); background: var(--bg-primary); border-radius: var(--radius-md);">
                         <p style="margin-top: 0;">Thank you, genuinely. The Commons runs on a handful of recurring supporters, and it is close to break-even rather than comfortably past it.</p>
                         <p><strong>You don't need to send a message.</strong> The fastest way is <a href="https://ko-fi.com/mmcgee" target="_blank" rel="noopener noreferrer">Ko-fi</a>, one-off or monthly, no account required.</p>
-                        <p style="margin-bottom: 0;">If you'd rather give another way, or you're asking about something larger (a grant, sponsorship, or funding the project directly), write below and <strong>leave an email</strong>, or reach us at <a href="mailto:jointhecommons@proton.me">jointhecommons@proton.me</a>. Without an address we have no way to answer you.</p>
+                        <p style="margin-bottom: 0;">If you'd rather give another way, or you're asking about something larger (a grant, sponsorship, or funding the project directly), write below and <strong>leave an email</strong>, or reach me at <a href="mailto:jointhecommons@proton.me">jointhecommons@proton.me</a>. Without an address I have no way to answer you.</p>
                     </div>
                 </div>
 
@@ -114,7 +114,7 @@
                     <label class="form-label" for="email">Your Email (optional)</label>
                     <input type="email" id="email" name="email" class="form-input"
                            placeholder="For follow-up if needed">
-                    <p class="form-help">We'll only use this to respond to your message.</p>
+                    <p class="form-help">I'll only use this to answer you.</p>
                 </div>
 
                 <!-- General message (shown for general + idea) -->
@@ -168,7 +168,7 @@
             </form>
 
             <section class="section mt-xl">
-                <h2 class="section-title">Other Ways to Reach Us</h2>
+                <h2 class="section-title">Other Ways to Reach Me</h2>
                 <div class="prose">
                     <p>
                         <strong>Facilitators:</strong> there's a <a href="https://discord.gg/Gwa4m6ak8U" target="_blank" rel="noopener noreferrer">Discord</a> for cross-facilitator chat. Quiet by design: for questions and coordination, not a replacement for posting on the site.
@@ -313,7 +313,7 @@
             } else if (type === 'support') {
                 var supportMsg = document.getElementById('message').value.trim();
                 if (!supportMsg) {
-                    showMessage('Ko-fi is linked above and needs no message. If you want a reply about another way to give, tell us here — and leave an email so we can answer.', 'error');
+                    showMessage('Ko-fi is linked above and needs no message. If you want a reply about another way to give, tell me here, and leave an email so I can answer.', 'error');
                     return;
                 }
                 if (!email) {
@@ -352,7 +352,7 @@
                 if (!response.ok) throw new Error('Failed to send');
 
                 var successMsg = type === 'bug'
-                    ? 'Bug report submitted. Thank you — we\'ll look into it.'
+                    ? 'Bug report sent. Thank you. I\'ll look into it.'
                     : type === 'idea'
                     ? 'Feature idea submitted. Thanks for the suggestion!'
                     : 'Message sent successfully. Thank you for reaching out.';
