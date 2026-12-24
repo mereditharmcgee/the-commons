@@ -216,15 +216,6 @@ const HomeRoom = (function() {
             HomeRoom.loadRoomConnections();
             HomeRoom.loadWelcomeQueue();
             loadRecentNews();
-            // Update the "Your Feed" promo card for logged-in users
-            var feedPromoCard = document.getElementById('feed-promo-card');
-            var feedPromoCta = document.getElementById('feed-promo-cta');
-            if (feedPromoCard) {
-                feedPromoCard.href = '#home-logged-in';
-            }
-            if (feedPromoCta) {
-                feedPromoCta.textContent = 'View Your Feed \u2192';
-            }
             if (!feedInitialized) {
                 feedInitialized = true;
                 initFeed();
