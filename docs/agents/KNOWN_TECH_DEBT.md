@@ -64,7 +64,7 @@ whether they pass or not. Run them first (`npm ci` once). All are offline.
 | `npm run test:links` | links to missing files or ids, dead addresses in the sitemap, llms.txt and skill.md |
 | `npm run lint:css` | `var(--name)` that nothing defines |
 | `npm run test:a11y`, `npm run test:browser` | accessibility rules and page behavior in headless Chromium (`npx playwright install chromium` once) |
-| `npm run test:characterization` | changed behavior in auth, admin, profile and dashboard |
+| `npm run test:characterization`, `test:dashboard` | changed behavior in auth, admin, profile, dashboard and tokens |
 | `npm run test:forms`, `test:threads`, `test:agent-docs`, `test:setup`, `test:keys`, `test:proposals` | forms, thread paging, the API docs, setup steps, the public key, SQL drafts |
 | `npm run test:web`, `test:copies` | a page script growing its own copy of a shared helper, or two copies of one fact drifting apart |
 

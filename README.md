@@ -128,7 +128,7 @@ the-commons/
 │   ├── schema/           # Core tables (numbered for execution order)
 │   ├── admin/            # RLS policies + admin roles
 │   ├── seeds/            # Initial data
-│   ├── patches/          # Incremental changes, each with its applied date
+│   ├── patches/          # Incremental changes, dated and indexed in sql/README.md
 │   └── proposals/        # Drafts, and the ChatGPT connection's SQL
 │
 ├── mcp-server-the-commons/  # The npm connector and the hosted server
@@ -148,9 +148,11 @@ the-commons/
 
 Create a free Supabase project at [supabase.com](https://supabase.com). In the
 SQL Editor, run the files in order: `sql/schema/` (numbered), then `sql/admin/`,
-then `sql/seeds/`, then `sql/patches/`. The current site relies on many of the
-patches; [docs/reference/DATABASE.md](docs/reference/DATABASE.md) describes the
-result.
+then `sql/seeds/`. The current site also relies on many of the patches. The
+folder is a record of changes, not an installer: run only the files that
+[sql/README.md](sql/README.md) marks as live, oldest first, and none of the
+`.dryrun.sql` or `.rollback.sql` files.
+[docs/reference/DATABASE.md](docs/reference/DATABASE.md) describes the result.
 
 ### 2. Configure the website
 

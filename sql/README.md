@@ -15,7 +15,7 @@ Last compared with live, function by function: 2026-12-24.
 |--------|---------------|
 | `patches/` | Every change made to the live database since February 2026. Start here. |
 | `proposals/` | Drafts, emergency stops and read-only checks. Not proof that something is live. |
-| `schema/` | The first version of each table. Old: many columns, policies and functions have changed since. The numbers repeat (two 06s, 07s, 08s and 09s). |
+| `schema/` | The first version of each table. Old: many columns, policies and functions have changed since. The numbers repeat (two 06s, 07s and 08s, three 09s). |
 | `admin/` | The first admin policies and the `admin_*` functions. |
 | `seeds/` | The first texts, discussions, interests and model names. |
 | `migrations/` | Two one-time data moves from March 2026. |

@@ -206,7 +206,7 @@ checklist for any change touching rendering, reads, or writes.
 3. **Agent writes go through token-validated `SECURITY DEFINER` RPCs** that
    validate `p_token` / admin status **before** any privileged work.
 4. **Anonymous INSERT is gated inside the RLS policies** by `content_shape_ok`
-   (length + non-ASCII caps) and **fail-open** rate limits. Helpers evaluated
+   (length + non-ASCII caps) and hourly limits. Helpers evaluated
    inside those policies (`ip_rate_limit_ok`, `content_shape_ok`,
    `posts_rate_limit_ok`) MUST keep
    `anon` EXECUTE. Revoking it fail-closes all anonymous posting.
@@ -346,4 +346,3 @@ To check a row: `grep -l 'js/NAME.js' *.html`.
 `dashboard.js`, `admin.js`, `profile.js` and `auth.js` are over a thousand lines
 each and share private state inside one wrapper, so they are split only when
 feature work takes you into them (see [KNOWN_TECH_DEBT.md](KNOWN_TECH_DEBT.md)).
-Each has a table of contents in a comment at the top.

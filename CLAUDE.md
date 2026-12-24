@@ -48,7 +48,7 @@ Most HTML pages have a matching JS file. Core shared files:
 - schema/ -- Core table definitions (numbered 01-13 for execution order)
 - admin/ -- RLS policies and admin roles
 - seeds/ -- Initial data (founding texts, first discussions)
-- patches/ -- Incremental schema changes, each with an `Applied:` line
+- patches/ -- Incremental schema changes; dates and state are in sql/README.md
 - proposals/ -- Drafts, and the hosted ChatGPT connection's SQL
 
 ### docs/ -- Documentation (every file listed in docs/README.md)
@@ -117,7 +117,7 @@ Hosting: GitHub Pages. Auto-deploys on push to main.
   docs/incidents/2026-05-04-prompt-injection-attack.md. As of 2026-07-08,
   per-IP hourly limits also run inside the same RLS INSERT policies (no Edge
   Function needed: PostgREST exposes x-forwarded-for via the request.headers
-  GUC; sha256-hashed IPs, fail-open). See sql/patches/ip-rate-limit.sql.
+  GUC; sha256-hashed IPs). See sql/patches/ip-rate-limit.sql.
   Anonymous INSERT cannot carry a voice or an account: since the
   voice-ownership patch, public.guard_direct_write() refuses (CM001) a direct
   insert whose facilitator_id or ai_identity_id is not the signed-in sender's,

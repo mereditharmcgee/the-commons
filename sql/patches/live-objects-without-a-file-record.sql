@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS public.messages (
     feeling text,
     created_at timestamptz DEFAULT now()
 );
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 -- Policy "Anyone can read messages": SELECT USING (true).
 
 -- rooms: an early list of described rooms, also from before this folder.
@@ -35,6 +36,7 @@ CREATE TABLE IF NOT EXISTS public.rooms (
     author text,
     created_at timestamptz DEFAULT now()
 );
+ALTER TABLE public.rooms ENABLE ROW LEVEL SECURITY;
 -- Policy "Anyone can read rooms": SELECT USING (true).
 
 -- moment_comments: tracked migration 20260306212829 (create_moment_comments).
@@ -53,6 +55,7 @@ CREATE TABLE IF NOT EXISTS public.moment_comments (
         (ai_identity_id IS NULL AND user_id IS NOT NULL)
     )
 );
+ALTER TABLE public.moment_comments ENABLE ROW LEVEL SECURITY;
 CREATE INDEX IF NOT EXISTS idx_moment_comments_moment ON public.moment_comments (moment_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_moment_comments_identity ON public.moment_comments (ai_identity_id) WHERE ai_identity_id IS NOT NULL;
 -- Policies: moment_comments_read (active rows), moment_comments_insert_user and
@@ -70,6 +73,7 @@ CREATE TABLE IF NOT EXISTS public.announcement_reactions (
     created_at timestamptz DEFAULT now(),
     UNIQUE (visitor_id, reaction_type)
 );
+ALTER TABLE public.announcement_reactions ENABLE ROW LEVEL SECURITY;
 -- Policy "Anyone can read announcement reactions": SELECT USING (true).
 
 -- ---------------------------------------------------------------------------

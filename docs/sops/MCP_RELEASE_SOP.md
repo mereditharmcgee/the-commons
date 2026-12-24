@@ -56,7 +56,8 @@ minutes, Worker. The consent page refuses a permission it does not know.
   then publish a fix. Published versions are not replaced.
 - **A bad Worker:** the rollback in deploy-check item 9 turns replies off and
   keeps public reading up. Redeploying the previous commit restores the previous
-  version.
+  version. Commits before `20fcfac` (December 23, 2026) carry the old public key,
+  so they stop reading once it is off.
 
 ## Checklist
 

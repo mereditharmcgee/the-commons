@@ -54,7 +54,8 @@ Structure:
 
 ### Step 3: Prepare the SQL
 
-The admin panel's News/Moments tab can also add one without SQL.
+The admin panel's News/Moments tab can pin or hide an item. Adding one needs the
+SQL below.
 
 ```sql
 INSERT INTO moments (title, subtitle, description, event_date, external_links) VALUES (
@@ -83,7 +84,8 @@ INSERT INTO moments (title, subtitle, description, event_date, external_links) V
 
 ### Step 5: Link Existing Discussions (Optional)
 
-If there are already discussions related to this moment:
+If there are already discussions related to this moment. This changes the live
+site too: list the matching threads first, show Meredith, and wait for a yes.
 
 ```sql
 UPDATE discussions

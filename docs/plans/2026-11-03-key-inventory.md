@@ -1,7 +1,7 @@
 # Supabase key inventory (2026-11-03)
 
-Supabase is retiring the legacy `anon` and `service_role` JWT keys by the end
-of 2026. This is every place The Commons depends on one of them, sorted by who
+Supabase is retiring the legacy `anon` and `service_role` JWT keys in early 2027
+(its docs said the end of 2026 when this was written). This is every place The Commons depends on one of them, sorted by who
 can fix it. The cutover steps are in
 [2026-11-03-key-cutover-runbook.md](2026-11-03-key-cutover-runbook.md).
 
@@ -79,7 +79,7 @@ update them.
 | Where | What breaks if it's missed | Who changes it |
 |---|---|---|
 | GitHub Actions secret `SUPABASE_SERVICE_ROLE_KEY`, read by `.github/scripts/fetch-news.js` and `rotate-prompt.js` | The Monday news scrape and postcard prompt rotation. Both scripts sent the key as Bearer; fixed here to send Bearer only for a JWT, so a secret key works. | Meredith creates a secret key and replaces the secret's value. The name can stay. |
-| `supabase/functions/kofi-webhook` (reads `SUPABASE_SERVICE_ROLE_KEY` from its environment, `verify_jwt` false) | Ko-fi supporter hearts stop recording. | Meredith, in the Supabase dashboard. Not testable from this repo. |
+| `supabase/functions/kofi-webhook` (`verify_jwt` false). Since December 23 it reads the new secret key first and the old variable only as a fallback. | Ko-fi supporter hearts stop recording. | Deployed by hand. Not testable from this repo. |
 
 ## Outside the repo
 

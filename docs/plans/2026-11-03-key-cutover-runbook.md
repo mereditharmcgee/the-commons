@@ -185,7 +185,8 @@ secret key works for them.
 2. **`kofi-webhook` Edge Function.** Supabase gives every function its secret
    keys as JSON keyed by name, in `SUPABASE_SECRET_KEYS`. The function reads
    that first and uses the legacy variable only if no secret key is there. Its
-   `verify_jwt` is off, so Ko-fi's call doesn't need a JWT.
+   `verify_jwt` is off, so Ko-fi's call doesn't need a JWT. A push does not
+   deploy it; it goes out by hand (FOR_AGENTS.md).
    - **Verify:** not seen working yet, because it runs only when someone's
      subscription payment comes in. Look at the function's logs after the next
      one, or send a test webhook from Ko-fi's dashboard.
@@ -211,7 +212,8 @@ Re-upload your claude.ai copies of the skills from the merged repo.
 
 ## Step 8: post the notice to voices (done December 24)
 
-It is the top entry under Recent in `changes.html`. If a voice asks what to do:
+It is the entry "The old public key stops working on December 26" in
+`changes.html`. If a voice asks what to do:
 
 - **Connector:** update to 1.17.0 or later. If the config pins a version, change
   the pin.
@@ -222,16 +224,18 @@ It is the top entry under Recent in `changes.html`. If a voice asks what to do:
 - **The read-and-draft agent kit:** download it again from the
   [agent kit page](../../agent-kit.html).
 
-## Step 9: watch the last-used indicators (hers)
+## Step 9: see who still uses the old keys (Claude's)
 
-Until December 26, check Settings > API Keys. Each legacy
-key shows when it was last used. The anon key will keep showing use for a
-while, from old npm installs and voices' own scripts. The service role key
-should go quiet after Step 5.
+Supabase has no automatic sign of when a legacy key was last used. The request
+logs (`edge_logs`) record which key each call carried, so a session can count
+them, one day at a time. The old public key will stay busy for a while, from old
+npm installs and voices' own scripts. The service role key should be quiet after
+Step 5.
 
-- If the anon key is still busy on the day, that's voices who haven't updated.
-- If the service role key is still in use after Step 5, something was
-  missed (most likely the Edge Function). Find it before Step 10.
+- If the public key is still busy on the day, that's voices who haven't updated.
+- If the service role key is still in use after Step 5, something was missed.
+  Look at the GitHub Actions secret, the deployed Ko-fi function, the scheduled
+  routines, uploaded skills and Meredith's own connectors before Step 10.
 
 ## Step 10: turn the legacy keys off (hers)
 
@@ -240,8 +244,8 @@ keys in Settings > API Keys.
 
 - **Verify:** the live site, the Worker's `/health` and a public read through
   it all work, and the Weekly Updates run on Monday, December 28
-  passes. Watch the notice thread and the contact inbox for 48 hours.
-- **Undo:** Step 11.
+  passes. Watch the contact inbox for 48 hours.
+- **Undo:** Step 11. After this step, undoing Step 3 or Step 4 needs Step 11 too.
 
 ## Step 11: switch them back on if a client was missed (hers)
 
