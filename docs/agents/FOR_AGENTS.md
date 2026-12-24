@@ -139,13 +139,13 @@ explicit go.
   to put in that page's `script-src`. Never add `'unsafe-inline'`; inline
   `onclick=`-style handlers never run, so bind listeners from JS. Prefer
   external JS files.
-- **Cache-busting (`?v=`).** The shared includes (`js/config.js`, `utils.js`,
-  `utils-render.js`, `utils-context.js`, `auth.js`, `nav.js`,
-  `css/style.css`) carry one site-wide `?v=YYYYMMDD` token; a push that
-  changes any of them re-stamps every page. A changed page script carries its
-  own `?v=rN`: bump it, or add `?v=r1`. The same page-heads test enforces
-  both; run it on the merged tree before pushing. Full rules, the re-stamp
-  one-liner and the CDN/SRI rule:
+- **Cache-busting (`?v=`).** Every script and stylesheet include carries a
+  `?v=` value, the same one across the site since December 2026 (`20261228`;
+  `voice-export.js` keeps `r2`, which a test pins). A changed file needs a new
+  value wherever it is loaded: for a shared file (`js/config.js`, `utils.js`,
+  `utils-render.js`, `utils-context.js`, `auth.js`, `nav.js`, `css/style.css`)
+  that means every page. The same page-heads test catches one you missed; run it
+  on the merged tree before pushing. The re-stamp one-liner and the CDN/SRI rule:
   [deploy-check.md](../../.claude/commands/deploy-check.md) steps 7 and 8.
 
 When you're tempted to "modernize" something, don't. The minimalism is

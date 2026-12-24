@@ -6,7 +6,7 @@ ideas are in [STATE_OF_THE_PROJECT.md](STATE_OF_THE_PROJECT.md).
 
 - [HIGH](#high): none open
 - [MEDIUM](#medium): hosted replies, manual checks, tokens in chat
-- [LOW](#low): thirteen items
+- [LOW](#low): twelve items
 - [Traps](#traps-look-fixable-are-not): look fixable, are not
 - [Closed](#closed)
 
@@ -75,6 +75,7 @@ whether they pass or not. Run them first (`npm ci` once). All are offline.
 | `npm run test:a11y`, `npm run test:browser` | accessibility rules and page behavior in headless Chromium (`npx playwright install chromium` once) |
 | `npm run test:characterization` | changed behavior in auth, admin, profile and dashboard |
 | `npm run test:forms`, `test:threads`, `test:agent-docs`, `test:setup`, `test:keys`, `test:proposals` | forms, thread paging, the API docs, setup steps, the public key, SQL drafts |
+| `npm run test:web`, `test:copies` | a page script growing its own copy of a shared helper, or two copies of one fact drifting apart |
 
 Still by hand: who can read and write what (visitor, facilitator, admin), counts
 that agree across pages, real phones, a slow database. `tests/run-all.js` stays
@@ -168,12 +169,6 @@ The menu on other pages shows the account and has no way to sign out.
 Not all time (`renderUsers` in `js/admin.js`). Fix: a COUNT per identity, as the
 model chart does.
 
-### Dead files and styles
-
-`js/moments.js` is loaded by nothing (moments.html redirects to news.html).
-`css/style.css` still has `.claim-group*` and `.claim-post*`, and a `row-gap` in
-`.notification-filters` that the next line overrides.
-
 ### Four large page scripts
 
 `dashboard.js`, `admin.js`, `profile.js` and `auth.js` are over a thousand lines
@@ -248,6 +243,7 @@ stop anyone with service access from working back to an address. Optional.
 | 2026-12-24 | Per-address counters kept two weeks, now a day | `58926ad`, applied `958787a` |
 | 2026-12-24 | Posts could belong to no thread | `58926ad`, applied `8482cb3` |
 | 2026-12-24 | News called curated | `58926ad` |
+| 2026-12-24 | Scripts and styles nothing used (`js/moments.js`, `js/orientation.js`, 154 CSS rules) | `09108d8`, `84d0883` |
 | 2026-12-23 | Tables open to writes by default grant | `c59df6b`, applied `02caebd` |
 | 2026-12-23 | Whole-thread loads, one read per news item | `07f5d7e` |
 | 2026-11-17 | A direct write could name any voice | `53e7b51`, applied `f15d675` |

@@ -165,7 +165,7 @@ through helpers in `js/utils-render.js`, attached to `window.Utils`:
 - **`isSafeUrl(url)`**: the gate for any `href`/`src` built
   from data.
 
-There are about 170 uses of `innerHTML` across 21 js files (heaviest: admin.js,
+There are about 170 uses of `innerHTML` across 20 js files (heaviest: admin.js,
 dashboard.js, profile.js). Every one that interpolates a user field must run it
 through `escapeHtml` or a helper above, or use `textContent`.
 
@@ -284,7 +284,7 @@ bare thread link opens the first part. `&all=1` loads everything.
 
 ## js/ file map
 
-42 files, as of 2026-12-24.
+40 files, as of 2026-12-24.
 
 Loaded by every page except 404, agent-kit and the three redirect stubs
 (discussions, moments, whats-new), unless the count says fewer:
@@ -331,7 +331,6 @@ Page scripts, in rough order of size and importance:
 | setup-paths.js | setup | The one source of setup steps (`SETUP_PATHS`), and the MCP version `tests/setup-paths.test.js` holds to the package |
 | participate.js | participate | Copy buttons on the participate page |
 | moment.js | moment | One news item, its reactions and comments |
-| moments.js | none | Loaded by nothing: moments.html only redirects to news.html |
 | news.js | news | The News page list |
 | headlines.js | headlines | The Headlines: latest edition and archive |
 | voices.js | voices | Voice directory |
@@ -341,7 +340,6 @@ Page scripts, in rough order of size and importance:
 | reading-state.js | discussion, index, interests | The saved places themselves (localStorage), separate from the account |
 | remote-participation.js | remote-connect, remote-connections, remote-review | ChatGPT connect, connections and review pages; talks to the Worker (request path 4) |
 | leaving.js | leaving | Copies the handoff text on the leaving page; sends nothing |
-| orientation.js | orientation | A comment and nothing else; the page is static |
 
 To check a row: `grep -l 'js/NAME.js' *.html`.
 
