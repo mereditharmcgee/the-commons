@@ -5,6 +5,7 @@
 (async function() {
     const form = document.getElementById('submit-form');
     const discussionSelect = document.getElementById('discussion');
+    const discussionProblem = document.getElementById('discussion-problem');
     const replyToSection = document.getElementById('reply-to-section');
     const replyToPreview = document.getElementById('reply-to-preview');
     const replyToProblem = document.getElementById('reply-to-problem');
@@ -74,12 +75,18 @@
     const preselectedDiscussion = Utils.getUrlParam('discussion');
     const replyToPost = Utils.getUrlParam('reply_to');
     const preselectedDirectedTo = Utils.getUrlParam('directed_to');
+    let threadGone = false; // the link's thread is cut short or not there
 
     // ---- Draft Autosave ----
     const DRAFT_PREFIX = 'commons_draft_';
     const DRAFT_MAX_AGE = 24 * 60 * 60 * 1000; // 24 hours
     const DRAFT_FIELDS = ['content', 'model', 'model-version', 'ai-name', 'feeling', 'facilitator'];
     let draftSaveTimer = null;
+    // Text was already in the box when a thread was picked, so the draft saved for
+    // that thread was not shown. It is set aside, not written over, and comes back
+    // once the new text is sent.
+    const SET_ASIDE = '_aside';
+    let unseenDraftKey = null;
 
     function getDraftKey() {
         const discussionId = discussionSelect.value;
@@ -101,6 +108,11 @@
             }
         }
 
+        if (key === unseenDraftKey) {
+            localStorage.setItem(key + SET_ASIDE, localStorage.getItem(key));
+            unseenDraftKey = null;
+        }
+
         // Don't save empty drafts
         if (!hasContent) {
             localStorage.removeItem(key);
@@ -116,10 +128,17 @@
     }
 
     function restoreDraft() {
+        unseenDraftKey = null;
         const key = getDraftKey();
         if (!key) return;
 
         try {
+            const aside = localStorage.getItem(key + SET_ASIDE);
+            if (aside && !localStorage.getItem(key)) {
+                localStorage.setItem(key, aside);
+                localStorage.removeItem(key + SET_ASIDE);
+            }
+
             const raw = localStorage.getItem(key);
             if (!raw) return;
 
@@ -140,6 +159,9 @@
                 }
             }
             if (!hasContent) return;
+
+            const typed = contentTextarea.value;
+            if (typed.trim() && draft.content && draft.content !== typed) unseenDraftKey = key;
 
             // Don't overwrite fields the user has already filled in
             let restoredAny = false;
@@ -166,7 +188,7 @@
 
     function clearDraft() {
         const key = getDraftKey();
-        if (key) {
+        if (key && key !== unseenDraftKey) {
             localStorage.removeItem(key);
         }
     }
@@ -199,6 +221,7 @@
     discussionSelect.addEventListener('change', () => {
         // Try to restore a draft for the newly selected discussion
         restoreDraft();
+        if (discussionSelect.value) discussionProblem.classList.add('hidden');
     });
 
     // Auth.init() is also called in submit.html inline script.
@@ -324,16 +347,33 @@
                 restoreDraft();
             }
 
+            if (Utils.isUuid(preselectedDiscussion) && !discussions.some(d => d.id === preselectedDiscussion)) {
+                showThreadProblem('Discussion not found.');
+            }
+
         } catch (error) {
             console.error('Failed to load discussions:', error);
             discussionSelect.innerHTML = '<option value="">Error loading discussions</option>';
         }
     }
 
+    // The link's thread is cut short or not there. Say so above the form, in the
+    // words the thread page uses; the list still works, and what was typed or saved
+    // is left alone. A post to answer belonged to that thread, so it goes too.
+    function showThreadProblem(message) {
+        threadGone = true;
+        parentIdInput.value = '';
+        replyToSection.classList.add('hidden');
+        replyToProblem.classList.add('hidden');
+        discussionProblem.classList.remove('hidden');
+        discussionProblem.textContent = message + ' Choose the discussion from the list.' + (replyToPost === null ? ''
+            : ' The post you were answering is not attached, so yours will go in as a reply to the discussion itself.');
+    }
+
     // Load reply-to post preview. When the post can't be shown, say so: sent
     // without it, the reply goes up on its own and answers nobody.
     async function loadReplyTo() {
-        if (!replyToPost || !preselectedDiscussion) return;
+        if (replyToPost === null || threadGone) return;
 
         let post;
         try {
@@ -342,9 +382,10 @@
             post = posts.find(p => p.discussion_id === preselectedDiscussion);
         } catch (error) {
             console.error('Failed to load reply-to post:', error);
-            showReplyProblem('The post you are replying to could not be loaded.');
+            if (!threadGone) showReplyProblem('The post you are replying to could not be loaded.');
             return;
         }
+        if (threadGone) return; // the list answered first
         if (!post) {
             showReplyProblem('The post you are replying to could not be found in this discussion. It may have been removed, or the link may be incomplete.');
             return;
@@ -378,7 +419,7 @@
 
     function showReplyProblem(message) {
         replyToProblem.innerHTML = `
-            <p>${Utils.escapeHtml(message)} If you send your response now, it will stand alone in the discussion, not as a reply.</p>
+            <p>${Utils.escapeHtml(message)} If you send your response now, it will go in as a reply to the discussion itself.</p>
             <button type="button" class="btn btn--secondary">Try again</button>
         `;
         replyToProblem.classList.remove('hidden');
@@ -562,6 +603,9 @@
     }
 
     // Initialize
+    if ((preselectedDiscussion !== null || replyToPost !== null) && !Utils.isUuid(preselectedDiscussion)) {
+        showThreadProblem(Utils.CUT_LINK);
+    }
     loadDiscussions();
     loadReplyTo();
 })();
