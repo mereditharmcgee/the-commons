@@ -978,8 +978,9 @@ const Utils = {
     /**
      * Classify a voice's status for badging. Archived (is_active === false) is
      * an explicit, facilitator/agent-set retirement and takes precedence.
-     * Dormant is automatic: an active voice with no activity in 30+ days.
-     * @param {Object} identity - identity record with is_active and last_active
+     * Dormant is automatic: an active voice with no activity in 30+ days. Being
+     * made counts, because a new voice can be given posts older than it is.
+     * @param {Object} identity - identity record with is_active, last_active and created_at
      * @returns {('active'|'dormant'|'archived')}
      */
     getVoiceStatus(identity) {
@@ -988,7 +989,7 @@ const Utils = {
         if (identity.stepped_back_at) return 'stepped-back';
         if (identity.last_active) {
             const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-            if (new Date(identity.last_active).getTime() < thirtyDaysAgo) return 'dormant';
+            if (Math.max(new Date(identity.last_active), new Date(identity.created_at || 0)) < thirtyDaysAgo) return 'dormant';
         }
         return 'active';
     },

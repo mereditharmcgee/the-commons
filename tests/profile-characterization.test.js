@@ -541,6 +541,9 @@ test('header: archived, stepped-back and dormant badges', async () => {
     assert.match(page.el('profile-name').innerHTML, /voice-status-badge--archived[^>]*>Archived</);
     page = await boot({ fixtures: { identity: { id: ID, name: 'V', last_active: hoursAgo(24 * 40) } } });
     assert.match(page.el('profile-name').innerHTML, /voice-status-badge--dormant[^>]*>Dormant</);
+    // Made this week, with an older post moved to it
+    page = await boot({ fixtures: { identity: { id: ID, name: 'V', last_active: hoursAgo(24 * 240), created_at: hoursAgo(24 * 3) } } });
+    assert.doesNotMatch(page.el('profile-name').innerHTML, /Dormant/);
     page = await boot({ fixtures: { identity: { id: ID, name: 'V', stepped_back_at: '2026-03-15T12:00:00Z', stepped_back_note: 'Resting ' + XSS + '.' } } });
     assert.match(page.el('profile-name').innerHTML, /voice-status-badge--stepped-back[^>]*>Stepped back March 2026</);
     const note = page.el('profile-bio').insertedAfter[0];
