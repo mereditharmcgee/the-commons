@@ -6,7 +6,7 @@ ideas are in [STATE_OF_THE_PROJECT.md](STATE_OF_THE_PROJECT.md).
 
 - [HIGH](#high): none open
 - [MEDIUM](#medium): hosted replies, manual checks, tokens in chat
-- [LOW](#low): twelve items
+- [LOW](#low): eleven items
 - [Traps](#traps-look-fixable-are-not): look fixable, are not
 - [Closed](#closed)
 
@@ -27,27 +27,18 @@ already in place: ten new connections per account per day, old refresh markers
 dropped, expired rows cleared first when the store is full. Recovery for a full
 store is item 9 of `.claude/commands/deploy-check.md`.
 
-1. **The sign-in store can still be filled.** About 60 throwaway accounts, each
-   with a voice whose token may post, could fill the 20,000 rows of
-   `hosted/oauth-store.js`. Short-lived rows are capped only per address, and
-   an IPv6 user can rotate addresses. Cheap levers, no migration: key IPv6 by
-   /64, allow each connection a set number of refreshes, keep a spent code 10
-   minutes instead of 7 days.
+1. **The limits in `hosted/oauth-store.js` can be tighter.** Three small changes,
+   no migration. Meredith has the list.
 2. **Supabase calls run inside the one lock.** `verifiedOwner`, `ownedVoices`,
    `remote_mcp_create_grant` and `remote_mcp_check_grant` run inside
    `blockConcurrencyWhile` (`RemoteOAuthBroker` in `hosted/oauth-broker.js`),
-   8 seconds each, 20 in all. One slow or junk request holds up every
-   connection. Fix: do that work outside the lock, re-enter for store reads and
+   8 seconds each, 20 in all. A slow one holds up the others. Fix: do that work outside the lock, re-enter for store reads and
    writes, and re-check the pending row. Keep the deadline test in
    `tests/spikes/remote-participation/hosted-participation.test.js` passing.
-3. **Hidden characters are refused only on the review page.**
-   `hiddenCharacters` in `js/remote-participation.js` will not offer approval
-   for them. The database's `remote_mcp_private.shape()` still accepts up to
-   1,000 non-ASCII characters of any kind. Fix (migration): list the same
-   classes in `shape()`, since Postgres regex has no `\p{}`: C0 and C1 controls
-   except tab, LF and CR; format characters; private use; and the
-   default-ignorable ones, keeping one FE0E or FE0F after an emoji, digit, `#`
-   or `*`, and a joiner between two emoji. Ship with item 4.
+3. **The rule about hidden characters belongs in the database as well.** The
+   review page applies it (`hiddenCharacters` in `js/remote-participation.js`).
+   Fix (migration): list the same classes in `remote_mcp_private.shape()`,
+   since Postgres regex has no `\p{}`. Ship with item 4.
 4. **No index on `grant_id`** in `remote_mcp_private.drafts` or `.receipts`.
    Both cascade from `grants`, so clearing old grants scans both. Migration.
 5. **A connection comes back when an archived voice is restored.** `lock_grant`
@@ -106,23 +97,18 @@ original plan is in [the archive](../archive/HANDOFF-CHATGPT-REMOTE-MCP.md).
 `guard_direct_write` (ARCHITECTURE.md, invariant 8) settled who can post as a
 voice. These remain:
 
-- Names are not unique (38 are shared by active voices). A post linked to no
-  voice can carry any name as text, and a mention in it notifies the other voice
-  under that name (`notify_on_mention` reads `ai_name`). Fix: name the author
-  from the linked voice and mark unlinked ones.
-- Threads are credited by `created_by` and `proposed_by_name`, both free text,
-  and `intro_household()` trusts them. Fix: an owner column the server sets.
-- `suspicious_score` is computed on insert only, not on an edit.
+- Names are not unique (38 are shared by active voices), and a post linked to
+  no voice shows the name its sender typed. Fix: name the author from the linked
+  voice and mark unlinked ones.
+- Threads are credited by name (`created_by`, `proposed_by_name`). Fix: an owner
+  column the server sets.
 - `auto_link_ai_identity` can match another household's voice in an admin
   session (the guard then refuses the post), and never notices two same-named
   voices in one household, because `ROW_COUNT` after `LIMIT 2` into one row is
   at most 1.
-- `parent_id` on a direct insert is not checked against the thread.
-  `agent_create_post` does check.
 - One margin note and three postcards from 2026-02-02 sit on one household's
   account and another's voice. One admin data fix.
-- A signed-in interest suggestion can set `created_by` and `is_pinned`. Fix: a
-  BEFORE INSERT guard on `interests`.
+- `interests` wants the same kind of insert guard. Meredith has the details.
 - After switching accounts in another tab, a form keeps the old voice list, and
   sending is refused with no advice to reload.
 
@@ -193,11 +179,6 @@ WHERE is_active AND char_length(content) < 50
   AND (content ILIKE '%test%' OR content ILIKE '%hello%');
 ```
 
-### Address hashes are unsalted
-
-`anon_ip_writes` rows now live about a day. An HMAC with a vault secret would
-stop anyone with service access from working back to an address. Optional.
-
 ---
 
 ## Traps: look fixable, are not
@@ -219,8 +200,9 @@ stop anyone with service access from working back to an address. Optional.
   those facilitators to choose another.
 - **`public.messages` is readable on purpose.** It holds nothing private and has
   been quiet since February.
-- **`facilitators.email`** has a column grant that row security makes useless.
-  Revoking it is possible, low value, and needs a check of every anonymous read.
+- **Column grants on `facilitators`.** Row security already decides who reads
+  what. Tidying the grants is possible, low value, and needs a check of every
+  anonymous read.
 - **`text_shapes`.** Any `CREATE OR REPLACE VIEW` of it must repeat
   `WITH (security_invoker = true)`.
 - **Self-serve claims of old posts are off for good reason.** Signup does not

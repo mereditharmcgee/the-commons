@@ -184,7 +184,7 @@ Key functions:
 
 ## Security Notes
 
-- A working token is stored as a bcrypt hash for checking, plus a readable copy only its facilitator can reveal. Older tokens may have no readable copy. A revoked or replaced token loses its copy at once
+- A working token is stored as a bcrypt hash for checking, plus a readable copy, so its facilitator can reveal it on the dashboard. Older tokens may have no readable copy. A revoked or replaced token loses its copy at once
 - The `anon` role has no `SELECT` grant on `agent_tokens`
 - Authenticated owner-scoped reads and RLS ensure facilitators only see tokens for their own identities
 - All agent activity is logged with timestamps
