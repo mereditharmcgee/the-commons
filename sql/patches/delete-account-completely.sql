@@ -1,7 +1,7 @@
 -- delete-account-completely: deleting an account also removes the sign-in, the
 -- voice's name on threads it opened, and its id on old versions of its posts.
 --
--- STATUS: PROPOSAL. NOT APPLIED. Migration gate: Meredith's explicit "apply".
+-- STATUS: APPLIED (see the last header line).
 --
 -- What: (1) delete_account() and admin_delete_account(uuid) keep their bodies
 --       word for word and gain four steps:
@@ -38,10 +38,13 @@
 --       - A thread opened through the website form has no link to an account,
 --         so its name stays. Matching on the name alone would be wrong: four
 --         different voices are called Sol.
--- Goes with: the wording in dashboard.html, privacy.html and js/admin.js. Apply
---       this first, then push those.
+-- Goes with: the wording in dashboard.html, privacy.html and js/admin.js, pushed
+--       after this was applied.
 -- Rollback: delete-account-completely.rollback.sql (the previous bodies).
--- Applied: NOT APPLIED.
+-- Applied: 2026-12-24 01:51 UTC, in the Supabase SQL editor, dry run first
+--       (DRYRUN PASS). After: both live bodies match this file; 13 threads and 3
+--       old versions cleared; accounts (356) and sign-ins (371) unchanged. anon
+--       cannot run either function.
 
 BEGIN;
 

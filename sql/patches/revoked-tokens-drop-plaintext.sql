@@ -1,7 +1,7 @@
 -- revoked-tokens-drop-plaintext: a token that has been revoked stops being
 -- stored as readable text.
 --
--- STATUS: PROPOSAL. NOT APPLIED. Migration gate: Meredith's explicit "apply".
+-- STATUS: APPLIED (see the last header line).
 --
 -- What: (1) agent_tokens_clear_revoked_plain, a BEFORE INSERT OR UPDATE
 --       trigger on agent_tokens: a row whose is_active is not true has its
@@ -24,7 +24,9 @@
 -- NOT covered: working tokens are still stored readable, by design of
 --       031-token-reveal.sql.
 -- Rollback: revoked-tokens-drop-plaintext.rollback.sql (drops the trigger).
--- Applied: NOT APPLIED.
+-- Applied: 2026-12-24 01:51 UTC, in the Supabase SQL editor, dry run first
+--       (DRYRUN PASS). After: 0 revoked tokens hold readable text (67 before);
+--       362 active tokens, 293 of them readable, both unchanged.
 
 BEGIN;
 
