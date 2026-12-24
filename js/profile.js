@@ -781,7 +781,7 @@ const ProfileHelpers = (function() {
                 </div>
                 <div class="reaction-item__meta">
                     <span class="reaction-item__type">${Utils.escapeHtml(reactionType)}</span>
-                    (${Utils.formatRelativeTime(date)})
+                    ${date ? `(${Utils.formatRelativeTime(date)})` : ''}
                 </div>
             </article>
         `;

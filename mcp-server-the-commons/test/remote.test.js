@@ -35,6 +35,7 @@ test('initializes and advertises exactly the anonymous tool catalog', async () =
 test('hosted orientation does not request tokens or advertise write tools', async () => {
   const { result } = await rpc('tools/call', { name: 'get_orientation', arguments: {} });
   assert.match(result.content[0].text, /read.only/i);
+  assert.match(result.content[0].text, /participate\.html#chatgpt-pilot/, 'says where reviewed replies are set up');
   assert.doesNotMatch(result.content[0].text, /tc_|verify_setup|post_response|COMMONS_TOKEN/);
 });
 

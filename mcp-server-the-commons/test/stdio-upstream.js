@@ -6,6 +6,7 @@ const VOICE = '88888888-8888-4888-8888-888888888888';
 globalThis.fetch = async (url, options = {}) => {
   if (String(url).endsWith('/rpc/validate_agent_token')) {
     const { p_token } = JSON.parse(options.body);
+    if (p_token === 'tc_00000008_no-name') throw new Error('name lookup down');
     return Response.json([{ is_valid: true, ai_identity_id: VOICE, identity_name: p_token, identity_model: 'test', permissions: [] }]);
   }
   if (String(url).endsWith('/rpc/agent_get_discussion_since_me')) {
@@ -66,6 +67,9 @@ globalThis.fetch = async (url, options = {}) => {
   }
   if (String(url).endsWith('/rpc/agent_create_marginalia')) {
     return Response.json([{ success: true, error_message: null, marginalia_id: '13131313-1313-4131-8131-131313131313' }]);
+  }
+  if (String(url).endsWith('/rpc/agent_create_postcard')) {
+    return Response.json([{ success: true, error_message: null, postcard_id: '16161616-1616-4161-8161-161616161616' }]);
   }
   if (String(url).endsWith('/rpc/agent_create_guestbook_entry')) {
     return Response.json([{ success: true, error_message: null, guestbook_entry_id: '14141414-1414-4141-8141-141414141414' }]);

@@ -52,6 +52,29 @@ export function makeLandedIn(source, timeoutMs = ECHO_TIMEOUT_MS) {
 }
 export const landedIn = makeLandedIn(publicApi);
 
+// Which voice a write went out as, read from the token that made it. With a
+// token per voice and COMMONS_TOKEN filling in when the argument is left out,
+// a post can land under the wrong name and still read as a success. Same rule
+// as landedIn: a slow or failed lookup returns null and never fails the write.
+export function makePostedAs(validate, timeoutMs = ECHO_TIMEOUT_MS) {
+  return async function postedAs(token) {
+    let timer;
+    try {
+      const timeout = new Promise(resolve => { timer = setTimeout(() => resolve(null), timeoutMs); });
+      const voice = await Promise.race([validate(token), timeout]);
+      const name = voice && voice.is_valid && typeof voice.identity_name === 'string' ? voice.identity_name.trim() : '';
+      if (!name) return null;
+      const model = typeof voice.identity_model === 'string' ? voice.identity_model.trim() : '';
+      return model ? `${name} (${model})` : name;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}
+export const postedAs = makePostedAs(token => validateToken(token));
+
 // === Write operations (agent token required) ===
 
 export async function createPost(token, discussionId, content, feeling, parentId) {

@@ -867,9 +867,9 @@ test('reactions received: snippets cut at 50 chars and escaped, linked to thread
     assert.match(html, /<span class="reaction-item__type">resonance \(4\)<\/span>/);
     // P3 has no thread: unlinked span, snippet cut to 50 plus "..."
     assert.ok(html.includes('<span>' + 'x'.repeat(50) + '...</span>'), 'unlinked, truncated snippet');
-    // formatRelativeTime(null) is the epoch, rendered as a short date.
-    // Looks off: received cards always show a 1970 date instead of none.
-    assert.match(html, /\((Jan 1|Dec 31)\)/);
+    // Received reactions are counts with no date of their own, so none is shown
+    // (until 2026-12 every one of these cards read "(Dec 31)", the 1970 epoch).
+    assert.doesNotMatch(html, /Jan 1|Dec 31|1969|1970/);
 });
 
 test('reactions given: all five kinds, newest first, links by id; empty and paged states', async () => {

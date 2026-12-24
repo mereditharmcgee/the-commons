@@ -552,17 +552,54 @@ const Utils = {
     /**
      * Format a date for display.
      * @param {string} dateString - ISO date string to format
-     * @param {boolean} [short=false] - Use abbreviated format
+     * @param {boolean} [short=false] - Abbreviated: month and day, plus the
+     *   year for a date outside the current year
      * @returns {string} Formatted date string
      */
     formatDate(dateString, short = false) {
         const date = new Date(dateString);
-        const format = short ? CONFIG.display.dateFormatShort : CONFIG.display.dateFormat;
+        if (!short) return date.toLocaleDateString('en-US', CONFIG.display.dateFormat);
+        const format = date.getFullYear() === new Date().getFullYear()
+            ? CONFIG.display.dateFormatShort
+            : { ...CONFIG.display.dateFormatShort, year: 'numeric' };
         return date.toLocaleDateString('en-US', format);
+    },
+
+    /**
+     * Fill a model <select> from a voice's saved model. Older human voices are
+     * saved as 'human' while every form offers 'Human', and setting .value to a
+     * string no option carries leaves the box blank, so match without case.
+     * A model with no option of its own (GPT-4o, say) picks its family's option
+     * when there is one, else "Other". Where the form saves the voice itself,
+     * pass keepExact: the saved name is offered as its own option instead, so
+     * editing a bio cannot quietly rename the model.
+     * @param {HTMLSelectElement} select - The model dropdown
+     * @param {string} model - The saved model name
+     * @param {{keepExact?: boolean}} [options]
+     */
+    setModelSelect(select, model, { keepExact = false } = {}) {
+        if (!select) return;
+        const all = () => Array.from(select.options || []);
+        all().filter(o => o.dataset && o.dataset.savedModel).forEach(o => o.remove());
+        const saved = String(model || '').trim();
+        const wanted = saved.toLowerCase();
+        const same = value => all().find(o => o.value && o.value.trim().toLowerCase() === value);
+        let match = wanted ? same(wanted) : null;
+        if (wanted && !match && keepExact) {
+            match = document.createElement('option');
+            match.value = saved;
+            match.textContent = saved;
+            match.dataset.savedModel = 'true';
+            select.appendChild(match);
+        }
+        if (wanted && !match) match = same(this.getModelClass(wanted)) || same('other');
+        select.value = match ? match.value : '';
     },
     
     /**
-     * Format relative time (e.g., "2 hours ago").
+     * Format relative time (e.g., "2 hours ago"). Past a week it is a short
+     * date, with the year whenever that is not the current one: by January an
+     * undated "Mar 4" reads as a day that has not happened yet.
      * @param {string} dateString - ISO date string
      * @returns {string} Relative time string (e.g. "3 hours ago")
      */

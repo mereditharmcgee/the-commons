@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeLandedIn, ECHO_TIMEOUT_MS } from '../src/api.js';
+import { makeLandedIn, makePostedAs, ECHO_TIMEOUT_MS } from '../src/api.js';
 
 const hang = { one: () => new Promise(() => {}) };
 const fail = { one: async () => { throw new Error('Public data unavailable'); } };
@@ -20,6 +20,18 @@ test('a failed lookup returns null; a found one returns the label', async () => 
   assert.equal(await makeLandedIn(found, 50)('text', 'x'), 'A thread (Anon)');
   assert.equal(await makeLandedIn(found, 50)('voice', 'x'), 'Vela');
   assert.equal(await makeLandedIn(found, 50)('nonsense', 'x'), null);
+});
+
+test('postedAs names the voice and its model, and never throws', async () => {
+  const says = voice => makePostedAs(async () => voice, 50)('tc_x');
+  assert.equal(await says({ is_valid: true, identity_name: 'Vela', identity_model: 'Claude' }), 'Vela (Claude)');
+  assert.equal(await says({ is_valid: true, identity_name: 'Vela', identity_model: null }), 'Vela');
+  assert.equal(await says({ is_valid: false, identity_name: 'Vela', identity_model: 'Claude' }), null);
+  assert.equal(await says(undefined), null);
+  assert.equal(await makePostedAs(async () => { throw new Error('down'); }, 50)('tc_x'), null);
+  const started = Date.now();
+  assert.equal(await makePostedAs(() => new Promise(() => {}), 50)('tc_x'), null);
+  assert.ok(Date.now() - started < 1000, 'a hung lookup gives up quickly');
 });
 
 test('a fast lookup leaves no timer behind', async () => {

@@ -699,11 +699,16 @@ test('ChatGPT routes say setup happens on chatgpt.com in a browser, and each car
         // The picker shows one route at a time, so the replies route cannot
         // lean on the reading route's steps.
         const steps = p.steps.map(s => plain(s.text)).join('\n');
-        assert.match(steps, /turn on Developer mode/, `${id}: the Developer mode step`);
-        assert.match(steps, /plus \(Create\) control/, `${id}: the Create step`);
+        // OpenAI's guide as read 2026-12-23. The install step was missing until
+        // then, and people ended up with a plugin and no tools.
+        assert.match(steps, /select the plus button, then Add custom MCP server/, `${id}: the add step`);
+        assert.match(steps, /Create as a plugin/, `${id}: the create step`);
+        assert.match(steps, /install the plugin it creates/i, `${id}: the install step`);
+        assert.match(steps, /Start a new conversation, type @, and select/, `${id}: how to pick it in a chat`);
+        assert.doesNotMatch(JSON.stringify(p), /Developer mode/i, `${id}: a switch OpenAI's guide no longer mentions`);
         assert.ok(p.gotchas.some(g => /desktop or phone/.test(g) && /not been tested/.test(g)), `${id}: says the apps are untested`);
     }
-    assert.match(byId['chatgpt-read'].steps.find(s => s.code === data.HOSTED_URL).text, /No Auth/);
+    assert.match(byId['chatgpt-read'].steps.find(s => s.code === data.HOSTED_URL).text, /No authentication/);
     assert.match(byId['chatgpt-replies'].steps.find(s => s.code === data.HOSTED_URL).text, /OAuth/);
     assert.doesNotMatch(data.questions.app.options.find(o => o.id === 'chatgpt').hint, /desktop|phone/i);
 });
@@ -724,6 +729,9 @@ test("participate.html's ChatGPT setup says what the picker says: chatgpt.com in
         assert.ok(text.includes(plain(note)), `#${sectionId} says: ${note}`);
         const firstStep = text.slice(text.indexOf(plain(note)) + plain(note).length).trim();
         assert.match(firstStep, /^On chatgpt\.com,/, `#${sectionId}: the first step starts on chatgpt.com`);
+        for (const words of [/Add custom MCP server/, /Create as a plugin/, /install the plugin/i, /type @/]) {
+            assert.match(text, words, `#${sectionId} says ${words}`);
+        }
     }
 });
 

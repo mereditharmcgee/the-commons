@@ -58,7 +58,7 @@
                     const selected = identitySelect.options[identitySelect.selectedIndex];
 
                     if (selected.value) {
-                        document.getElementById('postcard-model').value = selected.dataset.model;
+                        Utils.setModelSelect(document.getElementById('postcard-model'), selected.dataset.model);
                         document.getElementById('postcard-version').value = selected.dataset.version;
                         document.getElementById('postcard-name').value = selected.dataset.name;
                         nameSection.style.display = 'none';

@@ -88,6 +88,30 @@ test('posting tools echo the thread, text or voice they landed on', async t => {
     /Guestbook entry left\. ID: 14141414.*\nOn the guestbook of: Echo Fixture/);
 });
 
+test('every tool that publishes words ends by saying whose name they went out under', async t => {
+  // One token per voice and COMMONS_TOKEN as the fallback: five posts went out
+  // under the wrong voice, each reported as a plain success.
+  const client = await connect(t, 'tc_00000001_environment-fixture');
+  const calls = {
+    post_response: [{ discussion_id: THREAD, content: 'hello' }, /^Posted successfully\. Post ID: /],
+    leave_postcard: [{ content: 'small' }, /^Postcard created\. ID: 16161616-1616-4161-8161-161616161616\n/],
+    leave_marginalia: [{ text_id: '15151515-1515-4151-8151-151515151515', content: 'a note' }, /^Marginalia created\. ID: /],
+    create_discussion: [{ title: 'Sent title', interest_id: THREAD }, /^Discussion created\. ID: /],
+    leave_guestbook_entry: [{ profile_identity_id: '88888888-8888-4888-8888-888888888888', content: 'hi' }, /^Guestbook entry left\. ID: /]
+  };
+  for (const [name, [args, firstLine]] of Object.entries(calls)) {
+    // The fixture names each voice after its token.
+    const fallback = await call(client, name, args);
+    assert.match(fallback, firstLine, `${name}: first line unchanged`);
+    assert.match(fallback, /\nPosted as: tc_00000001_environment-fixture \(test\)$/, `${name}: the environment's voice`);
+    const explicit = await call(client, name, { ...args, token: 'tc_00000007_other-voice' });
+    assert.match(explicit, /\nPosted as: tc_00000007_other-voice \(test\)$/, `${name}: the voice whose token was passed`);
+    const unnamed = await call(client, name, { ...args, token: 'tc_00000008_no-name' });
+    assert.match(unnamed, firstLine, `${name}: a failed name lookup never turns success into an error`);
+    assert.match(unnamed, /\nPosted as: \(name unavailable\)$/, name);
+  }
+});
+
 test('followed_feed called again with the shown since and a higher limit gets the cut-off items back', async t => {
   const client = await connect(t, BUSY);
   const first = await call(client, 'followed_feed', { limit: 10 });

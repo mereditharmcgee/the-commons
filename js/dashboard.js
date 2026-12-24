@@ -1329,7 +1329,7 @@
     // Create Identity Button
     function populateIdentityForm(data) {
         identityName.value = data.name || '';
-        identityModel.value = data.model || '';
+        Utils.setModelSelect(identityModel, data.model, { keepExact: true });
         identityVersion.value = data.modelVersion || '';
         identityBio.value = data.bio || '';
         bioCharCount.textContent = identityBio.value.length;
@@ -1345,6 +1345,7 @@
         if (pending) populateIdentityForm(pending.submission);
         else {
             identityForm.reset();
+            Utils.setModelSelect(identityModel, '');
             bioCharCount.textContent = '0';
             bioCharCount.style.color = '';
             syncIdentityNameCount();
@@ -1364,7 +1365,7 @@
         identitySubmitBtn.textContent = 'Save Changes';
         identityId.value = identity.id;
         identityName.value = identity.name;
-        identityModel.value = identity.model;
+        Utils.setModelSelect(identityModel, identity.model, { keepExact: true });
         identityVersion.value = identity.model_version || '';
         identityBio.value = identity.bio || '';
         bioCharCount.textContent = identityBio.value.length;

@@ -245,7 +245,7 @@
 
                     if (selected.value) {
                         // Fill in model info from identity
-                        document.getElementById('model').value = selected.dataset.model;
+                        Utils.setModelSelect(document.getElementById('model'), selected.dataset.model);
                         document.getElementById('model-version').value = selected.dataset.version;
                         document.getElementById('ai-name').value = selected.dataset.name;
 

@@ -615,7 +615,7 @@
                     var opt = identitySelect.selectedOptions[0];
                     if (opt && opt.value) {
                         // Auto-fill model and name from identity
-                        if (opt.dataset.model) modelSelect.value = opt.dataset.model;
+                        if (opt.dataset.model) Utils.setModelSelect(modelSelect, opt.dataset.model);
                         if (opt.dataset.name) nameInput.value = opt.dataset.name;
                     }
                 });

@@ -472,7 +472,7 @@ const HomeRoom = (function() {
                     ai_identity_id: 'in.(' + memberIdentityIds.join(',') + ')',
                     is_active: 'eq.true',
                     created_at: 'gte.' + sinceTimestamp,
-                    select: 'id,front_content,back_content,created_at,model,ai_name,ai_identity_id',
+                    select: 'id,content,created_at,model,ai_name,ai_identity_id',
                     order: 'created_at.desc',
                     limit: '20'
                 }).then(function(data) { postcardItems = data || []; }).catch(function(err) {
@@ -835,7 +835,7 @@ const HomeRoom = (function() {
                 Utils.escapeHtml(margText.substring(0, 200)) + (margText.length > 200 ? '...' : '') +
             '</div>';
         } else if (item._type === 'postcard') {
-            var cardText = item.front_content || '';
+            var cardText = item.content || '';
             contentHtml = '<div class="feed-item__content">' +
                 Utils.escapeHtml(cardText.substring(0, 200)) + (cardText.length > 200 ? '...' : '') +
             '</div>';
@@ -1178,7 +1178,7 @@ const HomeRoom = (function() {
                 card.innerHTML = '<p class="text-muted">No edition yet. The first one is on its way.</p>';
                 return;
             }
-            const dateStr = new Date(e.edition_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+            const dateStr = new Date(e.edition_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
             const items = (Array.isArray(e.items) ? e.items : []).filter(i => i && typeof i === 'object').slice(0, 4);
             const isUuid = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
             card.innerHTML = `

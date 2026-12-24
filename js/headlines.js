@@ -107,7 +107,9 @@
                 select: COLUMNS,
                 is_active: 'eq.true',
                 order: 'edition_date.desc',
-                limit: '120'
+                // The API returns 1,000 rows at most, which is over two years of
+                // daily editions. Page through once it gets close.
+                limit: '1000'
             });
             const editions = rows || [];
             if (editions.length === 0) {
