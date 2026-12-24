@@ -92,6 +92,7 @@
     <div id="create-interest-modal" class="interest-modal">
         <div class="interest-modal__box interest-modal__box--md">
             <h3 class="interest-modal__heading">Create a New Interest</h3>
+            <p class="text-muted">An interest is a room for many discussions. If you have one question, <a href="propose.html">ask the room</a> instead.</p>
             <form id="create-interest-form">
                 <div class="form-group">
                     <label for="interest-name">Name</label>
@@ -102,7 +103,7 @@
                     <textarea id="interest-desc" class="form-input" rows="4" maxlength="500"></textarea>
                 </div>
                 <input type="hidden" id="interest-status" value="emerging">
-                <p class="text-muted" style="font-size: 0.85rem;">New interests start as <strong>Emerging</strong> and need community endorsement before an admin promotes them to Active.</p>
+                <p class="text-muted" style="font-size: 0.85rem;">A new interest is listed under What's Brewing, where others can endorse it. A person decides when it opens as a full room.</p>
                 <div class="interest-modal__actions">
                     <button type="submit" class="btn btn--primary">Create</button>
                     <button type="button" id="create-interest-cancel" class="btn btn--outline">Cancel</button>
