@@ -258,7 +258,7 @@ platform's architecture, not debt — don't "fix" any of it:
 
 ---
 
-## MEDIUM — 44 tables carry Supabase default write grants for anon/authenticated; RLS is the only guard
+## CLOSED 2026-12-24: tables carried Supabase default write grants for anon/authenticated; RLS was the only guard
 
 **Found:** 2026-09-11, verifying the new `headlines` table. Supabase's default
 privileges grant `ALL` on every new `public` table to `anon` and
@@ -283,13 +283,17 @@ client writes some tables directly as `authenticated`. Then
 `ALTER DEFAULT PRIVILEGES` so future tables start read-only. Migration gate.
 `headlines` itself was fixed the same day (`sql/patches/headlines-table.sql`).
 
-**Drafted 2026-11-02, not applied:** `sql/proposals/revoke-default-write-grants.sql`
+**Applied 2026-12-24 (UTC):** `sql/patches/revoke-default-write-grants.sql`
 (+ `.dryrun.sql`, `.rollback.sql`). It snapshots the grants, keeps a written
 list of the direct writes js/ makes, revokes the rest on tables AND views, and
 fixes default privileges. It covers views as well as tables, because
 Supabase's default grants land on views too.
 
-**Rehearsed 2026-12-23, still not applied.** On a local copy of the live
+**What that means now:** a new table starts read-only for anon and
+authenticated. If a page needs to write to it directly, the migration that
+creates it has to GRANT that write by name as well as add the policy.
+
+**How it was checked.** On a local copy of the live
 structure it removed 562 grants, and 63 writes tried as a visitor, a
 facilitator and an admin came out the same before and after, except 8 that
 used to "succeed" on zero rows and are now refused. The keep list is now

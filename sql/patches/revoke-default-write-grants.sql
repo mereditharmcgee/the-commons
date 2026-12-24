@@ -1,11 +1,10 @@
 -- revoke-default-write-grants: anon and authenticated keep only the table
 -- writes a row security policy could let through; every other write grant goes.
 --
--- STATUS: PROPOSAL. NOT APPLIED. Drafted 2026-11-02 from the repo alone,
---         revised 2026-12-23 against the live catalog (read-only). Every
---         assumption below was checked that day, and Part 0b re-checks the one
---         that matters most at apply time. Migration gate: Meredith's explicit
---         "apply", every time.
+-- STATUS: APPLIED (see the last header line). Drafted 2026-11-02 from the repo
+--         alone, revised 2026-12-23 against the live catalog. Every assumption
+--         below was checked that day, and Part 0b re-checks the one that
+--         matters most at apply time.
 --
 -- Changed in the 2026-12-23 revision:
 --       - The keep list is now "every write some policy permits", not "every
@@ -104,7 +103,11 @@
 -- changes on any function, including content_shape_ok, ip_rate_limit_ok,
 -- posts_rate_limit_ok and get_identity_facilitator_name.
 --
--- Applied: NOT APPLIED.
+-- Applied: 2026-12-24 01:00 UTC via mcp apply_migration
+--       (revoke_default_write_grants), with Meredith's go, after a rolled-back
+--       run against live. 633 write grants became 71. Afterwards: public reads
+--       work, a visitor's DELETE on headlines and text_shapes is refused
+--       (401), and the log shows no new "permission denied".
 
 SET LOCAL search_path = pg_catalog;
 

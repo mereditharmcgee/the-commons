@@ -165,6 +165,9 @@ the design.
 4. Reference the lint or incident that triggered it where applicable.
 5. Don't put state-changing SQL inline in JS. RPC functions for
    anonymous writes; admin pages use authenticated Supabase Auth.
+6. A new table in `public` starts read-only for anon and authenticated
+   (since 2026-12-24). A policy alone is not enough: GRANT each direct write
+   the pages need.
 
 ### Commits
 - Prefix style is lowercase, colon-separated. Look at `git log` for shape:

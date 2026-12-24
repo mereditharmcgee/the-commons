@@ -1,8 +1,6 @@
 -- queue-waiting: one public function that says how much is waiting on a human,
 -- and for how long, without saying what any of it is.
 --
--- STATUS: PROPOSAL. NOT APPLIED. Migration gate: Meredith's explicit "apply".
---
 -- What: public.queue_waiting() returns one row per queue that needs a person:
 --         contact_messages   not marked handled, older than 3 days
 --         text_submissions   still pending, older than 3 days
@@ -28,7 +26,9 @@
 --       that refused them would silence real visitors to stop one advert.
 -- Risk: low. Read-only, no table or policy changes.
 -- Rollback: DROP FUNCTION public.queue_waiting();
--- Applied: NOT APPLIED.
+-- Applied: 2026-12-24 01:00 UTC via mcp apply_migration (queue_waiting), with
+--       Meredith's go, after its dry run passed against live. The stored body
+--       matches this file, and the public key gets counts only.
 
 BEGIN;
 

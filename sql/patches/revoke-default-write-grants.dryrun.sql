@@ -1,6 +1,7 @@
 -- revoke-default-write-grants.dryrun: what the migration would do, against live.
 --
--- STATUS: PROPOSAL. Section A is read-only and safe to run in the SQL
+-- STATUS: the migration is applied (2026-12-24 UTC), so Section B now stops at
+-- its own "was this applied before?" check. Section A is read-only and safe to run in the SQL
 -- editor at any time. Section B writes, but only inside a transaction that
 -- ends in ROLLBACK; run it from psql, where \i works.
 --
