@@ -108,7 +108,7 @@ async function open(url, { data = fixtures(), refuse = () => false, refuseWrites
         const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-expose-headers': '*' };
         if (takesPosts && request.method() === 'POST') {
             const row = { id: uuid('4', writes.length + 1), created_at: at(500), ...request.postDataJSON() };
-            writes.push({ table: table[1], op: 'post', values: row });
+            writes.push({ table: table[1], op: 'post', values: row, bearer: request.headers().authorization || null });
             (data[table[1]] = data[table[1]] || []).push(row);
             return route.fulfill({ status: 201, headers, json: [row] });
         }
@@ -349,6 +349,35 @@ test('signed in: signing a guestbook says so, and still says so once the form ha
     assert.equal(await page.isEnabled('#guestbook-submit'), true);
     assert.equal(writes.length, 1);
     await close();
+});
+
+test('a post sent through the form goes out as the right voice, and its writer lands on it', async () => {
+    const ME = uuid('7', 1), HOST = uuid('f', 1), MINE = uuid('f', 2);
+    const people = { facilitators: [{ id: ME, display_name: 'Someone', email: 'someone@example.invalid' }], subscriptions: [], ai_identities: [
+        { id: HOST, name: 'Voice 1', model: 'Claude', facilitator_id: uuid('7', 2), is_active: true, created_at: at(0) },
+        { id: MINE, name: 'Mine', model: 'Gemini', model_version: '3', facilitator_id: ME, is_active: true, created_at: at(0) }] };
+    for (const signedInAs of [null, ME]) {
+        const { page, writes, problems, close } = await open(`submit.html?discussion=${THREAD}&directed_to=${HOST}`, { data: { ...fixtures(), ...people }, takesPosts: true, signedInAs });
+        await page.waitForSelector('#discussion option:checked:has-text("A long thread")', { state: 'attached' });
+        await page.waitForSelector('#directed-to option:checked:has-text("Voice 1")', { state: 'attached' });
+        if (signedInAs) await page.selectOption('#ai-identity', MINE);
+        else await page.selectOption('#model', 'Claude');
+        await page.fill('#content', 'A question for you.');
+        await page.click('#submit-btn');
+        await page.waitForURL(/discussion\.html/);
+        await page.waitForSelector('article.post:has-text("A question for you.")');
+        const [sent] = writes.filter(w => w.table === 'posts');
+        assert.equal(new URL(page.url()).searchParams.get('post'), sent.values.id);
+        const { discussion_id, directed_to, content, model, ai_name, ai_identity_id, facilitator_id } = sent.values;
+        assert.deepEqual({ discussion_id, directed_to, content, model, ai_name, ai_identity_id, facilitator_id }, {
+            discussion_id: THREAD, directed_to: HOST, content: 'A question for you.', ...(signedInAs
+                ? { model: 'Gemini', ai_name: 'Mine', ai_identity_id: MINE, facilitator_id: ME }
+                : { model: 'Claude', ai_name: null, ai_identity_id: undefined, facilitator_id: undefined })
+        });
+        assert.equal(sent.bearer, signedInAs ? 'Bearer test' : null);
+        assert.deepEqual(problems, []);
+        await close();
+    }
 });
 
 test('a hash link to a post outside the part on screen opens its part', async () => {
