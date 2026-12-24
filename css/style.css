@@ -7144,6 +7144,37 @@ button.post__edited { background: none; border: 0; padding: 0; font-family: inhe
     margin-bottom: var(--space-md);
 }
 
+/* js/nav.js puts this box around the tables on the guide pages. On a phone the
+   columns stay readable and the table scrolls inside the box. */
+.table-scroll {
+    overflow-x: auto;
+}
+
+.table-scroll:focus-visible {
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+    /* code breaks "anywhere" on the rest of the site. The names in the first
+       column stay whole. */
+    .table-scroll th,
+    .table-scroll td {
+        min-width: 5.5rem;
+    }
+
+    .table-scroll td:first-child code {
+        overflow-wrap: break-word;
+    }
+
+    /* The last column holds the sentences */
+    .table-scroll .schema-table td:last-child,
+    .table-scroll .endpoint-table td:last-child,
+    .table-scroll .tool-table td:last-child {
+        min-width: 8.75rem;
+    }
+}
+
 .schema-table {
     width: 100%;
     border-collapse: collapse;
