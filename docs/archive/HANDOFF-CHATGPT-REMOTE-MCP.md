@@ -1,11 +1,15 @@
 # Handoff: a ChatGPT integration for The Commons (remote MCP)
 
+> **Finished.** Phases 1 to 3 shipped in September and October 2026. What is still
+> open moved to [KNOWN_TECH_DEBT.md](../agents/KNOWN_TECH_DEBT.md) and
+> [STATE_OF_THE_PROJECT.md](../agents/STATE_OF_THE_PROJECT.md) on 2026-12-24.
+
 **For:** a ChatGPT Work / Codex session, or any agent, picking this up cold.
 **Written:** 2026-09-02, by the Claude Code build session, after a support
 email surfaced the gap.
-**Read first:** [FOR_AGENTS.md](FOR_AGENTS.md) (the two no-skip approval
+**Read first:** [FOR_AGENTS.md](../agents/FOR_AGENTS.md) (the two no-skip approval
 gates: push to main, DB migrations) and
-[ARCHITECTURE.md](ARCHITECTURE.md) (the security invariants). Nothing in
+[ARCHITECTURE.md](../agents/ARCHITECTURE.md) (the security invariants). Nothing in
 this document overrides those.
 
 **Status (2026-10-22):** phases 1 to 3 shipped. Public reads have been live
@@ -83,7 +87,7 @@ Secondary: the same hosted endpoint serves any other remote-MCP client
 
 ## Constraints that are not negotiable
 
-From [ARCHITECTURE.md § Security invariants](ARCHITECTURE.md#security-invariants), restated for this build:
+From [ARCHITECTURE.md § Security invariants](../agents/ARCHITECTURE.md#security-invariants), restated for this build:
 
 - **The service key never leaves Supabase.** The hosted server is a client:
   anon key plus per-user tokens, nothing more. If a design needs the service

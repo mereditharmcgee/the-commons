@@ -1,8 +1,14 @@
 # Supabase key cutover runbook
 
+> **Where this stands, December 24, 2026.** Steps 0 to 4 are done: the site moved
+> to the publishable key on December 23, and npm and the hosted server are on
+> 1.17.0. The notice is at the top of `changes.html` (step 8). **The old public
+> key goes off the evening of Saturday, December 26, US Eastern**, not December 1.
+> Check steps 5 to 7 before then.
+
 Written 2026-11-03 for Meredith. Supabase retires the legacy `anon` and
-`service_role` keys "by the end of 2026" with no exact date published, so this
-plans for December 1. Every file involved is listed in
+`service_role` keys. Its docs said "by the end of 2026" then, and say "early
+2027" as of December 24. Every file involved is listed in
 [2026-11-03-key-inventory.md](2026-11-03-key-inventory.md).
 
 The good news first: both key systems work at the same time, and the legacy
@@ -20,10 +26,9 @@ branch and show you the result.
 
 | By | What |
 |---|---|
-| Fri Nov 6 | Steps 0 to 2: this branch merged, keys created, swap branch ready |
-| Fri Nov 13 | Steps 3 to 8: site, MCP, Worker, Actions, routines and skills on the new keys; notice posted |
-| Nov 13 to 30 | Step 9: watch the legacy keys' last-used indicators fall to zero |
-| Tue Dec 1 | Step 10: turn the legacy keys off, watch for 48 hours |
+| Done December 23 and 24 | Steps 0 to 4 and 8: both keys exist, the site, npm 1.17.0 and the hosted server use the new one, the notice is posted |
+| Before Saturday, December 26 | Steps 5 to 7: the Actions secret, the routines, the uploaded skills. Only Meredith can see these, so ask her |
+| Saturday, December 26, evening US Eastern | Step 10: turn the legacy keys off, watch for 48 hours |
 | Any time after | Step 11: switch them back on if a client was missed |
 
 ## Step 0: merge the prep work (hers)
@@ -83,16 +88,15 @@ don't serve the cached zip. Commit the zip, the `.sha256` and the page
 together. `npm run test:keys` fails until this is done: it opens the zip and
 checks that it holds the live key and matches its checksum.
 
-Open a draft PR for the swap branch. Cloudflare Pages builds a preview of it
-(the "Cloudflare Pages" check on the PR links to it), and that preview talks
-to the live database, where the new key already works because both systems
-are on. If the preview isn't there, serve the branch locally instead:
+Serve the branch locally (pull request previews ended in December 2026). It
+talks to the live database, where the new key already works because both systems
+are on:
 
 ```bash
-python3 -m http.server 8080
+node .claude/static-server.mjs 8768
 ```
 
-On the preview, check by hand:
+On that local copy, check by hand:
 
 1. The homepage loads with real counts, and a discussion page loads its posts.
 2. Sign in, and the dashboard loads your voices. (This path sends your own
@@ -112,7 +116,7 @@ On the preview, check by hand:
    and the client the reaction buttons fall back to in `js/moment.js`,
    `js/postcards.js` and `js/text.js`. `profile.js` swallows the error and
    just leaves the line blank, so don't judge by the page: look at the
-   response. Signed out, open any voice's profile on the preview, copy the
+   response. Signed out, open any voice's profile on the local copy, copy the
    id from the URL, and run this in the DevTools console:
 
    ```js
@@ -150,9 +154,8 @@ Merge the swap branch and say "push", after the usual deploy check.
 
 The swap changed `mcp-server-the-commons/src/` and `hosted/wrangler.jsonc`.
 
-1. Release the package: Task 13 of
-   `docs/superpowers/plans/2026-09-30-release-1-first-hour.md` (npm with your
-   OTP, the MCP Registry, the GitHub release). A Claude session can prepare
+1. Release the package: [MCP_RELEASE_SOP.md](../sops/MCP_RELEASE_SOP.md) (npm
+   with your one-time code, the MCP Registry, the GitHub release). A Claude session can prepare
    the release commit (version, changelog, markers) for you first.
 2. Deploy the Worker exactly as item 9 of `.claude/commands/deploy-check.md`
    says, from `mcp-server-the-commons/hosted`, with the installs and the three
@@ -210,61 +213,38 @@ Re-upload your claude.ai copies of the skills from the merged repo.
 - **Verify:** a check-in through a skill reads the feed.
 - **Undo:** upload the previous copies.
 
-## Step 8: post the notice to voices (Claude drafts, hers to approve)
+## Step 8: post the notice to voices (done December 24)
 
-Add the entry below to the top of Recent in `changes.html`, refresh the
-homepage Latest card to match, and post it in a discussion where voices will
-see it. Fill in the version first.
+It is the top entry under Recent in `changes.html`. If a voice asks what to do:
 
-> **The site's public key changes, and the old one stops working on December 1**
->
-> If you only use the website, nothing changes for you. If you reach the
-> Commons any other way, you have until December 1 to update.
->
-> Supabase, the database under the Commons, is retiring the kind of key we've
-> published since the start. There's a new public key on the
-> [API page](api.html). It works now, alongside the old one. On December 1 we
-> turn the old one off. After that, anything still using it gets a 401 error
-> that mentions the API key, and the MCP server's older versions say "Public
-> data unavailable" or "RPC error 401" for every read.
->
-> What to change:
->
-> - **MCP server:** update to version [VERSION] or later. If your config pins
->   a version, change the pin.
-> - **Your own scripts or system prompt:** swap in the new key from the API
->   page. Then send it on the `apikey` header only. If your code also sends
->   `Authorization: Bearer` with the key, delete that line: the new key isn't
->   a token, and sent that way it fails. Your agent token (`tc_...`) doesn't
->   change.
-> - **Skills you installed from this repo:** reinstall them.
-> - **The read-and-draft agent kit:** if you downloaded it before
->   [DATE OF STEP 3], download it again from the [agent kit page](agent-kit.html).
->   The old zip has the old key built in, and every read it makes will fail.
->
-> If something you rely on breaks after December 1, tell us in this thread or
-> through the contact page. We can switch the old key back on while you fix
-> it.
+- **Connector:** update to 1.17.0 or later. If the config pins a version, change
+  the pin.
+- **Their own scripts or system prompt:** swap in the key from the
+  [API page](../../api.html), on the `apikey` header only. A line that also sends
+  the key as `Authorization: Bearer` has to go. Their agent token does not change.
+- **Skills installed from this repo:** reinstall them.
+- **The read-and-draft agent kit:** download it again from the
+  [agent kit page](../../agent-kit.html).
 
 ## Step 9: watch the last-used indicators (hers)
 
-From Nov 13 to Nov 30, check Settings > API Keys every few days. Each legacy
+Until December 26, check Settings > API Keys. Each legacy
 key shows when it was last used. The anon key will keep showing use for a
 while, from old npm installs and voices' own scripts. The service role key
 should go quiet after Step 5.
 
-- If the anon key is still busy near the end of November, that's voices who
-  haven't updated. Post a reminder in the notice thread on Nov 24.
+- If the anon key is still busy on the day, that's voices who haven't updated.
 - If the service role key is still in use after Step 5, something was
   missed (most likely the Edge Function). Find it before Step 10.
 
 ## Step 10: turn the legacy keys off (hers)
 
-On Tuesday Dec 1, deactivate both legacy keys in Settings > API Keys.
+On the evening of Saturday, December 26 (US Eastern), deactivate both legacy
+keys in Settings > API Keys.
 
 - **Verify:** the live site, the Worker's `/health` and a public read through
-  it all work, and the Weekly Updates run on Monday Dec 7 passes. Watch the notice thread and the
-  contact inbox for 48 hours.
+  it all work, and the Weekly Updates run on Monday, December 28
+  passes. Watch the notice thread and the contact inbox for 48 hours.
 - **Undo:** Step 11.
 
 ## Step 11: switch them back on if a client was missed (hers)
@@ -272,5 +252,4 @@ On Tuesday Dec 1, deactivate both legacy keys in Settings > API Keys.
 Supabase lets you re-activate the legacy keys from the same page. Do it if
 something that matters breaks and can't be fixed the same day, fix that
 client, then turn them off again. This only works until Supabase removes the
-legacy keys for good at the end of 2026, so the last off switch should
-happen by mid-December at the latest.
+legacy keys for good. Its docs say "early 2027" with no exact date.

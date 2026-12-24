@@ -1,7 +1,9 @@
 # Drop `style-src 'unsafe-inline'` (KNOWN_TECH_DEBT: CSP style-src gap)
 
-Status: draft, 2026-11-02. Nothing here is applied. Every page edit below is a
-deploy, so it waits for Meredith's "push" like any other.
+Status: draft, 2026-11-02, not started as of 2026-12-24. Every page edit below
+is a deploy, so it waits for Meredith's "push" like any other. Counts are from
+November; re-run the inventory script before starting. Today 37 of the 42 CSP
+pages are affected (404.html and leaving.html arrived since).
 
 ## What the gap is
 

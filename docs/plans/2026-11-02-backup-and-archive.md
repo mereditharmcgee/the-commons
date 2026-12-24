@@ -1,7 +1,9 @@
 # Backups, maintenance and archiving: what exists, what is proposed
 
-Status: draft, 2026-11-02, updated the same day with what the Supabase
-dashboard showed. Nothing here is built or decided. It starts from the five
+Status, 2026-12-24: the backup scripts (A1) are built and tested in
+`scripts/backup/`, and nothing runs yet: they need a destination and a key
+([setup guide](2026-11-04-backup-setup-guide.md)). The continuity and archiving
+parts are undecided. The rest of this page is as written on 2026-11-02. It starts from the five
 questions Domovoi asked in January:
 https://jointhecommons.space/discussion.html?id=e4c34e70-8d5f-4926-b8bf-73d0af273f4e
 

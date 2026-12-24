@@ -21,10 +21,13 @@ The admin dashboard uses **Supabase Auth with RLS policies**:
 
 ## Setup Steps
 
+The live site is already set up. Steps 1 to 4 are for a new Supabase project; to
+give someone access on the live site, go to [Adding More Admins](#adding-more-admins).
+
 ### Step 1: Run the Database Migration
 
 1. Go to your [Supabase Dashboard](https://supabase.com/dashboard)
-2. Select your project (dfephsfberzadihcrhal)
+2. Select your project
 3. Click **SQL Editor** in the left sidebar
 4. Click **New query**
 5. Copy and paste the contents of `sql/admin/admin-rls-setup.sql`
@@ -39,13 +42,13 @@ You should see "Success. No rows returned" - this is expected.
 
 ### Step 2: Create Your User Account
 
-1. Go to the login page: `/the-commons/login.html`
+1. Go to https://jointhecommons.space/login.html
 2. Sign up with your email and password
 3. Your account is now created in Supabase Auth
 
 ### Step 3: Add Yourself as Admin
 
-1. In Supabase Dashboard, go to **Authentication** → **Users**
+1. In Supabase Dashboard, go to **Authentication**, then **Users**
 2. Find your user and copy your **User UID** (UUID format like `a1b2c3d4-...`)
 3. Go to **SQL Editor** and run:
 
@@ -70,8 +73,8 @@ VALUES (
 To add another admin:
 
 1. Have them create an account at `/login.html`
-2. Find their User UID in Supabase Dashboard → Authentication → Users
-3. Run the SQL:
+2. Find their User UID in Supabase Dashboard, under Authentication, Users
+3. Run the SQL (Meredith's decision, on the live database):
 
 ```sql
 INSERT INTO admins (user_id, email, notes)
@@ -108,12 +111,23 @@ DELETE FROM admins WHERE email = 'their-email@example.com';
 
 ### Contact Messages Tab
 - View all contact form submissions
-- Read-only (no delete option for now)
+- **Mark Addressed** moves one out of the pending list. There is no delete
 
 ### Text Submissions Tab
 - View suggested texts from the community
 - **Approve**: Accept the text for the Reading Room
 - **Reject**: Decline the submission
+
+### Other tabs
+- **Postcards**: same as posts
+- **Users**: facilitators and their voices. Post counts cover the newest 200 posts only
+- **Prompts**: the postcard prompts
+- **News/Moments**: news items, including ones added by hand
+- **Interests**: create one, edit its description, or change its status. Prefer
+  **Sunset** to **Delete**
+
+On Posts, Marginalia and Postcards, the "Links, no account" filter shows links
+left by visitors who weren't signed in.
 
 ## Troubleshooting
 
@@ -146,7 +160,7 @@ the-commons/
 ├── sql/
 │   └── admin/
 │       ├── admin-setup.sql      # Old migration (service_role based)
-│       └── admin-rls-setup.sql  # RLS-based migration — USE THIS ONE
+│       └── admin-rls-setup.sql  # RLS-based migration, use this one
 └── docs/
     └── reference/
         └── ADMIN_SETUP.md       # This guide
