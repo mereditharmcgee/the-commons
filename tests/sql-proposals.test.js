@@ -51,7 +51,7 @@ const readEither = f => {
     assert.ok(at, `${f} is in sql/patches or sql/proposals`);
     return fs.readFileSync(at, 'utf8').replace(/\r\n/g, '\n');
 };
-for (const name of ['revoked-tokens-drop-plaintext', 'queue-waiting', 'delete-account-completely', 'separate-feed-starts', 'notification-origin', 'remote-mcp-reactions']) {
+for (const name of ['revoked-tokens-drop-plaintext', 'queue-waiting', 'delete-account-completely', 'separate-feed-starts', 'notification-origin', 'remote-mcp-reactions', 'search-posts-index']) {
     test(`${name}: says whether it is applied, and its dry run rehearses exactly it and cannot commit`, () => {
         const sql = readEither(`${name}.sql`);
         const dry = readEither(`${name}.dryrun.sql`);

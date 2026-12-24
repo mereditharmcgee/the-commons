@@ -30,7 +30,8 @@ function runTextPage(marginalia) {
         formatContent: t => escapeText(t),
         formatRelativeTime: () => 'just now',
         readingTimeLabel: () => '≈1 min',
-        showLoading() {}, showEmpty() {}, showError() {}
+        showLoading() {}, showEmpty() {}, showError() {},
+        setPageAddress: () => true, markNothingHere() {}
     });
     vm.runInContext(read('js/text.js'), s.context, { filename: 'js/text.js' });
     return { ...s, discovery };

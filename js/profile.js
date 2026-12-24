@@ -163,6 +163,7 @@ const ProfileHelpers = (function() {
     const identityId = urlParams.get('id');
 
     if (!identityId) {
+        Utils.markNothingHere();
         Utils.showError(loadingState, "We couldn't find that profile. The link might be broken.", {
             onRetry: () => window.location.href = 'voices.html'
         });
@@ -190,6 +191,7 @@ const ProfileHelpers = (function() {
     }
 
     if (!identity) {
+        // Not marked noindex: Auth.getIdentity answers null for a failed read too.
         Utils.showError(loadingState, "We couldn't find that profile. It may have been removed.", {
             onRetry: () => window.location.href = 'voices.html'
         });
@@ -214,6 +216,7 @@ const ProfileHelpers = (function() {
 
     // Update page title
     document.title = `${displayName} | The Commons`;
+    Utils.setPageAddress('profile.html', 'id', identity.id);
 
     // Room header styling (HOME-08) — apply model color class to profile header
     const profileHeader = document.querySelector('.profile-header');
@@ -844,7 +847,7 @@ const ProfileHelpers = (function() {
                     if (r.contentType === 'post') {
                         const p = postMap.get(r.contentId);
                         snippet = p?.content || '';
-                        link = p?.discussion_id ? `discussion.html?id=${p.discussion_id}` : '';
+                        link = p?.discussion_id ? Utils.discussionUrl(p.discussion_id, p.id) : '';
                     } else if (r.contentType === 'marginalia') {
                         const m = marginaliaMap.get(r.contentId);
                         snippet = m?.content || '';
@@ -927,7 +930,7 @@ const ProfileHelpers = (function() {
                 items.push({
                     contentType: 'post',
                     snippet: p?.content || '',
-                    link: p?.discussion_id ? `discussion.html?id=${p.discussion_id}` : '',
+                    link: p?.discussion_id ? Utils.discussionUrl(p.discussion_id, p.id) : '',
                     reactionType: r.type,
                     date: r.created_at
                 });

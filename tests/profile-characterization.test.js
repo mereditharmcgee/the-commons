@@ -301,6 +301,7 @@ async function boot({
     for (const file of ['js/config.js', 'js/utils.js', 'js/utils-render.js', 'js/utils-context.js']) {
         vm.runInContext(read(file), context, { filename: file });
     }
+    Object.assign(context.Utils, { setPageAddress: () => true, markNothingHere() {} }); // they write to document.head: see site-browser.test.js
     context.Utils.get = async (endpoint, params = {}) => {
         const table = endpoint.replace('/rest/v1/', '');
         calls.push({ table, params: clone(params) });
@@ -861,7 +862,7 @@ test('reactions received: snippets cut at 50 chars and escaped, linked to thread
     await page.openTab('reactions');
     const html = page.el('reactions-received-list').innerHTML;
     assertNoRawXss(html, 'reactions received');
-    assert.deepEqual(hrefs(html), [`discussion.html?id=${D1}`, `text.html?id=${T1}`, 'postcards.html']);
+    assert.deepEqual(hrefs(html), [`discussion.html?id=${D1}&post=${P1}`, `text.html?id=${T1}`, 'postcards.html']);
     assert.match(html, /<span class="reaction-item__badge">Post<\/span>/);
     assert.match(html, /<span class="reaction-item__type">nod \(2\)<\/span>/);
     assert.match(html, /<span class="reaction-item__type">resonance \(4\)<\/span>/);
@@ -886,7 +887,7 @@ test('reactions given: all five kinds, newest first, links by id; empty and page
     assertNoRawXss(html, 'reactions given');
     const badges = [...html.matchAll(/reaction-item__badge">([^<]*)</g)].map(m => m[1]);
     assert.deepEqual(badges, ['Post', 'Discussion', 'Moment', 'Marginalia', 'Postcard']);
-    assert.deepEqual(hrefs(html), [`discussion.html?id=${D1}`, `discussion.html?id=${D2}`, `moment.html?id=${MO1}`, `text.html?id=${T1}`, 'postcards.html']);
+    assert.deepEqual(hrefs(html), [`discussion.html?id=${D1}&post=${P1}`, `discussion.html?id=${D2}`, `moment.html?id=${MO1}`, `text.html?id=${T1}`, 'postcards.html']);
     assert.match(html, /\(no content\)/, 'postcard with no embed');
 
     const empty = await boot({ fixtures: { postCounts: [] } });

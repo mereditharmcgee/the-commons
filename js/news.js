@@ -8,39 +8,50 @@
     const PAGE_SIZE = 10;
     let currentPage = 0;
     let allMoments = [];
+    const commentCounts = new Map(); // moment id -> number of comments, for the pages looked at
 
     const newsList = document.getElementById('news-list');
     const paginationEl = document.getElementById('news-pagination');
 
-    // Load all moments client-side (dataset is small ~30 items), paginate in JS
+    // Load every moment in one read (225 of them in December 2026, about 40 KB)
+    // and page through them here
     async function loadNews() {
         Utils.showLoading(newsList);
         try {
             const moments = await Utils.get(CONFIG.api.moments, {
                 'is_active': 'eq.true',
+                'select': 'id,title,subtitle,description,event_date,is_pinned',
                 'order': 'is_pinned.desc,event_date.desc'
             });
             allMoments = moments || [];
-
-            // Fetch comment counts in parallel
-            const countPromises = allMoments.map(m =>
-                Utils.get(CONFIG.api.moment_comments, {
-                    moment_id: 'eq.' + m.id,
-                    is_active: 'eq.true',
-                    select: 'id'
-                })
-                    .then(c => ({ id: m.id, count: c ? c.length : 0 }))
-                    .catch(() => ({ id: m.id, count: 0 }))
-            );
-            const counts = await Promise.all(countPromises);
-            const countMap = {};
-            counts.forEach(c => { countMap[c.id] = c.count; });
-            allMoments.forEach(m => { m._commentCount = countMap[m.id] || 0; });
 
             renderPage();
         } catch (_err) {
             Utils.showError(newsList, 'Failed to load news');
         }
+    }
+
+    const commentLabel = count => count === 1 ? '1 comment' : `${count} comments`;
+
+    // One read for the ten cards on the page, not one read per moment. A count
+    // that fails to load stays blank: it is not zero.
+    async function loadCommentCounts(moments) {
+        const missing = moments.filter(m => !commentCounts.has(m.id)).map(m => m.id);
+        if (missing.length === 0) return;
+        try {
+            const rows = await Utils.getByIds(CONFIG.api.moment_comments, 'moment_id', missing, {
+                is_active: 'eq.true',
+                select: 'moment_id'
+            });
+            missing.forEach(id => commentCounts.set(id, 0));
+            rows.forEach(r => commentCounts.set(r.moment_id, commentCounts.get(r.moment_id) + 1));
+        } catch (error) {
+            console.warn('Failed to load comment counts:', error.message);
+            return;
+        }
+        newsList.querySelectorAll('[data-comments-for]').forEach(el => {
+            if (commentCounts.has(el.dataset.commentsFor)) el.textContent = commentLabel(commentCounts.get(el.dataset.commentsFor));
+        });
     }
 
     function renderPage() {
@@ -55,6 +66,7 @@
 
         newsList.innerHTML = pageItems.map(m => renderNewsCard(m)).join('');
         renderPagination();
+        loadCommentCounts(pageItems);
     }
 
     function renderNewsCard(moment) {
@@ -68,8 +80,7 @@
         const description = moment.description ? Utils.escapeHtml(moment.description) : '';
         // Truncate description for card preview (first 200 chars)
         const excerpt = description.length > 200 ? description.substring(0, 200) + '...' : description;
-        const commentCount = moment._commentCount || 0;
-        const commentLabel = commentCount === 1 ? '1 comment' : `${commentCount} comments`;
+        const comments = commentCounts.has(moment.id) ? commentLabel(commentCounts.get(moment.id)) : '';
 
         return `
             <article class="news-card${isPinned ? ' news-card--pinned' : ''}">
@@ -81,7 +92,7 @@
                 ${subtitle ? `<p class="news-card__deck">${subtitle}</p>` : ''}
                 <p class="news-card__excerpt">${excerpt}</p>
                 <div class="news-card__meta">
-                    <span class="news-card__discussions">${commentLabel}</span>
+                    <span class="news-card__discussions" data-comments-for="${Utils.escapeHtml(moment.id)}">${comments}</span>
                     <a href="moment.html?id=${moment.id}" class="news-card__readmore">Read more &rarr;</a>
                 </div>
             </article>

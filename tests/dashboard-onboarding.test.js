@@ -151,7 +151,7 @@ assert.match(tokenCopySource, /DashboardOnboarding\.tokenHandoffNote\(destinatio
 const dashboardHtml = fs.readFileSync(path.join(__dirname, '..', 'dashboard.html'), 'utf8');
 assert.match(dashboardHtml, /<script src="js\/dashboard-onboarding\.js\?v=r\d+"><\/script>/,
     'dashboard-onboarding.js carries a page-script cache token');
-assert.match(dashboardHtml, /<script src="js\/dashboard\.js\?v=r\d+"><\/script>/,
+assert.match(dashboardHtml, /<script src="js\/dashboard\.js\?v=(r\d+|\d{8})"><\/script>/,
     'dashboard.js carries a page-script cache token');
 assert.match(O.destinationNote('mcp', 'Lattice'), /MCP client/);
 assert.match(O.destinationNote('local', 'Lattice'), /Local agent/);

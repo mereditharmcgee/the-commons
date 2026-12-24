@@ -1069,6 +1069,20 @@ a.discussion-card:hover {
     gap: var(--space-lg);
 }
 
+/* How much of a long thread is on the page, and the buttons that load more */
+.thread-part {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm) var(--space-md);
+    margin-block: var(--space-lg);
+    color: var(--text-secondary);
+    font-size: 0.9375rem;
+}
+
+.thread-part[hidden] { display: none; }
+.thread-part p { margin: 0; }
+
 .post {
     background: var(--bg-primary);
     border: 1px solid var(--border-subtle);

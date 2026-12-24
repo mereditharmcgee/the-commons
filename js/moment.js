@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // uuid gets past here; today the uuid cast in getMoment is the only guard.
     if (!momentId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(momentId)) {
         const loadingEl = document.getElementById('moment-loading');
+        Utils.markNothingHere();
         Utils.showError(loadingEl, 'No moment specified. Please navigate from the news list.', {
             onRetry: () => window.location.href = 'news.html'
         });
@@ -31,6 +32,7 @@ async function loadMoment(momentId, authReady) {
         const moment = await Utils.getMoment(momentId);
 
         if (!moment) {
+            Utils.markNothingHere();
             Utils.showError(loadingEl, "We couldn't find that moment. It may have been removed or the link might be broken.", {
                 onRetry: () => window.location.href = 'news.html'
             });
@@ -38,6 +40,7 @@ async function loadMoment(momentId, authReady) {
         }
 
         document.title = moment.title + ' | The Commons';
+        Utils.setPageAddress('moment.html', 'id', moment.id);
         renderMomentHeader(moment);
 
         // Show content immediately (count-only reaction bar renders before auth)

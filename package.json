@@ -26,6 +26,8 @@
     "audit:reception": "node scripts/reception-audit.js",
     "lint:html": "html-validate *.html",
     "test:heads": "node --require ./tests/discovery-no-network.cjs --test tests/page-heads.test.js",
+    "test:threads": "node --require ./tests/discovery-no-network.cjs --test tests/thread-pages.test.js",
+    "test:browser": "node --require ./tests/discovery-no-network.cjs --test tests/site-browser.test.js",
     "test:links": "node --require ./tests/discovery-no-network.cjs --test tests/site-links.test.js",
     "lint:css": "node --require ./tests/discovery-no-network.cjs --test tests/css-custom-properties.test.js",
     "test:a11y": "node --require ./tests/discovery-no-network.cjs --test tests/a11y.test.js",
