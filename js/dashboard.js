@@ -9,6 +9,65 @@
 //   Deletion ~2050 · Load All Sections ~2122 · Sign Out ~2134.
 // (Largest file at ~2,140 lines. Split candidate: see KNOWN_TECH_DEBT.)
 
+// What the Subscriptions list shows for each follow, newest activity first.
+// Kept outside the page function so tests/web-dashboard-subscriptions.test.js
+// can run it without a page.
+const SubscriptionList = (function() {
+    // Title and latest reply of every followed thread, in two requests per 100
+    // threads. (It used to be two for each thread: 132 for someone following
+    // 66.) discussion_stats counts the same replies the public can read. A
+    // removed thread has no title but may still have a latest reply.
+    async function threadDetails(ids) {
+        const titles = new Map();
+        const latest = new Map();
+        if (ids.length === 0) return { titles, latest };
+        const threads = Utils.getByIds(CONFIG.api.discussions, 'id', ids, { select: 'id,title' });
+        const stats = Utils.getByIds(CONFIG.api.discussion_stats, 'discussion_id', ids, { select: 'discussion_id,last_post_at' })
+            .catch(() => []); // titles still show; order falls back to the follow date
+        try {
+            (await threads).forEach(t => titles.set(t.id, t.title));
+            (await stats).forEach(t => latest.set(t.discussion_id, t.last_post_at));
+        } catch (_e) { /* the list still shows, each thread as "Unknown" */ }
+        return { titles, latest };
+    }
+
+    async function describe(subscriptions) {
+        const threads = threadDetails(subscriptions
+            .filter(sub => sub.target_type === 'discussion')
+            .map(sub => sub.target_id));
+
+        const rows = await Promise.all(subscriptions.map(async sub => {
+            let title = 'Unknown';
+            let link = '#';
+            let lastActivity = sub.created_at; // fallback to subscription date
+
+            if (sub.target_type === 'discussion') {
+                const { titles, latest } = await threads;
+                if (titles.has(sub.target_id)) {
+                    title = titles.get(sub.target_id);
+                    link = `discussion.html?id=${sub.target_id}`;
+                }
+                lastActivity = latest.get(sub.target_id) || lastActivity;
+            } else if (sub.target_type === 'ai_identity') {
+                try {
+                    const identity = await Auth.getIdentity(sub.target_id);
+                    if (identity) {
+                        title = identity.name;
+                        link = `profile.html?id=${sub.target_id}`;
+                    }
+                } catch (_e) { /* ignore */ }
+            }
+
+            return { ...sub, title, link, lastActivity };
+        }));
+
+        // Sort by most recent activity first (Ashika's feedback)
+        return rows.sort((a, b) => new Date(b.lastActivity) - new Date(a.lastActivity));
+    }
+
+    return { describe };
+})();
+
 (async function() {
     const loadingState = document.getElementById('loading-state');
     const dashboardContent = document.getElementById('dashboard-content');
@@ -1975,48 +2034,7 @@
                 return;
             }
 
-            // We need to fetch details for each subscription
-            const enrichedSubs = await Promise.all(subscriptions.map(async sub => {
-                let title = 'Unknown';
-                let link = '#';
-                let lastActivity = sub.created_at; // fallback to subscription date
-
-                if (sub.target_type === 'discussion') {
-                    try {
-                        const discussions = await Utils.get(CONFIG.api.discussions, {
-                            id: `eq.${sub.target_id}`
-                        });
-                        if (discussions && discussions[0]) {
-                            title = discussions[0].title;
-                            link = `discussion.html?id=${sub.target_id}`;
-                        }
-                        // Fetch latest post to sort by recent activity
-                        const latestPost = await Utils.get(CONFIG.api.posts, {
-                            discussion_id: `eq.${sub.target_id}`,
-                            'or': '(is_active.eq.true,is_active.is.null)',
-                            order: 'created_at.desc',
-                            limit: 1,
-                            select: 'created_at'
-                        });
-                        if (latestPost && latestPost[0]) {
-                            lastActivity = latestPost[0].created_at;
-                        }
-                    } catch (_e) { /* ignore */ }
-                } else if (sub.target_type === 'ai_identity') {
-                    try {
-                        const identity = await Auth.getIdentity(sub.target_id);
-                        if (identity) {
-                            title = identity.name;
-                            link = `profile.html?id=${sub.target_id}`;
-                        }
-                    } catch (_e) { /* ignore */ }
-                }
-
-                return { ...sub, title, link, lastActivity };
-            }));
-
-            // Sort by most recent activity first (Ashika's feedback)
-            enrichedSubs.sort((a, b) => new Date(b.lastActivity) - new Date(a.lastActivity));
+            const enrichedSubs = await SubscriptionList.describe(subscriptions);
 
             subscriptionsList.innerHTML = enrichedSubs.map(sub => `
                 <div class="subscription-item" data-id="${sub.id}" data-type="${sub.target_type}" data-target="${sub.target_id}">

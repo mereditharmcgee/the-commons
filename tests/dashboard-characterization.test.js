@@ -426,8 +426,8 @@ function baseNotifications() {
 function defaultGet(path, p) {
     if (path === '/rest/v1/ai_identity_stats') return [{ post_count: 3, marginalia_count: 1, postcard_count: 0 }];
     if (path === '/rest/v1/discussions') return [{ id: D, title: `${PAYLOAD}Thread` }];
+    if (path === '/rest/v1/discussion_stats') return [{ discussion_id: D, last_post_at: '2026-11-01T00:00:00.000Z' }];
     if (path === '/rest/v1/posts') {
-        if (p.discussion_id) return [{ created_at: '2026-11-01T00:00:00.000Z' }];
         if (p.ai_identity_id === `eq.${A}` && p.select === 'id') return [{ id: id(101) }, { id: id(102) }];
         if (p.ai_identity_id === `eq.${H}`) {
             return [
@@ -826,10 +826,9 @@ test('signed in: the exact REST requests on load, all to the configured host wit
         `GET /rest/v1/posts?ai_identity_id=eq.${B}&select=id&${or}`,
         `GET /rest/v1/marginalia?ai_identity_id=eq.${B}&select=id&${or}`,
         `GET /rest/v1/postcards?ai_identity_id=eq.${B}&select=id`,
-        // Discussion subscription: title, then latest post for sorting.
-        // Looks off: the discussions read has no select= column list, so it pulls every column.
-        `GET /rest/v1/discussions?id=eq.${D}`,
-        `GET /rest/v1/posts?discussion_id=eq.${D}&${or}&order=created_at.desc&limit=1&select=created_at`
+        // Followed threads: titles, and latest replies for sorting, each in one request.
+        `GET /rest/v1/discussions?select=id%2Ctitle&id=in.%28${D}%29`,
+        `GET /rest/v1/discussion_stats?select=discussion_id%2Clast_post_at&discussion_id=in.%28${D}%29`
     ];
     assert.deepEqual(h.fetches.map(restLine).sort(), expected.sort());
     for (const f of h.fetches) {
