@@ -57,10 +57,11 @@ test('the version the picker names is the MCP package version, and named in one 
     assert.equal(data.MCP_VERSION, pkg.version);
     const source = read('js/setup-paths.js');
     const versions = [...source.matchAll(/\b\d+\.\d+\.\d+\b/g)].map(m => m[0]);
-    assert.deepEqual([...new Set(versions)].sort(), [data.MCP_VERSION, data.TOKEN_ENV_SINCE].sort(),
-        'release numbers belong in MCP_VERSION or TOKEN_ENV_SINCE, nowhere else in the file');
-    for (const v of [data.MCP_VERSION, data.TOKEN_ENV_SINCE]) {
-        assert.equal(source.split(`'${v}'`).length - 1, 1, `${v} is written once`);
+    assert.deepEqual([...new Set(versions)].sort(), [...new Set([data.MCP_VERSION, data.OLDEST_WORKING])].sort(),
+        'release numbers belong in MCP_VERSION or OLDEST_WORKING, nowhere else in the file');
+    const named = [data.MCP_VERSION, data.OLDEST_WORKING];
+    for (const v of named) {
+        assert.equal(source.split(`'${v}'`).length - 1, named.filter(n => n === v).length, `${v} is written once for each name`);
     }
 });
 

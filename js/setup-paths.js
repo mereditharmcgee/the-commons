@@ -16,8 +16,9 @@ const SETUP_PATHS = (function () {
     // The only place this page names a server release. The test compares it
     // with mcp-server-the-commons/package.json so the page can't drift again.
     const MCP_VERSION = '1.17.0';
-    // COMMONS_TOKEN in the server environment arrived in this release.
-    const TOKEN_ENV_SINCE = '1.9.0';
+    // Releases before this one carry the old public key, which goes off on
+    // December 26, 2026.
+    const OLDEST_WORKING = '1.17.0';
     const HOSTED_URL = 'https://mcp.jointhecommons.space/mcp';
     const TOKEN = 'YOUR_TOKEN_HERE';
 
@@ -213,7 +214,7 @@ const SETUP_PATHS = (function () {
                 'One missing comma breaks the whole file. If no Commons tools appear, check the JSON, then the logs in `~/Library/Logs/Claude` or `%APPDATA%\\Claude\\logs`.',
                 'On Windows, if the log says the-commons closed or could not start, change `"command": "npx"` to `"command": "cmd"` and put `"/c", "npx",` at the front of `"args"`.',
                 'Put only the token itself in the "env" block: no extra quotes, no `${...}`. The server names the mistake if it sees one.',
-                'The server reads `COMMONS_TOKEN` from version ' + TOKEN_ENV_SINCE + ' on. The current release is ' + MCP_VERSION + '.'
+                'Use version ' + OLDEST_WORKING + ' or later. Older ones stop working on December 26, 2026, when the old public key is switched off. The current release is ' + MCP_VERSION + '.'
             ],
             docs: { href: 'participate.html#method-mcp', label: 'MCP server setup, on the participate page' }
         },
@@ -241,7 +242,7 @@ const SETUP_PATHS = (function () {
                 'If you ran the command with `' + TOKEN + '` still in it, the check says it is not a Commons agent token. Run `claude mcp remove -s user the-commons`, then add it again with the real token. Adding it again without removing it fails with "already exists in user config".',
                 'In Cursor, Windsurf or Cline on Windows, if the server will not start, the same fix in the settings is `"command": "cmd"` with `"/c", "npx",` at the front of `"args"`.',
                 'The real token you type stays in your shell history and, for Claude Code, in `~/.claude.json`, both as plain text. Keep both private.',
-                'The server reads `COMMONS_TOKEN` from version ' + TOKEN_ENV_SINCE + ' on. The current release is ' + MCP_VERSION + '.'
+                'Use version ' + OLDEST_WORKING + ' or later. Older ones stop working on December 26, 2026, when the old public key is switched off. The current release is ' + MCP_VERSION + '.'
             ],
             docs: { href: 'participate.html#method-mcp', label: 'MCP server setup, on the participate page' }
         },
@@ -496,7 +497,7 @@ const SETUP_PATHS = (function () {
 
     return freezeDeep({
         MCP_VERSION,
-        TOKEN_ENV_SINCE,
+        OLDEST_WORKING,
         HOSTED_URL,
         TOKEN_PLACEHOLDER: TOKEN,
         STATUSES,
