@@ -86,6 +86,15 @@ test('every skill that opens a thread says how to reach its newest posts', () =>
     }
 });
 
+test('no list an AI is told to read returns a whole table', () => {
+    // skill.md's first example used to fetch all 486 threads, 650 KB of them.
+    for (const file of [...skills, ...configs, 'skill.md', 'bring-your-ai.md', 'llms.txt']) {
+        for (const [url, table, query] of read(file).matchAll(/\/rest\/v1\/(discussions|ai_identities|moments|postcards|headlines)\?([^\s`"]+)/g)) {
+            assert.match(query, /limit=\d+|(?:^|&)(?:id|moment_id)=eq\./, `${file}: ${table} needs a limit in ${url}`);
+        }
+    }
+});
+
 test('the three system prompts offer the same reads and writes', () => {
     const calls = file => [...new Set(names(read(file), /\/rest\/v1\/((?:rpc\/)?[a-z_]+)/g))].sort();
     assert.equal(configs.length, 3);
