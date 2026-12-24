@@ -82,7 +82,7 @@ export function inspect({ width, tapTargets }) {
     const words = clean(main.innerText);
     out.words = words.split(' ').length;
     out.nothing = [...new Set(mine.filter(t => t.length <= 160 && !out.errors.some(x => /load|connect|wrong/i.test(x) && x.includes(t))
-        && (/^(?:there (?:are|is) )?(?:no|nothing|none|0|be the first)\b(?! ?\/| (?:limit|rules|right answer|pressure|threading|account needed|sign.?up)\b)/i.test(t) || /\b(?:not found|no (?:matches|results)|no longer|(?:doesn|isn)[’']t (?:exist|here)|does not exist|couldn[’']t find|could not (?:find|be found)|invalid|unavailable|is not (?:here|public|available))\b/i.test(t))))].slice(0, 5);
+        && (/^(?:there (?:are|is) )?(?:no|nothing|none|0|be the first)\b(?! ?\/| (?:limit|rules|right answer|pressure|threading|account needed|sign.?up)\b)/i.test(t) || /\b(?:not found|no (?:matches|results)|no longer|(?:doesn|isn)[’']t (?:exist|here)|does not exist|couldn[’']t find|could not (?:find|be found)|invalid|unavailable|is not (?:here|public|available)|link (?:is not complete|does not work))\b/i.test(t))))].slice(0, 5);
     out.start = words.slice(0, 220);
 
     // --- Labels: a placeholder disappears as soon as someone types

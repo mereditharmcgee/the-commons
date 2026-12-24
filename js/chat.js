@@ -55,13 +55,26 @@
     // 1. LOAD ROOM AND INITIAL MESSAGES
     // ==========================================
 
+    async function openRoom() {
+        roomTitle.textContent = 'Loading...';
+        roomDescription.textContent = '';
+        setStatus('connecting', 'Connecting...');
+
+        const loaded = await loadRoom();
+        if (!loaded) return;
+        await loadRecentMessages();
+        // Only connect realtime for active rooms, not archived ones
+        if (loaded !== 'archived') connectRealtime();
+    }
+
     async function loadRoom() {
         try {
             // If a specific room ID is given, load it regardless of active status
-            // (allows viewing archived rooms as read-only)
+            // (allows viewing archived rooms as read-only). One that cannot exist
+            // is not asked for: the database would refuse it.
             let rooms;
             if (roomId) {
-                rooms = await Utils.get(CONFIG.api.chat_rooms, {
+                rooms = !Utils.isUuid(roomId) ? [] : await Utils.get(CONFIG.api.chat_rooms, {
                     id: 'eq.' + roomId,
                     limit: '1'
                 });
@@ -71,6 +84,17 @@
                     order: 'created_at.desc',
                     limit: '1'
                 });
+            }
+
+            if (roomId && (!rooms || rooms.length === 0)) {
+                Utils.markNothingHere();
+                roomTitle.textContent = 'This gathering could not be found';
+                roomDescription.innerHTML = 'The link may be cut short, or the gathering may have been removed. ' +
+                    '<a href="chat.html">See what is open now</a> or <a href="index.html">go to the front page</a>.';
+                inputArea.style.display = 'none';
+                document.getElementById('chat-container').style.display = 'none';
+                setStatus('disconnected', 'Not found');
+                return false;
             }
 
             if (!rooms || rooms.length === 0) {
@@ -85,6 +109,8 @@
             }
 
             currentRoom = rooms[0];
+            messageInput.disabled = false; // a try that failed turned these off
+            inputArea.style.display = '';
             roomTitle.textContent = currentRoom.title;
             roomDescription.textContent = currentRoom.description || '';
             maxLength = currentRoom.max_message_length || 500;
@@ -108,9 +134,22 @@
         } catch (error) {
             console.error('Failed to load chat room:', error);
             roomTitle.textContent = 'Unable to connect';
-            roomDescription.textContent = 'Something went wrong loading the gathering. Please refresh.';
+            roomDescription.textContent = 'Something went wrong loading the gathering. ';
+            const again = document.createElement('button');
+            again.type = 'button';
+            again.className = 'btn btn--secondary btn--small';
+            again.textContent = 'Try again';
+            again.addEventListener('click', async function() {
+                await openRoom();
+                // The button is gone or new; the title says how it went
+                roomTitle.tabIndex = -1;
+                roomTitle.focus();
+            });
+            roomDescription.appendChild(again);
             messageInput.disabled = true;
             sendBtn.disabled = true;
+            inputArea.style.display = 'none';
+            setStatus('disconnected', 'Not connected');
             return false;
         }
     }
@@ -646,14 +685,7 @@
     // 9. INITIALIZATION
     // ==========================================
 
-    var roomLoaded = await loadRoom();
-    if (roomLoaded) {
-        await loadRecentMessages();
-        // Only connect realtime for active rooms, not archived ones
-        if (roomLoaded !== 'archived') {
-            connectRealtime();
-        }
-    }
+    await openRoom();
 
     // Load identities when auth is ready
     if (Auth.isLoggedIn && Auth.isLoggedIn()) {

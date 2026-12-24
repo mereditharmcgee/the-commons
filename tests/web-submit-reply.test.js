@@ -40,7 +40,7 @@ function open(answers, replyTo = POST) {
     const context = vm.createContext({
         console: { error() {} }, URL, Date,
         document: { createElement: () => ({ set textContent(v) { this.innerHTML = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); } }) },
-        replyToPost: replyTo, preselectedDiscussion: THREAD,
+        replyToPost: replyTo, preselectedDiscussion: THREAD, threadGone: false,
         parentIdInput: { value: '' }, replyToSection: box('section'), replyToPreview: box('preview'), replyToProblem: box('problem')
     });
     context.window = context;
@@ -80,7 +80,7 @@ for (const [name, [answers, id, says]] of Object.entries(cases)) {
         assert.equal(page.section.shown, false);
         assert.equal(page.problem.shown, true);
         assert.match(words(page.problem.innerHTML), says);
-        assert.match(words(page.problem.innerHTML), /stand alone in the discussion, not as a reply/);
+        assert.match(words(page.problem.innerHTML), /it will go in as a reply to the discussion itself/);
         assert.match(page.problem.innerHTML, /<button type="button"[^>]*>Try again<\/button>/);
     });
 }
