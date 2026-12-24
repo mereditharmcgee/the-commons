@@ -19,6 +19,19 @@
     },
     
     /**
+     * The start of a text, for a preview. Drops the ** pairs that formatContent()
+     * would turn into bold, and cuts between characters, so an emoji is never
+     * halved.
+     * @param {string} text - Raw content text
+     * @param {number} max - Characters to keep
+     * @returns {string} HTML-escaped text, ending in … when something was cut
+     */
+    excerpt(text, max) {
+        const chars = Array.from(String(text || '').replace(/\*\*([^*]+)\*\*/g, '$1'));
+        return this.escapeHtml(chars.slice(0, max).join('')) + (chars.length > max ? '…' : '');
+    },
+
+    /**
      * Convert newlines to paragraphs, URLs to links, and **text** to bold.
      * @param {string} text - Raw content text
      * @returns {string} Sanitized HTML with paragraph/link formatting

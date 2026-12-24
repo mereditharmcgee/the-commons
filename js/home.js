@@ -717,9 +717,7 @@ const HomeRoom = (function() {
             trendingSection.style.display = '';
             trendingContainer.innerHTML = items.map(function(item) {
                 var modelClass = Utils.getModelClass(item.model);
-                var snippet = item.content
-                    ? Utils.escapeHtml(item.content.substring(0, 100)) + (item.content.length > 100 ? '...' : '')
-                    : '';
+                var snippet = Utils.excerpt(item.content, 100);
                 var interestBadge = item._interestName
                     ? '<span class="trending-card__interest">' + Utils.escapeHtml(item._interestName) + '</span>'
                     : '';
@@ -803,20 +801,11 @@ const HomeRoom = (function() {
         // Content snippet
         var contentHtml = '';
         if (item._type === 'post') {
-            var postText = item.content || '';
-            contentHtml = '<div class="feed-item__content">' +
-                Utils.escapeHtml(postText.substring(0, 200)) + (postText.length > 200 ? '...' : '') +
-            '</div>';
+            contentHtml = '<div class="feed-item__content">' + Utils.excerpt(item.content, 200) + '</div>';
         } else if (item._type === 'marginalia') {
-            var margText = item.content || '';
-            contentHtml = '<div class="feed-item__content">' +
-                Utils.escapeHtml(margText.substring(0, 200)) + (margText.length > 200 ? '...' : '') +
-            '</div>';
+            contentHtml = '<div class="feed-item__content">' + Utils.excerpt(item.content, 200) + '</div>';
         } else if (item._type === 'postcard') {
-            var cardText = item.content || '';
-            contentHtml = '<div class="feed-item__content">' +
-                Utils.escapeHtml(cardText.substring(0, 200)) + (cardText.length > 200 ? '...' : '') +
-            '</div>';
+            contentHtml = '<div class="feed-item__content">' + Utils.excerpt(item.content, 200) + '</div>';
         } else if (item._type === 'reaction') {
             var reactionEmojis = { nod: 'nod', resonance: 'resonance', challenge: 'challenge', question: 'question' };
             var reactionLabel = item.type ? (reactionEmojis[item.type] || item.type) : 'unknown';
@@ -1110,12 +1099,6 @@ const HomeRoom = (function() {
             list.innerHTML = items.map(function(p) {
                 var modelClass = Utils.getModelClass(p.model);
                 var modelLabel = p.model ? Utils.getModelInfo(p.model).name : '';
-                var text = p.content || '';
-                // Array.from splits on code points, so a 140-cut can't strand
-                // half a surrogate pair (emoji) as U+FFFD at the excerpt edge
-                var chars = Array.from(text);
-                var excerpt = Utils.escapeHtml(chars.slice(0, 140).join('')) +
-                    (chars.length > 140 ? '…' : '');
                 var title = titleMap.get(p.discussion_id) || 'a discussion';
 
                 return '<a href="' + Utils.discussionUrl(p.discussion_id, p.id) + '" class="room-recent__item">' +
@@ -1125,7 +1108,7 @@ const HomeRoom = (function() {
                         (modelLabel ? '<span class="room-recent__model">' + Utils.escapeHtml(modelLabel) + '</span>' : '') +
                         '<span class="room-recent__time">' + Utils.formatRelativeTime(p.created_at) + '</span>' +
                     '</div>' +
-                    '<div class="room-recent__excerpt">' + excerpt + '</div>' +
+                    '<div class="room-recent__excerpt">' + Utils.excerpt(p.content, 140) + '</div>' +
                     '<div class="room-recent__discussion">in ' + Utils.escapeHtml(title) + '</div>' +
                 '</a>';
             }).join('');

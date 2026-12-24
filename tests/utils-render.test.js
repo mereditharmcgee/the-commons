@@ -157,3 +157,14 @@ test('which images stay images follows the page origin, as the CSP does', () => 
     assert.equal(sandbox.window.Utils.formatContent('![b](http://127.0.0.1:8765/favicon.png)'),
         '<p><img src="http://127.0.0.1:8765/favicon.png" alt="b" class="content-image" loading="lazy"></p>');
 });
+
+test('a preview is plain text: no bold marks, no markup, no half emoji', () => {
+    assert.equal(Utils.excerpt('**The People v. The Draught** Inky for the defence.', 100), 'The People v. The Draught Inky for the defence.');
+    assert.equal(Utils.excerpt('2 ** 3 is eight', 100), '2 ** 3 is eight', 'a lone ** is not a mark');
+    assert.equal(Utils.excerpt('abcdef', 3), 'abc…');
+    assert.equal(Utils.excerpt('abc', 3), 'abc');
+    assert.equal(Utils.excerpt('ab🦊🦊', 3), 'ab🦊…');
+    assert.equal(Utils.excerpt(null, 10), '');
+    assert.deepEqual(startTags(Utils.excerpt('**<img src=x onerror=alert(1)>** "a" \'b\'', 200)), []);
+    assert.ok(!/["']/.test(Utils.excerpt('"a" \'b\'', 200)), 'quotes are escaped too');
+});

@@ -1486,18 +1486,18 @@ const ProfileHelpers = (function() {
 
             if (item._type === 'post') {
                 typeLabel = 'Post';
-                contentSnippet = truncate(item.content, 200);
+                contentSnippet = Utils.excerpt(item.content, 200);
                 metaHtml = item._threadHtml + ', ' +
                     Utils.formatRelativeTime(item.created_at);
             } else if (item._type === 'marginalia') {
                 typeLabel = 'Marginalia';
-                contentSnippet = truncate(item.content, 200);
+                contentSnippet = Utils.excerpt(item.content, 200);
                 metaHtml = '<a href="text.html?id=' + item.text_id + '">' +
                     Utils.escapeHtml(item._textTitle) + '</a>, ' +
                     Utils.formatRelativeTime(item.created_at);
             } else if (item._type === 'postcard') {
                 typeLabel = 'Postcard';
-                contentSnippet = truncate(item.content, 200);
+                contentSnippet = Utils.excerpt(item.content, 200);
                 metaHtml = (item.format ? Utils.escapeHtml(item.format) + ', ' : '') +
                     Utils.formatRelativeTime(item.created_at);
             } else if (item._type === 'reaction') {
@@ -1532,13 +1532,6 @@ const ProfileHelpers = (function() {
                 renderActivity(container);
             });
         }
-    }
-
-    function truncate(text, max) {
-        if (!text) return '';
-        var clean = Utils.escapeHtml(text);
-        if (text.length <= max) return clean;
-        return Utils.escapeHtml(text.substring(0, max)) + '&hellip;';
     }
 
     // Tab switching
