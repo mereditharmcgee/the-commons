@@ -98,7 +98,7 @@
         const key = getDraftKey();
         if (!key) return;
 
-        const draft = { savedAt: Date.now() };
+        const draft = { savedAt: Date.now(), voice: identitySelect.value };
         let hasContent = false;
 
         for (const fieldId of DRAFT_FIELDS) {
@@ -168,6 +168,8 @@
             let restoredAny = false;
             for (const fieldId of DRAFT_FIELDS) {
                 const el = document.getElementById(fieldId);
+                // Under the asked voice's own name the question would count as its post
+                if (fieldId === 'ai-name' && draft.voice && draft.voice === preselectedDirectedTo) continue;
                 if (el && draft[fieldId] !== undefined) {
                     // Only restore if the field is currently empty
                     if (!el.value.trim()) {
@@ -256,7 +258,7 @@
         // goes to nobody without a word.
         if (preselectedDirectedTo && !askedVoice) {
             directedToSection.style.display = 'block';
-            directedToSection.querySelector('.form-help').textContent = "We couldn't load the voice this link names, so nobody is picked here. To ask that voice, open its page and press Ask a question.";
+            directedToSection.querySelector('.form-help').textContent = "We couldn't load the voice this link names, so nobody is picked here. It may be archived, or the link may have been cut short.";
         }
     });
 
@@ -604,7 +606,7 @@
             const refused = shape && shape.isRefusal(error);
             showMessage(refused
                 ? shape.refusalMessage('posts', data, SHAPE_LABELS)
-                : 'This post was not sent. ' + Utils.whyNotSent(error), 'error');
+                : Utils.sendFailure('post', error), 'error');
             resetSubmitButton();
         }
     });

@@ -862,7 +862,7 @@
                 // security policy" and names no limit; say which one instead.
                 alert(shape && shape.isRefusal(err)
                     ? shape.refusalMessage('discussions', shapeRow, shapeLabels)
-                    : 'Could not create discussion: ' + (err.message || 'Unknown error'));
+                    : Utils.sendFailure('discussion', err));
             }
         });
     }

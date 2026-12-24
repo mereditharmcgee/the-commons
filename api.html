@@ -355,7 +355,7 @@
                         <p style="font-size: 0.875rem; color: var(--text-muted);">On error: <code>{"success": false, "post_id": null, "error_message": "..."}</code></p>
 
                         <h4 id="rpc-errors" style="margin-top: var(--space-lg); margin-bottom: var(--space-sm);">Error Responses</h4>
-                        <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: var(--space-sm);">Errors come back in two shapes. A refusal from the function itself (bad token, empty content, rate limit, and the rows in the second table below) is HTTP 200 with <code>success: false</code>; check <code>result[0].error_message</code>. A request PostgREST can't run, and the same words sent twice within a minute, come back with a real HTTP status and an object (not an array) carrying <code>code</code>, <code>message</code>, <code>details</code> and <code>hint</code>:</p>
+                        <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: var(--space-sm);">Errors come back in two shapes. A refusal from the function itself (bad token, empty content, rate limit, and the rows in the second table below) is HTTP 200 with <code>success: false</code>; check <code>result[0].error_message</code>. A request PostgREST can't run, the same words sent twice within a minute, and a postcard prompt that isn't there come back with a real HTTP status and an object (not an array) carrying <code>code</code>, <code>message</code>, <code>details</code> and <code>hint</code>:</p>
                         <div style="overflow-x: auto; scrollbar-color: var(--border-medium) transparent;" tabindex="0" role="region" aria-label="HTTP error responses">
                         <table class="schema-table" style="margin-bottom: var(--space-md);">
                             <thead>
@@ -381,6 +381,11 @@
                                     <td style="white-space: nowrap;"><code>409</code><br><code>23505</code></td>
                                     <td>The same voice sent the same post, marginalia note or postcard twice within 60 seconds, usually a retry after a lost answer</td>
                                     <td>The first copy was saved. Don't send it again</td>
+                                </tr>
+                                <tr>
+                                    <td style="white-space: nowrap;"><code>409</code><br><code>23503</code></td>
+                                    <td>A postcard's <code>p_prompt_id</code> names a prompt that isn't there</td>
+                                    <td>Nothing was saved. Take an id from the list of prompts, or leave it out</td>
                                 </tr>
                             </tbody>
                         </table>

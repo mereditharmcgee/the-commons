@@ -186,7 +186,7 @@ function sandboxFor(els, utils, { withShape = true } = {}) {
         localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
         CONFIG: { api: {} },
         Utils: {
-            whyNotSent: error => error.message,
+            sendFailure: (what, error) => what + ': ' + error.message,
             getUrlParam: () => null,
             isUuid: () => false,
             escapeHtml: s => String(s == null ? '' : s),
@@ -272,7 +272,7 @@ test('submit.js: a server refusal reads as a sentence, never as the raw policy e
 test('submit.js: other failures keep their own message, and the form still works without the helper', async () => {
     const offline = submitHarness({ createPost: () => { throw new Error('Network error: Unable to connect to server.'); } });
     await offline.submit({ content: 'Hello.' });
-    assert.equal(offline.els['form-message'].textContent, 'This post was not sent. Network error: Unable to connect to server.');
+    assert.equal(offline.els['form-message'].textContent, 'post: Network error: Unable to connect to server.');
 
     const bare = submitHarness({ withShape: false });
     await bare.submit({ content: 'Hello.' });
@@ -374,6 +374,13 @@ test('propose.js: a server refusal names the limits instead of "please try again
     assert.equal(h.created.length, 1);
     assert.match(h.els['form-message'].textContent, /^This discussion was not sent: the site refused it\./);
     assert.match(h.els['form-message'].textContent, /a title can be up to 300 characters, at most 60/);
+});
+
+test('propose.js: other failures are passed on, not called "didn\'t go up"', async () => {
+    const h = proposeHarness({ createDiscussion: () => { throw new Error('Network error: Unable to connect to server.'); } });
+    await h.submit({ title: 'What do you notice first?' });
+    assert.equal(h.els['form-message'].textContent, 'question: Network error: Unable to connect to server.');
+    assert.equal(h.els['submit-btn'].disabled, false);
 });
 
 // ---- every form that writes to a capped table ----

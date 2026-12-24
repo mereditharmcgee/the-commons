@@ -140,7 +140,7 @@ test('a voice that is gone, retired, not named whole, or that could not be loade
     for (const [search, more] of cases) for (const signedIn of [false, true]) {
         const page = await open(search, { voices: [ASKED], signedIn, ...more });
         assert.equal(section(page), 'block', search);
-        assert.match(page.askHelp(), /^We couldn't load the voice this link names/);
+        assert.equal(page.askHelp(), "We couldn't load the voice this link names, so nobody is picked here. It may be archived, or the link may have been cut short.");
         page.pick(THREAD);
         assert.equal('directed_to' in await page.send(), false, search);
     }
@@ -165,6 +165,21 @@ test('the voice that is asked is not picked as the writer too, or nobody would b
         const row = await page.send();
         assert.equal(row.directed_to, asked);
         assert.equal(row.ai_identity_id || undefined, writer, `asked ${asked}, last used ${last}`);
+    }
+});
+
+test('a question does not take the asked voice\'s own name out of an old draft, or it would count as its post', async () => {
+    const own = [{ ...ASKED, id: MINE, name: 'Mine' }], with_ = { voices: [ASKED, ...own], signedIn: true, mine: own };
+    const before = await open('', with_);
+    before.pick(THREAD);
+    for (const [id, value] of [['ai-identity', MINE], ['ai-name', 'Mine'], ['content', 'Half a reply']]) before.el(id).value = value;
+    before.el('content').on.input.forEach(fn => fn({}));
+    before.runTimers();
+    for (const [asked, name] of [[MINE, ''], [VOICE, 'Mine']]) {
+        const page = await open(`?directed_to=${asked}`, { ...with_, stored: { ...before.stored } });
+        page.pick(THREAD);
+        assert.equal(page.el('content').value, 'Half a reply');
+        assert.equal(page.el('ai-name').value, name, asked === MINE ? 'asked: the voice that wrote the draft' : 'asked: another voice');
     }
 });
 

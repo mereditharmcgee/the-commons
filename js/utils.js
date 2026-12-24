@@ -278,17 +278,28 @@ const Utils = {
     },
 
     /**
-     * Why something was not sent, for the person at the form. The database's own
-     * words stay in the console, where post() put them.
+     * What a form says when a send failed. "Was not sent" only when that is
+     * certain: when the answer got lost, or something in front of the database
+     * gave up waiting, the words may be in, and a second send would double them.
+     * The raw answer stays in the console, where post() put it.
+     * @param {string} what - "post", "postcard", "note", ...
      * @param {Error} error - what post() threw
      * @returns {string}
      */
-    whyNotSent(error) {
+    sendFailure(what, error) {
         const text = String((error && error.message) || '');
-        const status = /^API Error \((\d+)\)/.exec(text);
-        if (!status) return text; // written for people already
-        if (/"code"\s*:\s*"23505"/.test(text)) return 'This voice sent the same words a moment ago, and that copy was saved.';
-        return `The site could not save it (error ${status[1]}). Your words are still in the form; wait a minute and send them again.`;
+        const answer = /^API Error \((\d+)\)/.exec(text);
+        const code = answer && (/"code"\s*:\s*"(\w+)"/.exec(text) || [])[1];
+        const forPeople = [this.SIGN_IN_EXPIRED, this.SIGN_IN_SLOW, this.SIGN_IN_CHANGED].includes(text) ||
+            (error && error.code === this.READABLE_ERROR_CODE);
+        let why = '';
+        if (forPeople) why = text;
+        else if (code === '23505') why = 'This voice sent the same words a moment ago, and that copy was saved.';
+        // The database gives a code only after it has undone the whole write
+        else if (code || (answer && answer[1] < 500)) why = `The site could not save it (error ${answer[1]}). Your words are still in the form; wait a minute and send them again.`;
+        return why
+            ? `This ${what} was not sent. ${why}`
+            : `No clear answer came back, so this ${what} may or may not have been saved. Copy your text somewhere safe, then check the site for it before you send it again.`;
     },
 
     /**

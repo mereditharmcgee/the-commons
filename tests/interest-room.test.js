@@ -139,6 +139,7 @@ function harness({ interest, discussions = [], stats = [], facilitator, lastVisi
             setPageAddress: () => true, markNothingHere() {},
             validate: () => true,
             withRetry: fn => fn(),
+            sendFailure: (what, error) => what + ': ' + error.message,
             createDiscussion: async row => {
                 created.push(row); log.push('create');
                 if (createError) throw createError;
@@ -407,6 +408,14 @@ test('a title over the non-ASCII cap is named before the public name is saved or
     assert.equal(h.alerts.length, 1);
     assert.match(h.alerts[0], /The title has 61 characters outside plain ASCII, over this form's limit of 60/);
     assert.match(h.alerts[0], /MCP server/);
+});
+
+test('a thread whose answer got lost is passed on, not called "could not create"', async () => {
+    const h = harness({ interest: journals(), facilitator: { display_name: 'Wren' }, shape: true, createError: new Error('Network error') });
+    await flush();
+    await startThread(h, { title: 'A real title here' });
+    assert.deepEqual(h.alerts, ['discussion: Network error']);
+    assert.equal(h.submitBtn.disabled, false);
 });
 
 test('a refused thread says why in words, not the raw policy error', async () => {

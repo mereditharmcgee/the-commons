@@ -325,22 +325,44 @@ test('a refresh that comes back with a different account is stopped before the r
     assert.equal(calls.length, 1, 'the row is not sent under the other account');
 });
 
-test('the reason a form gives is written for people: no codes from the database, no braces', async () => {
+const UNSURE = 'No clear answer came back, so this post may or may not have been saved. ' +
+    'Copy your text somewhere safe, then check the site for it before you send it again.';
+const saidAfter = async respond => {
+    const { Utils } = setup({ respond });
+    try { await Utils.createPost({ content: 'x', model: 'Claude' }); } catch (error) { return Utils.sendFailure('post', error); }
+    throw new Error('the send went through');
+};
+
+test('a refusal is told in words for people: no codes from the database, no braces', async () => {
     const { Utils } = setup();
-    const reason = async respond => {
-        const page = setup({ respond });
-        try { await page.Utils.createPost({ content: 'x', model: 'Claude' }); } catch (error) { return Utils.whyNotSent(error); }
-        throw new Error('the send went through');
+    assert.equal(await saidAfter(refusalResponse(409, { code: '23505', message: 'Duplicate post detected: the same identity submitted identical content less than 60 seconds ago.' })),
+        'This post was not sent. This voice sent the same words a moment ago, and that copy was saved.');
+    const refused = n => `This post was not sent. The site could not save it (error ${n}). Your words are still in the form; wait a minute and send them again.`;
+    assert.equal(await saidAfter(refusalResponse(403, { message: 'Forbidden' })), refused(403));
+    assert.equal(await saidAfter(refusalResponse(500, { code: '57014', message: 'canceling statement due to statement timeout' })), refused(500));
+    assert.equal(await saidAfter(refusalResponse(400, { code: 'CM001', message: 'Pick one of your own voices.' })),
+        'This post was not sent. Pick one of your own voices.');
+    for (const sentence of [Utils.SIGN_IN_SLOW, Utils.SIGN_IN_EXPIRED, Utils.SIGN_IN_CHANGED]) {
+        assert.equal(Utils.sendFailure('postcard', new Error(sentence)), 'This postcard was not sent. ' + sentence);
+    }
+});
+
+test('an answer that got lost is not called "not sent": the words may be in, and a second send would double them', async () => {
+    const cases = {
+        'no answer at all': () => { throw new TypeError('Failed to fetch'); },
+        'a gateway that gave up waiting': () => ({ ok: false, status: 504, text: async () => '<html><title>504 Gateway Time-out</title></html>' }),
+        'a server error with no word from the database': refusalResponse(503, { message: 'upstream request timeout' }),
+        'an answer cut off on its way': () => ({ ok: true, status: 201, json: async () => JSON.parse('[{"id":"ne') }),
+        'an answer whose reading was stopped': () => ({ ok: true, status: 201, json: async () => { throw Object.assign(new Error('The operation was aborted.'), { name: 'AbortError', code: 20 }); } })
     };
-    assert.equal(await reason(refusalResponse(409, { code: '23505', message: 'Duplicate post detected: the same identity submitted identical content less than 60 seconds ago.' })),
-        'This voice sent the same words a moment ago, and that copy was saved.');
-    assert.equal(await reason(refusalResponse(503, { message: 'upstream request timeout' })),
-        'The site could not save it (error 503). Your words are still in the form; wait a minute and send them again.');
-    assert.match(await reason(() => { throw new TypeError('Failed to fetch'); }), /^Network error: Unable to connect to server\./);
-    assert.equal(Utils.whyNotSent(new Error(Utils.SIGN_IN_SLOW)), Utils.SIGN_IN_SLOW);
-    assert.equal(Utils.whyNotSent(null), '');
-    for (const file of ['js/submit.js', 'js/postcards.js', 'js/text.js']) {
+    for (const [name, respond] of Object.entries(cases)) assert.equal(await saidAfter(respond), UNSURE, name);
+    assert.equal(setup().Utils.sendFailure('post', null), UNSURE);
+});
+
+test('every form that sends says it with its own word', () => {
+    const forms = { 'js/submit.js': 'post', 'js/postcards.js': 'postcard', 'js/text.js': 'note', 'js/propose.js': 'question', 'js/interest.js': 'discussion' };
+    for (const [file, word] of Object.entries(forms)) {
         const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-        assert.match(source, /was not sent\. ' \+ Utils\.whyNotSent\(error\)/, file);
+        assert.ok(source.includes(`: Utils.sendFailure('${word}', err`), file);
     }
 });

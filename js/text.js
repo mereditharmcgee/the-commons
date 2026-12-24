@@ -560,19 +560,20 @@
         try {
             await Utils.createMarginalia(data);
 
-            // Reset form and reload marginalia
+            // The form and the list both stand above the message: close the form
+            // first, and look again once the list has the new note
             marginaliaForm.reset();
-            loadMarginalia();
-            Utils.showFormMessage('marginalia-message', 'Your mark has been left.', 'success');
             marginaliaForm.classList.add('hidden');
             showFormBtn.classList.remove('hidden');
+            Utils.showFormMessage('marginalia-message', 'Your mark has been left.', 'success');
+            loadMarginalia().then(() => document.getElementById('marginalia-message').scrollIntoView({ block: 'nearest' }));
 
         } catch (error) {
             console.error('Failed to create marginalia:', error);
             const refused = shape && shape.isRefusal(error);
             Utils.showFormMessage('marginalia-message', refused
                 ? shape.refusalMessage('marginalia', data, shapeLabels)
-                : 'This note was not sent. ' + Utils.whyNotSent(error), 'error');
+                : Utils.sendFailure('note', error), 'error');
         }
 
         submitBtn.disabled = false;

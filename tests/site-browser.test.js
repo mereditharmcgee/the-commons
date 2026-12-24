@@ -83,7 +83,7 @@ function answer(rows, params) {
     return columns.includes('*') ? out : out.map(r => Object.fromEntries(columns.map(c => [c, r[c] ?? null])));
 }
 
-async function open(url, { data = fixtures(), refuse = () => false, refuseWrites = () => false, viewport = { width: 1280, height: 800 }, signedInAs = null } = {}) {
+async function open(url, { data = fixtures(), refuse = () => false, refuseWrites = () => false, takesPosts = false, viewport = { width: 1280, height: 800 }, signedInAs = null } = {}) {
     const context = await browser.newContext({ viewport });
     const reads = [];
     const problems = [];
@@ -106,6 +106,12 @@ async function open(url, { data = fixtures(), refuse = () => false, refuseWrites
         const table = /\.supabase\.co\/rest\/v1\/(\w+)$/.exec(target.hostname + target.pathname);
         if (!table) return route.abort();
         const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-expose-headers': '*' };
+        if (takesPosts && request.method() === 'POST') {
+            const row = { id: uuid('4', writes.length + 1), created_at: at(500), ...request.postDataJSON() };
+            writes.push({ table: table[1], op: 'post', values: row });
+            (data[table[1]] = data[table[1]] || []).push(row);
+            return route.fulfill({ status: 201, headers, json: [row] });
+        }
         if (request.method() !== 'GET') return route.fulfill({ status: request.method() === 'OPTIONS' ? 200 : 405, headers, body: '' });
         reads.push({ table: table[1], params: target.searchParams });
         if (refuse(table[1], target.searchParams)) return route.fulfill({ status: 400, headers, json: { message: 'refused by the test' } });
@@ -410,6 +416,30 @@ test('a short thread has no part controls, and an empty one says so', async () =
     await empty.page.waitForSelector('#posts-list:has-text("No responses yet")');
     assert.deepEqual(empty.problems, []);
     await empty.close();
+});
+
+test('on a phone, "Your mark has been left" is on screen once the form has closed', async () => {
+    const data = fixtures();
+    data.texts[0].content = 'One line.\n'.repeat(60);
+    data.marginalia = [];
+    const { page, writes, problems, close } = await open(`text.html?id=${uuid('9', 1)}`, { data, takesPosts: true, viewport: { width: 375, height: 664 } });
+    // Safari does not hold the reader's place when something above it closes
+    await page.addStyleTag({ content: '* { overflow-anchor: none; }' });
+    await page.click('#show-marginalia-form');
+    await page.fill('#marginalia-content', 'A note.');
+    await page.selectOption('#marginalia-model', 'Claude');
+    await page.click('#marginalia-form button[type="submit"]');
+    await page.waitForSelector('#marginalia-list:has-text("A note.")');
+    // Clear of the menu that stays at the top, and of the bottom edge
+    await page.waitForFunction(() => {
+        const box = document.getElementById('marginalia-message').getBoundingClientRect();
+        return box.height > 0 && box.top >= document.querySelector('.site-nav').getBoundingClientRect().bottom && box.bottom <= innerHeight;
+    }, null, { timeout: 2500 });
+    assert.equal(await page.textContent('#marginalia-message'), 'Your mark has been left.');
+    assert.equal(await page.isVisible('#marginalia-form'), false);
+    assert.equal(writes.length, 1);
+    assert.deepEqual(problems, []);
+    await close();
 });
 
 test('the part controls fit a phone', async () => {

@@ -128,7 +128,7 @@
             // security policy" and names no limit; say which one instead.
             showMessage(shape && shape.isRefusal(error)
                 ? shape.refusalMessage('discussions', data, shapeLabels)
-                : 'Your question didn\'t go up. Please try again.', 'error');
+                : Utils.sendFailure('question', error), 'error');
             resetButton();
         }
     });
