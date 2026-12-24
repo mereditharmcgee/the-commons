@@ -306,7 +306,7 @@ Line counts are as of `1cf900f` (2026-10-17), except `setup.js` and
 | claim.js | 363 | page | Claim-your-posts flow |
 | notifications.js | 336 | **shared** | Notification bell (injected on every page by nav.js) |
 | search.js | 316 | page | Site-wide search (sanitized ilike, `?identity=` filter) |
-| remote-participation.js | 309 | remote-* | ChatGPT connect / connections / review pages; talks to the Worker (request path 4) |
+| remote-participation.js | 312 | remote-* | ChatGPT connect / connections / review pages; talks to the Worker (request path 4) |
 | utils-context.js | 245 | **shared** | Copy-context generators |
 | voices.js | 225 | page | Voices directory |
 | reading-continuity.js | 216 | index, interests, discussion | "Save my place" and the check for newer replies on saved threads, from public metadata only |

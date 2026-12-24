@@ -87,7 +87,7 @@ test('reactions are offered as an empty box, described only once ticked, and sen
         h.get('select').value = id(2); h.get('select').events.change();
         const granting = () => h.nodes().find(n => n.textContent.startsWith('Allow <b>ChatGPT</b>')).textContent;
         assert.doesNotMatch(granting(), /reactions/);
-        if (tick) { box.checked = true; box.events.change(); assert.match(granting(), /leave reactions as Same name without asking you each time/); }
+        if (tick) { box.checked = true; box.events.change(); assert.match(granting(), /approve each exact reply for up to seven days\. For those seven days it can also leave reactions as Same name without asking you each time\./); }
         await h.button().events.click();
         assert.deepEqual(h.calls[1].body, { voice_id: id(2), allow_reactions: tick });
     }

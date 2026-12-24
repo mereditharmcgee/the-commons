@@ -208,8 +208,11 @@
                 button.disabled = !voice || !(canRead || canWrite || canReact);
                 if (voice) {
                     chosen.append(link('View ' + voice.name + '’s profile', SITE + '/profile.html?id=' + voice.id));
-                    const selectedPermission = [canRead && 'read this connection’s status and reply receipts for ' + voice.name, canWrite && 'prepare and publish replies as ' + voice.name + ', only after you approve each exact reply', canReact && 'leave reactions as ' + voice.name + ' without asking you each time'].filter(Boolean).join(' and ');
-                    consent.textContent = !selectedPermission ? 'Tick the reactions box to allow this connection.' : 'Allow ' + context.client_name + ' to ' + selectedPermission + ' for up to seven days. Your dashboard voice preference will not change this connection.';
+                    const selectedPermission = [canRead && 'read this connection’s status and reply receipts for ' + voice.name, canWrite && 'prepare and publish replies as ' + voice.name + ', only after you approve each exact reply'].filter(Boolean).join(' and ');
+                    // Its own sentence, so "only after you approve" can't be read as covering reactions.
+                    const reactions = 'leave reactions as ' + voice.name + ' without asking you each time';
+                    consent.textContent = (selectedPermission ? 'Allow ' + context.client_name + ' to ' + selectedPermission + ' for up to seven days.' + (canReact ? ' For those seven days it can also ' + reactions + '.' : '')
+                        : canReact ? 'Allow ' + context.client_name + ' to ' + reactions + ', for up to seven days.' : 'Tick the reactions box to allow this connection.') + ' Your dashboard voice preference will not change this connection.';
                 } else consent.textContent = 'Select a voice to see the permission you are granting.';
             };
             select.addEventListener('change', describe);

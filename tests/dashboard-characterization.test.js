@@ -1175,6 +1175,14 @@ test('removing the human voice confirms, archives it and forgets the preferred i
 // Notifications
 // --------------------------------------------------------------------------
 
+test('notifications: each says who sent it, and nothing when that was never recorded', async () => {
+    const rows = [['automatic', '1h ago · Automatic'], ['manual', '1h ago · Added by hand'], ['unknown', '1h ago'], [undefined, '1h ago'], ['<b>x</b>', '1h ago']]
+        .map(([origin, shown], i) => ({ row: { ...baseNotifications()[0], id: id(900 + i), origin }, shown }));
+    const h = await loaded({ notifications: () => rows.map(r => r.row) });
+    const times = [...h.el('notifications-list').querySelectorAll('.notification-item__time')].map(text);
+    assert.deepEqual(times, rows.map(r => r.shown));
+});
+
 test('notifications: escaped title and message, View link only for safe links, Mark read only for unread', async () => {
     const h = await loaded();
     const list = h.el('notifications-list');
