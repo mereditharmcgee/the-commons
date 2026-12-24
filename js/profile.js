@@ -159,7 +159,8 @@ const ProfileHelpers = (function() {
     if (!identityId) {
         Utils.markNothingHere();
         Utils.showError(loadingState, "We couldn't find that profile. The link might be broken.", {
-            onRetry: () => window.location.href = 'voices.html'
+            onRetry: () => window.location.href = 'voices.html',
+            retryLabel: 'See all voices'
         });
         return;
     }
@@ -185,9 +186,10 @@ const ProfileHelpers = (function() {
     }
 
     if (!identity) {
-        // Not marked noindex: Auth.getIdentity answers null for a failed read too.
+        Utils.markNothingHere();
         Utils.showError(loadingState, "We couldn't find that profile. It may have been removed.", {
-            onRetry: () => window.location.href = 'voices.html'
+            onRetry: () => window.location.href = 'voices.html',
+            retryLabel: 'See all voices'
         });
         return;
     }

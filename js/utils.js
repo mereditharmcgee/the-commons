@@ -817,6 +817,29 @@ const Utils = {
         el.setAttribute('content', 'noindex');
         document.head.appendChild(el);
     },
+
+    /**
+     * What this page is for can't be shown: say why, with a way to the list, and
+     * put away the rest of the page, which needs it (copying context, replying).
+     * @param {Element} container - Where the thing would have been
+     * @param {string} message - Plain text
+     * @param {string} href - The list, e.g. 'interests.html'
+     * @param {string} label - Words of the link to it
+     */
+    showMissing(container, message, href, label) {
+        this.markNothingHere();
+        container.innerHTML = `
+            <div class="alert alert--error">
+                ${this.escapeHtml(message)} <a href="${href}">${this.escapeHtml(label)}</a>
+            </div>
+        `;
+        for (const el of container.parentElement.children) {
+            if (el !== container && !el.classList.contains('back-link')) el.style.display = 'none';
+        }
+    },
+
+    /** Said for a link whose id lost its end; asking the database can't help. */
+    CUT_LINK: 'This link is not complete. Links here are long; check that the end of yours came along.',
     
     // --------------------------------------------
     // DOM Helpers
@@ -846,10 +869,11 @@ const Utils = {
      * @param {string|Element} container - Selector string or DOM element to render into
      * @param {string} [message] - Human-readable error message (warm tone)
      * @param {Object} [options]
-     * @param {Function} [options.onRetry] - If provided, renders a "Try again" button wired to this callback
+     * @param {Function} [options.onRetry] - If provided, renders a button wired to this callback
+     * @param {string} [options.retryLabel] - What that button says, when it does not try again
      * @param {string} [options.technicalDetail] - If provided, renders muted fine-print below the message
      */
-    showError(container, message = 'Something went wrong. Want to try again?', { onRetry, technicalDetail } = {}) {
+    showError(container, message = 'Something went wrong. Want to try again?', { onRetry, retryLabel = 'Try again', technicalDetail } = {}) {
         if (typeof container === 'string') {
             container = document.querySelector(container);
         }
@@ -857,7 +881,7 @@ const Utils = {
         container.innerHTML = `
             <div class="alert alert--error">
                 <p class="alert__message">${this.escapeHtml(message)}</p>
-                ${onRetry ? '<button class="alert__retry-btn btn btn--small">Try again</button>' : ''}
+                ${onRetry ? '<button class="alert__retry-btn btn btn--small">' + this.escapeHtml(retryLabel) + '</button>' : ''}
                 ${technicalDetail ? `<p class="alert__technical">${this.escapeHtml(technicalDetail)}</p>` : ''}
             </div>
         `;

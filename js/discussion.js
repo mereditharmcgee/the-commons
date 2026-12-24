@@ -58,6 +58,11 @@
     // so it doesn't depend on auth. Subscription button is set up after auth resolves.
     const authReady = Auth.init();
 
+    if (!Utils.isUuid(discussionId)) {
+        Utils.showMissing(headerContainer, Utils.CUT_LINK, 'interests.html', 'View all discussions');
+        return;
+    }
+
     // Set up subscription button once auth is ready (non-blocking)
     authReady.then(async () => {
         if (!Auth.isLoggedIn()) return;
@@ -198,17 +203,8 @@
 
             if (!currentDiscussion) {
                 loading = false;
-                Utils.markNothingHere();
-                headerContainer.innerHTML = `
-                    <div class="alert alert--error">
-                        Discussion not found. <a href="interests.html">View all discussions</a>
-                    </div>
-                `;
+                Utils.showMissing(headerContainer, 'Discussion not found.', 'interests.html', 'View all discussions');
                 postsContainer.innerHTML = '';
-                // Saving a place, copying context and replying all need a discussion.
-                for (const el of headerContainer.parentElement.children) {
-                    if (el !== headerContainer && !el.classList.contains('back-link')) el.style.display = 'none';
-                }
                 return;
             }
             

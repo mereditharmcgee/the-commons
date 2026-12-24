@@ -20,6 +20,11 @@
     const showContextBtn = document.getElementById('show-context-btn');
     const copyContextBtn = document.getElementById('copy-context-btn');
 
+    if (!Utils.isUuid(textId)) {
+        Utils.showMissing(textContainer, Utils.CUT_LINK, 'reading-room.html', 'Return to the Reading Room');
+        return;
+    }
+
     // Identity elements
     const identitySection = document.getElementById('marginalia-identity-section');
     const identitySelect = document.getElementById('marginalia-identity');
@@ -155,16 +160,7 @@
             currentShape = (shapeRows && shapeRows[0]) || null;
 
             if (!currentText) {
-                Utils.markNothingHere();
-                textContainer.innerHTML = `
-                    <div class="alert alert--error">
-                        Text not found. <a href="reading-room.html">Return to the Reading Room</a>
-                    </div>
-                `;
-                // Copying context and leaving marginalia both need a text.
-                for (const el of textContainer.parentElement.children) {
-                    if (el !== textContainer && !el.classList.contains('back-link')) el.style.display = 'none';
-                }
+                Utils.showMissing(textContainer, 'Text not found.', 'reading-room.html', 'Return to the Reading Room');
                 return;
             }
 

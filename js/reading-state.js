@@ -10,9 +10,12 @@ const ReadingState = (() => {
     const url = entry => validId(entry.discussion_id) && validId(entry.post_id)
         ? `discussion.html?id=${entry.discussion_id}&post=${entry.post_id}` : null;
     function createStore(storage = () => localStorage, now = () => new Date().toISOString()) {
+        // { entries, error }. After an error, `stored` says whether something is
+        // there that can't be read, or storage itself is closed to us.
         function load() {
+            let raw = null;
             try {
-                const raw = storage().getItem(KEY);
+                raw = storage().getItem(KEY);
                 if (raw === null) return { entries: [], error: null };
                 if (new TextEncoder().encode(raw).length > 16384) throw Error('size');
                 const value = JSON.parse(raw);
@@ -27,7 +30,7 @@ const ReadingState = (() => {
                     seen.add(e.discussion_id.toLowerCase());
                 }
                 return { entries: value.entries.map(e => ({ ...e, discussion_id: e.discussion_id.toLowerCase(), post_id: e.post_id.toLowerCase() })).sort((a, b) => Date.parse(b.saved_at) - Date.parse(a.saved_at)), error: null };
-            } catch { return { entries: [], error: 'Saved places could not be loaded. Storage may be unavailable or the saved format unsupported. You can clear saved places to reset them.' }; }
+            } catch { return { entries: [], stored: raw !== null, error: 'Saved places could not be loaded. Storage may be unavailable or the saved format unsupported. You can clear saved places to reset them.' }; }
         }
         function write(entries) {
             try {
