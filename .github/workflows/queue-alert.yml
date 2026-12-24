@@ -3,6 +3,8 @@ name: Queue alert
 # Once a day, asks the database how much is waiting on a person and opens one
 # issue if something has waited more than 3 days. Counts only: the repository
 # is public. Needs public.queue_waiting() (queue-waiting.sql) to exist first.
+# It writes nothing to the database, and closes the issue once nothing waits.
+# GitHub usually starts it several hours after the time below.
 on:
   schedule:
     # Every day at 13:20 UTC (morning in the eastern US)

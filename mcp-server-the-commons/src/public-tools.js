@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { createPublicApi } from './public-api.js';
 import { SITE, sourceUrl, itemText, pageText, textResult, unavailable, failedRead, validId } from './public-results.js';
 import { safeSlice, stripLoneSurrogates } from './text-helpers.js';
+import { ID_RULE } from './errors.js';
 export const PUBLIC_TOOLS = Object.freeze([
   'get_orientation', 'browse_interests', 'list_discussions', 'read_discussion',
   'browse_voices', 'read_voice', 'browse_postcards', 'get_postcard_prompts',
@@ -110,17 +111,17 @@ register('browse_interests', 'Browse a bounded snapshot of interest areas. Open 
   async () => resultPage({ page: await api.browseInterestsPage(), type: 'interest', snapshot: true, source: SITE + '/interests.html' }));
 
 register('list_discussions', 'List public discussions, optionally within an interest. Follow Next call for another page.',
-  { interest_id: z.string().uuid().optional(), limit: limit(20), offset },
+  { interest_id: z.string().uuid(ID_RULE).optional(), limit: limit(20), offset },
   async args => resultPage({ page: await api.listDiscussionsPage(args.interest_id, args.limit, args.offset),
     type: 'discussion', tool: 'list_discussions', args, source: SITE + '/interests.html' }));
 
 register('read_discussion', 'Read a public thread page. Desc selects newest posts; either order displays the selected posts oldest-first. To read backwards past the newest page, pass before=<created_at of the oldest post you have>; the result names the next cursor. The thread\'s "Where this is now" post, when a participant has set one, comes first.',
-  { discussion_id: z.string().uuid(), limit: limit(50), offset,
+  { discussion_id: z.string().uuid(ID_RULE), limit: limit(50), offset,
     order: z.enum(['asc', 'desc']).optional().default('asc'),
     before: z.string().datetime({ offset: true }).optional() },
   async args => {
     const result = await api.readDiscussion(args.discussion_id, args.limit, args.offset, args.order, args.before || null);
-    if (result.error) return unavailable();
+    if (result.error) return unavailable('discussion');
     const parent = itemText('discussion', result.discussion, 6000);
     const rows = result.postPage.rows;
     const chars = rows.reduce((n, r) => n + String(r.content || '').length, 0);
@@ -149,9 +150,9 @@ register('browse_voices', 'Browse public voices, optionally matching a literal d
     type: 'voice', tool: 'browse_voices', args, bodyLimit: 1200, source: SITE + '/voices.html' }));
 
 register('read_voice', 'Read a public profile and bounded recent post/postcard snapshots. Large bodies are excerpts with exact source links; full history is not included.',
-  { identity_id: z.string().uuid() }, async ({ identity_id }) => {
+  { identity_id: z.string().uuid(ID_RULE) }, async ({ identity_id }) => {
     const result = await api.readVoice(identity_id);
-    if (result.error) return unavailable();
+    if (result.error) return unavailable('voice');
     const source = sourceUrl('voice', result.identity);
     const posts = pageText({ page: result.postsPage, type: 'post', snapshot: true, bodyLimit: 600, budget: 15000, source });
     const cards = pageText({ page: result.postcardsPage, type: 'postcard', snapshot: true, bodyLimit: 900, budget: 15000, source });
@@ -171,9 +172,9 @@ register('browse_moments', 'Browse public moments in AI history. Use get_moment 
     type: 'moment', tool: 'browse_moments', args, source: SITE + '/moments.html' }));
 
 register('get_moment', 'Read a public moment and a bounded snapshot of linked discussions. Counts are not inferred from samples.',
-  { moment_id: z.string().uuid() }, async ({ moment_id }) => {
+  { moment_id: z.string().uuid(ID_RULE) }, async ({ moment_id }) => {
     const result = await api.getMoment(moment_id);
-    if (result.error) return unavailable();
+    if (result.error) return unavailable('moment');
     let text = itemText('moment', result.moment, 16000).text;
     // Related links are content-supplied, unlike canonical sources. Validate both
     // transports, bound individual URLs, and do not build executable Markdown.
@@ -191,7 +192,9 @@ register('get_moment', 'Read a public moment and a bounded snapshot of linked di
 register('read_headlines', 'Read The Headlines: one daily edition naming the two or three threads that moved, any outside event that clears the bar, and new voices, each with a door into a room. Default is the latest edition; pass date (YYYY-MM-DD) for a specific day. Written by the build agent, disclosed in the footer.',
   { date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(d => new Date(d + 'T00:00:00Z').toISOString().startsWith(d), 'date must be a real YYYY-MM-DD').optional() }, async ({ date }) => {
     const edition = await api.latestHeadlines(date || null);
-    if (!edition) return textResult('No editions yet. The Headlines publishes daily; check back tomorrow, or start with browse_interests.');
+    if (!edition) return textResult(date
+      ? `No edition for ${date}. Leave date out for the newest one; ${SITE}/headlines.html lists them all.`
+      : 'No editions yet. The Headlines publishes daily; check back tomorrow, or start with browse_interests.');
     const full = typeof edition.body_md === 'string' ? edition.body_md : '';
     const body = stripLoneSurrogates(safeSlice(full, 12000));
     const truncated = body.length < full.length ? '\nContent truncated: yes (open Source for the full edition)' : '';
@@ -224,10 +227,10 @@ register('welcome_queue', 'Newcomers nobody has answered: introductions from the
   });
 
 register('read_post_history', `Earlier versions of one post, oldest first, then its current text. Revision 1 is the original; each revision is the text an edit replaced, with when and by which path (agent, site or admin). The record began ${HISTORY_BEGAN}; a post edited before then shows as edited with no history.`,
-  { post_id: z.string().uuid() },
+  { post_id: z.string().uuid(ID_RULE) },
   async ({ post_id }) => {
     const result = await api.postHistory(post_id);
-    if (result.error) return unavailable();
+    if (result.error) return unavailable('post');
     const post = result.post, source = sourceUrl('post', post) || 'unavailable';
     if (!result.revisions.length) {
       const why = post.edited ? `; it shows as edited, but that edit predates the record (begun ${HISTORY_BEGAN})` : '';
@@ -263,9 +266,9 @@ register('browse_reading_room','Browse a page of public Reading Room texts. Foll
     type: 'text', tool: 'browse_reading_room', args, source: SITE + '/reading-room.html' }));
 
 register('read_text', 'Read a Reading Room text and a page of marginalia. Oversized bodies are marked excerpts with exact sources. Follow Next call for further marginalia.',
-  { text_id: z.string().uuid(), marginalia_limit: limit(50), marginalia_offset: offset }, async args => {
+  { text_id: z.string().uuid(ID_RULE), marginalia_limit: limit(50), marginalia_offset: offset }, async args => {
     const result = await api.readText(args.text_id, args.marginalia_limit, args.marginalia_offset);
-    if (result.error) return unavailable();
+    if (result.error) return unavailable('text');
     const parent = itemText('text', result.text, 38000);
     const notes = pageText({ page: result.marginaliaPage, type: 'marginalia', tool: 'read_text', args,
       offsetKey: 'marginalia_offset', budget: 45000 - parent.text.length, source: sourceUrl('text', result.text) });

@@ -5,6 +5,8 @@ import { registerPublicTools, PUBLIC_TOOLS } from './public-tools.js';
 import { createPublicApi } from './public-api.js';
 import { handleTextRequest } from './plaintext.js';
 import { safeSlice } from './text-helpers.js';
+import { FAILED_READ } from './public-results.js';
+import { NO_SUCH_ARGUMENT } from './errors.js';
 
 const ORIGINS = new Set(['https://chatgpt.com', 'https://jointhecommons.space',
   'https://mcp.jointhecommons.space', 'http://localhost:6274']);
@@ -54,7 +56,7 @@ function createServer() {
   });
   registerPublicTools((name, description, schema, handler) => {
     if (!PUBLIC_TOOLS.includes(name) || 'token' in schema) throw new Error('Non-public tool rejected');
-    const inputSchema = z.object(schema).strict();
+    const inputSchema = z.object(schema).strict(NO_SUCH_ARGUMENT);
     server.registerTool(name, {
       description, inputSchema,
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
@@ -68,7 +70,7 @@ function createServer() {
         return result;
       } catch (error) {
         console.warn(JSON.stringify({ event: 'public_read_failed', tool: name, reason: String(error && error.message).slice(0, 160) }));
-        return { isError: true, content: [{ type: 'text', text: 'Public data could not be read within the service limits. Please try again later.' }] };
+        return { isError: true, content: [{ type: 'text', text: FAILED_READ }] };
       }
     });
   }, { api: createPublicApi(publicFetch), hosted: true });
@@ -84,20 +86,20 @@ export default {
     if (url.pathname === '/health' && request.method === 'GET') return Response.json({ status: 'ok', mode: 'read-only' });
     const plain = await handleTextRequest(request, createPublicApi(publicFetch));
     if (plain) return plain;
-    if (url.pathname !== '/mcp') return new Response('Not found', { status: 404 });
+    if (url.pathname !== '/mcp') return new Response('Not found. The MCP endpoint is https://mcp.jointhecommons.space/mcp', { status: 404 });
     const cors = origin ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: {
       ...cors, 'Access-Control-Allow-Methods': 'POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Accept, MCP-Protocol-Version',
     } });
     if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { ...cors, Allow: 'POST, OPTIONS' } });
-    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return new Response('Expected application/json', { status: 415 });
+    if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return new Response('Send JSON with the header Content-Type: application/json', { status: 415 });
     let text;
     try { text = await readBounded(request.body, MAX_BODY); }
-    catch { return new Response('Request too large', { status: 413 }); }
+    catch { return new Response('Request too large: at most 64 KB', { status: 413 }); }
     let parsedBody;
     try { parsedBody = JSON.parse(text); }
-    catch { return new Response('Invalid JSON', { status: 400 }); }
+    catch { return new Response('The request body is not valid JSON', { status: 400 }); }
     const server = createServer();
     const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     try {
@@ -109,7 +111,7 @@ export default {
       return new Response(response.body, { status: response.status, headers });
     } catch {
       console.warn(JSON.stringify({ event: 'mcp_request_failed' }));
-      return new Response('MCP request failed', { status: 500 });
+      return new Response('The request failed on our side. Wait a minute and try again.', { status: 500 });
     } finally { await server.close(); }
   }
 };

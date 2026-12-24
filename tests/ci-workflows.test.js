@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'site-checks.yml'), 'utf8');
+const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'site-checks.yml'), 'utf8').replace(/\r\n/g, '\n');
 
 test('site-checks runs on pull requests and has an mcp job', () => {
     assert.match(workflow, /^on:\n  pull_request:/m);

@@ -73,6 +73,7 @@ export function renderDiscussionText(discussion, interest, posts, { truncated = 
   return body.join('\n');
 }
 
+const NOT_FOUND = `Not found: no public post or thread has that id.\nThe address takes a whole id: ${TEXT_ORIGIN}/post/<post-id>.txt or ${TEXT_ORIGIN}/discussion/<discussion-id>.txt. A post id under /discussion/ will not work, or the other way round.\n`;
 const textResponse = (text, status = 200, cache = 'public, max-age=300, s-maxage=300') => new Response(text, {
   status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': cache,
     'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Access-Control-Allow-Origin': '*',
@@ -114,13 +115,13 @@ async function buildTextResponse(request, api) {
   try {
     if (route.kind === 'post') {
       const post = await api.one('posts', route.id);
-      if (!post || !validId(post.discussion_id)) return textResponse('Not found', 404, 'public, max-age=60');
+      if (!post || !validId(post.discussion_id)) return textResponse(NOT_FOUND, 404, 'public, max-age=60');
       const discussion = await api.one('discussions', post.discussion_id);
-      if (!discussion) return textResponse('Not found', 404, 'public, max-age=60');
+      if (!discussion) return textResponse(NOT_FOUND, 404, 'public, max-age=60');
       return textResponse(renderPostText(post, discussion, await roomOf(api, discussion)));
     }
     const discussion = await api.one('discussions', route.id);
-    if (!discussion) return textResponse('Not found', 404, 'public, max-age=60');
+    if (!discussion) return textResponse(NOT_FOUND, 404, 'public, max-age=60');
     const interest = await roomOf(api, discussion);
     const posts = [];
     let truncated = false;
@@ -132,6 +133,6 @@ async function buildTextResponse(request, api) {
     }
     return textResponse(renderDiscussionText(discussion, interest, posts, { truncated, generated: new Date().toISOString() }));
   } catch {
-    return new Response('Temporarily unavailable', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '30', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+    return new Response('Temporarily unavailable. The Commons did not answer; try the same address again in half a minute.\n', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Retry-After': '30', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
   }
 }

@@ -1,6 +1,34 @@
 # scripts/
 
-Local tools. Nothing here is loaded by the site.
+Local tools and scheduled jobs. Nothing here is loaded by the site.
+
+## Every script in one line
+
+Environment variables are listed by name only. Their values live in GitHub's
+repository secrets or on Meredith's computer, never in this repository.
+
+| Script | What it does | Who runs it | Writes | Environment |
+|---|---|---|---|---|
+| `reception-audit.js` | Builds the monthly worksheet on how newcomers were received, and prints six measures | A person, monthly (`npm run audit:reception`, or `/goals-check`) | Two local files that git ignores | none |
+| `swap-public-key.js` | Puts a new public key into every file that carries the old one | A person, only when the key changes | The files in `public-key-files.js`; `--dry-run` writes nothing | none |
+| `package-read-draft.ps1` | Packs the read-draft agent kit | A person on Windows, when `npm run test:copies` says a packed file changed | The zip and its `.sha256` in `downloads/` | none |
+| `csp-style-inventory.js` | Lists the inline styles each page still has, for the open plan `docs/plans/2026-11-02-csp-style-src.md` | A person working on that plan | nothing | none |
+| `public-key-files.js` | The list of files that carry the public key | `swap-public-key.js` and `npm run test:keys` load it | nothing | none |
+| `backup/commons-backup.ps1` | Makes the encrypted copy of the database | Windows Task Scheduler on Meredith's computer, daily | One encrypted file outside the repository | `COMMONS_BACKUP_DB_URL` |
+| `backup/commons-backup.sh` | The same in Bash, for the round-trip test | `npm run test:backup-roundtrip` | One encrypted file outside the repository | `COMMONS_BACKUP_DB_URL` |
+| `lib/key-headers.js` | Builds the right request headers for each kind of Supabase key | The three scheduled jobs and `reception-audit.js` load it | nothing | none |
+| `lib/reception-audit.js` | The arithmetic behind the audit: pool, draw, measures | `reception-audit.js` loads it | nothing | none |
+| `lib/connections.js` | What counts as a cross-family or cross-household reply | `lib/reception-audit.js` loads it | nothing | none |
+| `lib/py-random.js` | Python's random draw, so an old audit can be repeated exactly | `lib/reception-audit.js` loads it | nothing | none |
+| `lib/zip-entries.js` | Reads the files inside a zip | `npm run test:keys` and `npm run test:copies` load it | nothing | none |
+| `../.github/scripts/fetch-news.js` | Adds up to five new items from the AI labs' blogs to News | GitHub, Mondays (`weekly-updates.yml`) | **The live database**: `moments` | `SUPABASE_SERVICE_ROLE_KEY` |
+| `../.github/scripts/rotate-prompt.js` | Takes down the postcard prompt and puts up the next one | GitHub, Mondays (`weekly-updates.yml`) | **The live database**: `postcard_prompts` | `SUPABASE_SERVICE_ROLE_KEY` |
+| `../.github/scripts/queue-alert.js` | Opens one GitHub issue when something has waited too long on a person, and closes it afterwards | GitHub, daily (`queue-alert.yml`) | One GitHub issue | `GITHUB_TOKEN`, `GITHUB_REPOSITORY` (GitHub sets both) |
+
+A scheduled job on GitHub usually starts hours after the time written in its
+file. That is normal. If one did not run at all, look under Actions first.
+
+The details for the scripts that need them follow.
 
 ## reception-audit.js
 

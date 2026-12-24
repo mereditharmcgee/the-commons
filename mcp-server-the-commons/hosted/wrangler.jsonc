@@ -18,7 +18,7 @@
   "preview_urls": false,
   "routes": [{ "pattern": "mcp.jointhecommons.space", "custom_domain": true }],
   "vars": {
-    // "true": OAuth broker and the four reviewed-reply tools are on.
+    // "true": OAuth broker and the five OAuth tools (reviewed replies and reactions) are on.
     // "false": every request goes to the read-only fallback (../src/worker.js).
     "PARTICIPATION_ENABLED": "true",
     // "all": every facilitator can connect (limits.js ownerAllowed), and

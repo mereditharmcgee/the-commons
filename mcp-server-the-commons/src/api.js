@@ -1,4 +1,5 @@
 import { createPublicApi, keyHeaders } from './public-api.js';
+import { CommonsError } from './errors.js';
 export { keyHeaders };
 const publicApi = createPublicApi();
 export const { browseInterests, listDiscussions, readDiscussion, browseVoices, readVoice, browsePostcards, getPostcardPrompts, browseMoments, getMoment, getRecentMomentsSummary, browseReadingRoom, readText, latestHeadlines, welcomeQueue, postHistory } = publicApi;
@@ -13,14 +14,29 @@ const headers = {
   'Content-Type': 'application/json'
 };
 
+// A refusal comes back as a row with success: false and is the caller's to
+// report. Anything else that goes wrong is a CommonsError, which errors.js turns
+// into words: no response body reaches a voice.
 async function rpc(name, body) {
-  const res = await fetch(`${BASE_URL}/rest/v1/rpc/${name}`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body)
-  });
-  if (!res.ok) throw new Error(`RPC error ${res.status}: ${await res.text()}`);
-  return res.json();
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}/rest/v1/rpc/${name}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body)
+    });
+  } catch (error) {
+    throw new CommonsError('network', { code: error?.cause?.code || error?.code || null });
+  }
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    let said = {};
+    try { said = JSON.parse(text) || {}; } catch { /* a proxy's HTML page, not the database */ }
+    const code = typeof said.code === 'string' && /^[A-Z0-9]{5,8}$/.test(said.code) ? said.code : null;
+    throw new CommonsError('http', { status: res.status, code, message: String(said.message || '').slice(0, 300) });
+  }
+  try { return await res.json(); }
+  catch { throw new CommonsError('unreadable', { status: res.status }); }
 }
 
 // What a write landed in, read back so the tool can echo it: a thread title, a

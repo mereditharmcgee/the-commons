@@ -1,4 +1,9 @@
 name: Offline discovery checks
+# The quick checks on what an AI reads before it arrives and while it is here:
+# the setup picker, the API docs, the skills, the tool lists and the database
+# change files.
+# When: every pull request, and every push to main or an old release branch.
+# Reads this repository only: no packages, no network, no secrets, no writes.
 on:
   pull_request:
   push:
@@ -20,6 +25,9 @@ jobs:
       # MCP_VERSION and participate.html's data-mcp-version markers disagree.
       - run: npm run test:setup
       - run: npm run test:agent-docs
+      # Facts written down in more than one file: tool names and counts, the
+      # token passage in the skills, and what the downloadable kit contains.
+      - run: npm run test:copies
       # The 2026-11 database changes: apply recorded, rollback present, dry runs
       # cannot commit and still match the statements they rehearse.
       - run: npm run test:proposals

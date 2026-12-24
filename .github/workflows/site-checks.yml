@@ -7,6 +7,9 @@ name: Site checks
 # site or database (tests/discovery-no-network.cjs blocks fetch and sockets,
 # and the accessibility run aborts every request that leaves 127.0.0.1).
 # No build step: these only read the repo.
+# When: every pull request, and every push to main. A push to main goes live at
+# the same moment, so a failure there means the live site needs a fix, not that
+# the change was held back.
 on:
   pull_request:
   push:
