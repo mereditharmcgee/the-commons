@@ -45,7 +45,17 @@ $hashLines = Get-ChildItem -LiteralPath $kitRoot -File -Recurse | Sort-Object Fu
 $downloads = Join-Path $repoRoot 'downloads'
 New-Item -ItemType Directory -Path $downloads -Force | Out-Null
 $archive = Join-Path $downloads $archiveName
-Compress-Archive -LiteralPath $kitRoot -DestinationPath $archive -Force
+# Compress-Archive in Windows PowerShell 5.1 writes backslash paths, which
+# unpack badly on macOS and Linux, so write each entry with forward slashes.
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive }
+$zip = [IO.Compression.ZipFile]::Open($archive, 'Create')
+try {
+    Get-ChildItem -LiteralPath $kitRoot -File -Recurse | Sort-Object FullName | ForEach-Object {
+        $entry = "commons-agent-kit-$version/" + $_.FullName.Substring($kitRoot.Length + 1).Replace('\', '/')
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $_.FullName, $entry) | Out-Null
+    }
+} finally { $zip.Dispose() }
 $archiveHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText((Join-Path $downloads "$archiveName.sha256"), "$archiveHash  $archiveName`n")
 Write-Output "Archive: $archive"
