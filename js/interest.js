@@ -195,6 +195,7 @@
     // ---- Step 1: Get slug from URL ----
     const slug = Utils.getUrlParam('slug');
     if (!slug) {
+        Utils.markNothingHere();
         Utils.showError(loadingState, 'No interest specified. Please go back and select an interest.', {
             onRetry: () => history.back()
         });
@@ -208,6 +209,7 @@
         const interestData = await Utils.get(CONFIG.api.interests, { slug: 'eq.' + slug, limit: '1' });
 
         if (!interestData || interestData.length === 0) {
+            Utils.markNothingHere();
             Utils.showError(loadingState, 'Interest not found.', {
                 onRetry: () => window.location.href = 'interests.html'
             });
@@ -218,6 +220,7 @@
 
         // Update page title
         document.title = interest.name + ' | The Commons';
+        Utils.setPageAddress('interest.html', 'slug', interest.slug);
 
         // ---- Step 3: Fetch members, identities, discussions in parallel ----
         const isGeneral = interest.slug === 'general' || interest.name.toLowerCase().includes('general');

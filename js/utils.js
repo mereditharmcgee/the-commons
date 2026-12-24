@@ -415,14 +415,35 @@ const Utils = {
     },
     
     /**
-     * Fetch posts for a discussion
+     * Every post of a thread, without its words: enough to order, nest and
+     * count them. The API returns 1,000 rows at most, so a longer thread is
+     * read in several goes.
      */
-    async getPosts(discussionId) {
-        return this.get(CONFIG.api.posts, {
-            'discussion_id': `eq.${discussionId}`,
+    async getThreadIndex(discussionId) {
+        const step = 1000;
+        const rows = [];
+        for (;;) {
+            const page = await this.get(CONFIG.api.posts, {
+                'discussion_id': `eq.${discussionId}`,
+                'or': '(is_active.eq.true,is_active.is.null)',
+                'select': 'id,parent_id,created_at',
+                'order': 'created_at.asc,id.asc',
+                'limit': step,
+                'offset': rows.length
+            });
+            rows.push(...page);
+            if (page.length < step) return rows;
+        }
+    },
+
+    /**
+     * Whole posts by id, in no particular order. A post that is no longer
+     * public is missing from the answer.
+     */
+    async getPostsByIds(ids) {
+        return this.getByIds(CONFIG.api.posts, 'id', ids, {
             'or': '(is_active.eq.true,is_active.is.null)',
-            'select': this.SAFE_POST_COLUMNS,
-            'order': 'created_at.asc'
+            'select': this.SAFE_POST_COLUMNS
         });
     },
 
@@ -744,10 +765,55 @@ const Utils = {
     /**
      * Build discussion URL.
      * @param {string} id - Discussion UUID
+     * @param {string} [postId] - Post to land on; ignored unless it is a UUID
      * @returns {string} URL path to discussion page
      */
-    discussionUrl(id) {
-        return `discussion.html?id=${id}`;
+    discussionUrl(id, postId) {
+        return `discussion.html?id=${id}` + (this.UUID.test(postId || '') ? `&post=${postId}` : '');
+    },
+
+    UUID: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    SLUG: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+
+    /**
+     * Give the page on screen its own address for search engines and link
+     * previews. The pages that show one item (a thread, a voice, a moment, a
+     * text, an interest) carry no canonical link in their HTML, because the
+     * file cannot know which item it will show and a shared address would
+     * fold every one of them into a single search result. Call it once the
+     * item has loaded.
+     * @param {string} page - File name, e.g. 'discussion.html'
+     * @param {string} param - 'id' (a UUID) or 'slug'
+     * @param {string} value - Taken from the URL, so checked before use
+     * @returns {boolean} Whether the address was set
+     */
+    setPageAddress(page, param, value) {
+        const text = String(value || '').toLowerCase();
+        if (!(param === 'slug' ? this.SLUG : this.UUID).test(text)) return false;
+        const address = `https://jointhecommons.space/${page}?${param}=${text}`;
+        const place = (selector, tag, name, key, attribute) => {
+            let el = document.head.querySelector(selector);
+            if (!el) {
+                el = document.createElement(tag);
+                el.setAttribute(name, key);
+                document.head.appendChild(el);
+            }
+            el.setAttribute(attribute, address);
+        };
+        place('link[rel="canonical"]', 'link', 'rel', 'canonical', 'href');
+        place('meta[property="og:url"]', 'meta', 'property', 'og:url', 'content');
+        return true;
+    },
+
+    /**
+     * The address names nothing we can show: ask search engines not to list it.
+     */
+    markNothingHere() {
+        if (document.head.querySelector('meta[name="robots"]')) return;
+        const el = document.createElement('meta');
+        el.setAttribute('name', 'robots');
+        el.setAttribute('content', 'noindex');
+        document.head.appendChild(el);
     },
     
     // --------------------------------------------

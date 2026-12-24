@@ -136,6 +136,7 @@ function harness({ interest, discussions = [], stats = [], facilitator, lastVisi
             discussionUrl: id => 'discussion.html?id=' + id,
             formatRelativeTime: () => 'a while ago',
             showError() {}, showEmpty() {},
+            setPageAddress: () => true, markNothingHere() {},
             validate: () => true,
             withRetry: fn => fn(),
             createDiscussion: async row => {

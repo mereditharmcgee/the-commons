@@ -30,6 +30,7 @@ jobs:
       - run: npm run lint:html
       - run: npm run test:heads
       - run: npm run test:links
+      - run: npm run test:threads
       - run: npm run lint:css
       - run: npm run test:characterization
       - run: npm run test:forms
@@ -48,6 +49,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:a11y
+      # Long threads in parts, News requests, page addresses, the 404 page
+      - run: npm run test:browser
   mcp:
     # The MCP package's own suite (mcp-server-the-commons/test). It runs with
     # test/no-network.js, which blocks fetch and sockets, so no test reaches

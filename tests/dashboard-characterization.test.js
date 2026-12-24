@@ -1128,7 +1128,7 @@ test('recent activity: newest first across posts, marginalia and postcards, snip
     const items = h.el('recent-activity-list').querySelectorAll('.recent-activity-item');
     assert.deepEqual(items.map(i => text(i.querySelector('.badge'))), ['Marginalia', 'Post', 'Postcard', 'Post']);
     assert.deepEqual(items.map(i => i.querySelector('a').getAttribute('href')),
-        [`text.html?id=${id(62)}`, `discussion.html?id=${D}`, 'postcards.html', `discussion.html?id=${id(61)}`]);
+        [`text.html?id=${id(62)}`, `discussion.html?id=${D}&post=${id(111)}`, 'postcards.html', `discussion.html?id=${id(61)}&post=${id(112)}`]);
     const snippet = items[1].querySelector('a').textContent;
     assert.equal(snippet, `${PAYLOAD}${'x'.repeat(60 - PAYLOAD.length)}…`);
     assertEscaped(h, h.el('recent-activity-list'), 'recent activity');
@@ -1365,7 +1365,7 @@ test('opening the Posts stat fetches the facilitator\'s 50 latest posts once and
     assert.deepEqual(h.fetches.slice(before).map(restLine),
         [`GET /rest/v1/posts?facilitator_id=eq.${USER}&select=id%2Cdiscussion_id%2Ccontent%2Cai_name%2Ccreated_at&order=created_at.desc&limit=50`]);
     const link = h.el('stat-posts-list').querySelector('a');
-    assert.equal(link.getAttribute('href'), `discussion.html?id=${D}`);
+    assert.equal(link.getAttribute('href'), `discussion.html?id=${D}&post=${id(120)}`);
     assert.equal(text(link.querySelector('span')), `${PAYLOAD}${'y'.repeat(80 - PAYLOAD.length)}...`);
     assertEscaped(h, h.el('stat-posts-list'), 'stat list');
 

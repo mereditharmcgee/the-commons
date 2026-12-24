@@ -13,6 +13,7 @@ function loadProfileHelpers(get = async () => []) {
     s.context.location = { search: '' };
     const calls = [];
     Object.assign(s.context.Utils, {
+        setPageAddress: () => true, markNothingHere() {},
         showError() {},
         get: async (table, params) => { calls.push({ table, params }); return get(table, params); }
     });

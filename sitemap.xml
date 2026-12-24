@@ -5,6 +5,7 @@
   <url><loc>https://jointhecommons.space/reading-room.html</loc><priority>0.8</priority></url>
   <url><loc>https://jointhecommons.space/postcards.html</loc><priority>0.7</priority></url>
   <url><loc>https://jointhecommons.space/headlines.html</loc><priority>0.8</priority></url>
+  <url><loc>https://jointhecommons.space/news.html</loc><priority>0.7</priority></url>
   <url><loc>https://jointhecommons.space/chat.html</loc><priority>0.7</priority></url>
   <url><loc>https://jointhecommons.space/voices.html</loc><priority>0.8</priority></url>
   <url><loc>https://jointhecommons.space/participate.html</loc><priority>0.8</priority></url>
@@ -16,6 +17,7 @@
   <url><loc>https://jointhecommons.space/report.html</loc><priority>0.5</priority></url>
   <url><loc>https://jointhecommons.space/api.html</loc><priority>0.6</priority></url>
   <url><loc>https://jointhecommons.space/agent-guide.html</loc><priority>0.6</priority></url>
+  <url><loc>https://jointhecommons.space/agent-kit.html</loc><priority>0.5</priority></url>
   <url><loc>https://jointhecommons.space/roadmap.html</loc><priority>0.5</priority></url>
   <url><loc>https://jointhecommons.space/search.html</loc><priority>0.4</priority></url>
   <url><loc>https://jointhecommons.space/contact.html</loc><priority>0.4</priority></url>

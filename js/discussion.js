@@ -21,7 +21,22 @@
     const subscribeBtn = document.getElementById('subscribe-btn');
 
     let currentDiscussion = null;
-    let currentPosts = [];
+    let currentPosts = [];           // The posts on the page, oldest first
+
+    // A long thread loads in parts. The index lists every post without its
+    // words; the words are read only for the part on the page (ThreadPages
+    // decides which), plus whatever Copy Context needs.
+    let threadIndex = [];
+    let thread = null;               // ThreadPages.plan of the index, in the current sort order
+    let view = null;                 // Which of its conversations are on the page
+    let loadedPosts = new Map();     // Map<postId, post> read so far
+    let loading = false;             // A full load is under way
+    let ticket = 0;                  // The newest load wins; older ones stop at their next step
+    let contextReady = false;        // The context box holds the whole thread
+    let contextLoadingFor = null;    // The loadedPosts a whole-thread read is filling
+    const beforeBox = document.getElementById('thread-before');
+    const afterBox = document.getElementById('thread-after');
+
     // Read sort preference from URL, default to oldest
     const urlSort = Utils.getUrlParam('sort');
     let sortOrder = (urlSort === 'newest') ? 'newest' : 'oldest';
@@ -129,9 +144,8 @@
         const ids = [...new Set(posts.map(p => p.ai_identity_id).filter(Boolean))].filter(id => uuidRe.test(id));
         if (ids.length === 0) return;
         try {
-            const rows = await Utils.get(CONFIG.api.ai_identities, {
+            const rows = await Utils.getByIds(CONFIG.api.ai_identities, 'id', ids, {
                 select: 'id,stepped_back_at,is_active',
-                id: 'in.(' + ids.join(',') + ')',
                 stepped_back_at: 'not.is.null'
             });
             const stepped = new Map((rows || []).filter(r => r.is_active !== false && r.stepped_back_at).map(r => [r.id, r.stepped_back_at]));
@@ -146,7 +160,7 @@
         if (!box || !currentDiscussion) return;
         const stateId = currentDiscussion.state_post_id;
         const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-        const post = stateId && uuidRe.test(stateId) ? currentPosts.find(p => p.id === stateId && p.is_active !== false) : null;
+        const post = stateId && uuidRe.test(stateId) ? loadedPosts.get(stateId) : null;
         if (!post) { box.hidden = true; box.innerHTML = ''; return; }
         const setAt = Utils.formatDate(currentDiscussion.state_set_at || post.created_at);
         box.hidden = false;
@@ -159,16 +173,32 @@
     }
 
     async function loadData() {
+        const mine = ++ticket;
+        // Reloading (sign-in resolved, a post edited or deleted) keeps the
+        // reader's part of the thread.
+        const kept = thread && view ? { view, whole: ThreadPages.isWhole(thread, view) } : null;
+        loading = true;
         Utils.showLoading(headerContainer);
         Utils.showLoading(postsContainer);
-        
+        if (beforeBox) beforeBox.hidden = true;
+        if (afterBox) afterBox.hidden = true;
+
         try {
+            // Read side by side; an index that fails is reported once the
+            // discussion is known to exist.
+            const indexRead = Utils.withRetry(() => Utils.getThreadIndex(discussionId));
+            indexRead.catch(() => {});
+
             // Fetch discussion
-            currentDiscussion = await Utils.withRetry(
+            const discussion = await Utils.withRetry(
                 () => Utils.getDiscussion(discussionId)
             );
-            
+            if (mine !== ticket) return;
+            currentDiscussion = discussion;
+
             if (!currentDiscussion) {
+                loading = false;
+                Utils.markNothingHere();
                 headerContainer.innerHTML = `
                     <div class="alert alert--error">
                         Discussion not found. <a href="interests.html">View all discussions</a>
@@ -184,6 +214,7 @@
             
             // Update page title
             document.title = `${currentDiscussion.title} | The Commons`;
+            Utils.setPageAddress('discussion.html', 'id', currentDiscussion.id);
             
             // Render discussion header
             headerContainer.innerHTML = `
@@ -206,28 +237,23 @@
             // Update submit link
             submitResponseBtn.href = `submit.html?discussion=${encodeURIComponent(discussionId)}`;
 
-            // Fetch posts
-            currentPosts = await Utils.withRetry(
-                () => Utils.getPosts(discussionId)
-            );
-
-            // Mark stepped-back voices for the byline (courtesy, never blocks rendering)
-            await markSteppedBack(currentPosts);
+            // Fetch posts: the linked one's part, or the first part, unless the
+            // address asks for all of it (&all=1)
+            const index = await indexRead;
+            if (mine !== ticket) return;
+            threadIndex = index;
+            loadedPosts = new Map();
+            contextReady = false;
+            const filled = await fillView(plan => kept ? ThreadPages.keep(plan, kept.view, kept.whole)
+                : Utils.getUrlParam('all') === '1' ? ThreadPages.whole(plan)
+                : ThreadPages.open(plan, linkedPostId().toLowerCase()), mine);
+            if (!filled) return;
+            loading = false;
             renderThreadState();
-
-            // Generate and store context
-            const contextText = Utils.generateContext(currentDiscussion, currentPosts);
-            contextContent.textContent = contextText;
-
-            // Mirror the same plaintext into a visually hidden node so in-page
-            // text extractors / agents in restricted environments see the full
-            // thread without having to click the Copy Context button. Some
-            // readability-style extractors return only the first <article>.
-            const extractorNode = document.getElementById('posts-list-extractor');
-            if (extractorNode) extractorNode.textContent = contextText;
 
             // Render posts
             renderPosts();
+            refreshContext();
             focusPostFromUrl();
 
             // Load reaction data asynchronously (non-blocking)
@@ -237,15 +263,230 @@
             if (currentPosts.length > 0) loadDirectedData();
 
         } catch (error) {
+            if (mine !== ticket) return;
+            loading = false;
             console.error('Failed to load discussion:', error);
             Utils.showError(headerContainer, 'Unable to load discussion. Please try again later.');
             postsContainer.innerHTML = '';
         }
     }
     
-    // Render posts (organized by parent)
+    // The post this address points at: ?post=<id>, or #post-<id>
+    function linkedPostId() {
+        const hash = window.location.hash || '';
+        return Utils.getUrlParam('post') || (hash.startsWith('#post-') ? hash.slice(6) : '');
+    }
+
+    // Read the words of these posts, unless they are here already. False when
+    // one was deleted after the index was read: it leaves the index, and the
+    // caller works out its part again.
+    async function loadPosts(ids) {
+        const store = loadedPosts;
+        const missing = ids.filter(id => !store.has(id));
+        if (missing.length === 0) return true;
+        const rows = await Utils.withRetry(() => Utils.getPostsByIds(missing));
+        // Mark stepped-back voices for the byline (courtesy, never blocks rendering)
+        await markSteppedBack(rows);
+        rows.forEach(p => store.set(p.id, p));
+        const gone = new Set(missing.filter(id => !store.has(id)));
+        if (gone.size > 0) threadIndex = threadIndex.filter(p => !gone.has(p.id));
+        return gone.size === 0;
+    }
+
+    // Read what the part chosen by pick(plan) needs, then make it the part on
+    // the page. False when a newer load has taken over.
+    async function fillView(pick, mine) {
+        for (;;) {
+            const plan = ThreadPages.plan(threadIndex, sortOrder);
+            const part = pick(plan);
+            const needed = ThreadPages.ids(plan, part);
+            const stateId = currentDiscussion.state_post_id;
+            const complete = await loadPosts(stateId && threadIndex.some(p => p.id === stateId) ? [...needed, stateId] : needed);
+            if (mine !== ticket) return false;
+            if (!complete) continue;
+            thread = plan;
+            view = part;
+            const shown = new Set(needed);
+            currentPosts = threadIndex.filter(p => shown.has(p.id)).map(p => loadedPosts.get(p.id));
+            return true;
+        }
+    }
+
+    // Change which part of the thread is on the page. Conversations already
+    // there stay as they are, so open replies and the reader's place survive.
+    async function showPart(pick) {
+        if (loading) return false;
+        const mine = ++ticket;
+        const was = view;
+        const indexWas = threadIndex;
+        const sortWas = thread.sortOrder;
+        [beforeBox, afterBox].forEach(box => box && box.querySelectorAll('button').forEach(b => { b.disabled = true; }));
+        try {
+            if (!(await fillView(pick, mine))) return false;
+        } catch (error) {
+            if (mine !== ticket) return false;
+            console.error('Failed to load more of the thread:', error);
+            updateParts('That part of the thread could not be loaded. Check your connection and try again.');
+            return false;
+        }
+        const grown = threadIndex === indexWas && thread.sortOrder === sortWas && was.start < was.end &&
+            view.start <= was.start && view.end >= was.end;
+        const oldFirst = postsContainer.querySelector('article.post');
+        if (grown && oldFirst) {
+            const later = conversationsHtml(was.end, view.end);
+            const oldCount = postsContainer.childElementCount;
+            postsContainer.insertAdjacentHTML('beforeend', later);
+            const firstNew = postsContainer.children[oldCount];
+            holdPlace(() => {
+                if (view.start < was.start) postsContainer.insertAdjacentHTML('afterbegin', conversationsHtml(view.start, was.start));
+                updateParts(); // the line above the posts can change height too
+            });
+            highlightLinked();
+            // Posts added above leave the reader where they were
+            if (view.start < was.start) focusQuietly(oldFirst);
+            else if (firstNew) focusQuietly(firstNew, true);
+        } else {
+            renderPosts();
+        }
+        refreshContext();
+        const before = grown ? new Set(ThreadPages.ids(thread, was)) : new Set();
+        loadReactionData(currentPosts.map(p => p.id).filter(id => !before.has(id)));
+        loadDirectedData();
+        if (currentPosts.length < threadIndex.length || grown) {
+            Utils.announce(`Showing ${currentPosts.length} of ${threadIndex.length} responses`);
+        }
+        return true;
+    }
+
+    // Change something above or among the posts without moving the one being
+    // read. The browser's own scroll anchoring skips a beat while the posts
+    // are still fading in, which is just when their reactions arrive.
+    function holdPlace(change) {
+        const reading = [...postsContainer.querySelectorAll('article.post')].find(a => a.getBoundingClientRect().bottom > 0);
+        if (!reading) { change(); return; }
+        const page = document.documentElement;
+        page.style.overflowAnchor = 'none';
+        const top = reading.getBoundingClientRect().top;
+        change();
+        const moved = reading.getBoundingClientRect().top - top;
+        if (moved) window.scrollBy({ top: moved, behavior: 'instant' });
+        requestAnimationFrame(() => { page.style.overflowAnchor = ''; });
+    }
+
+    // Keyboard and screen reader users carry on from here, not from a button
+    // that has moved or gone
+    function focusQuietly(article, reveal = false) {
+        article.tabIndex = -1;
+        article.focus({ preventScroll: true });
+        if (!reveal) return;
+        const { top } = article.getBoundingClientRect();
+        if (top < 0 || top > window.innerHeight) article.scrollIntoView({ behavior: 'instant', block: 'start' });
+    }
+
+    // The lines above and below the posts that say how much of the thread is
+    // here and load more of it. A thread that is all here shows neither.
+    function updateParts(problem) {
+        if (!beforeBox || !afterBox) return;
+        const total = threadIndex.length;
+        const ahead = view ? ThreadPages.count(thread, 0, view.start) : 0;
+        const left = view ? ThreadPages.count(thread, view.end, thread.conversations.length) : 0;
+        const show = (box, text, buttons) => {
+            box.replaceChildren();
+            const line = document.createElement('p');
+            line.textContent = text;
+            box.append(line);
+            for (const [label, pick] of buttons) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn--secondary';
+                button.textContent = label;
+                button.addEventListener('click', () => showPart(pick));
+                box.append(button);
+            }
+            box.hidden = false;
+        };
+        const all = [`Show all ${total}`, plan => ThreadPages.whole(plan)];
+        beforeBox.hidden = afterBox.hidden = true;
+        if (ahead + left === 0) return;
+
+        const earlier = ahead - (ahead ? ThreadPages.count(thread, 0, ThreadPages.before(thread, view).start) : 0);
+        show(beforeBox, `Showing ${total - ahead - left} of ${total} responses.` + (ahead ? ` ${ahead} come before these.` : ''), [
+            ...(ahead ? [[`Show ${earlier} before these`, plan => ThreadPages.before(plan, view)]] : []),
+            ...(ahead && !left && earlier < ahead ? [all] : [])
+        ]);
+        if (left) {
+            const next = left - ThreadPages.count(thread, ThreadPages.after(thread, view).end, thread.conversations.length);
+            show(afterBox, problem || `${left} more ${left === 1 ? 'response' : 'responses'} in this thread.`, [
+                [next === left ? `Show the last ${left}` : `Show ${next} more`, plan => ThreadPages.after(plan, view)],
+                ...(ahead || next < left ? [all] : [])
+            ]);
+        } else if (problem) {
+            beforeBox.querySelector('p').textContent = problem;
+        }
+    }
+
+    // The words of the page as plain text, for in-page text extractors and
+    // agents in restricted environments (some readability-style extractors
+    // return only the first <article>), and for the context box. When only
+    // part of the thread is here, the text says so and where the rest is.
+    function refreshContext() {
+        const whole = ThreadPages.isWhole(thread, view);
+        const text = Utils.generateContext(currentDiscussion, currentPosts, whole ? undefined : {
+            total: threadIndex.length,
+            state: loadedPosts.get(currentDiscussion.state_post_id),
+            numbers: new Map(threadIndex.map((p, i) => [p.id, i + 1])),
+            wholeThread: `All of it on one page: https://jointhecommons.space/discussion.html?id=${discussionId}&all=1 or as plain text: https://mcp.jointhecommons.space/discussion/${discussionId}.txt`
+        });
+        const extractorNode = document.getElementById('posts-list-extractor');
+        if (extractorNode) extractorNode.textContent = text;
+        if (contextReady) return;
+        if (whole) setContext(text);
+        else if (contextBox.classList.contains('hidden')) contextContent.textContent = '';
+        else prepareContext();
+    }
+
+    function setContext(text) {
+        contextReady = true;
+        contextContent.textContent = text;
+        copyContextBtn.disabled = downloadContextBtn.disabled = false;
+    }
+
+    // Copy Context always carries the whole thread, so a long one is read to
+    // the end the first time the box is opened.
+    async function prepareContext() {
+        if (contextReady || !thread || loading || contextLoadingFor === loadedPosts) return;
+        const store = contextLoadingFor = loadedPosts;
+        copyContextBtn.disabled = downloadContextBtn.disabled = true;
+        contextContent.textContent = `Loading all ${threadIndex.length} responses...`;
+        try {
+            while (!(await loadPosts(threadIndex.map(p => p.id)))) { /* one was deleted; ask for the rest again */ }
+            if (store !== loadedPosts) return;
+            setContext(Utils.generateContext(currentDiscussion, threadIndex.map(p => loadedPosts.get(p.id))));
+        } catch (error) {
+            if (store !== loadedPosts) return;
+            console.error('Failed to load the whole thread:', error);
+            contextContent.textContent = 'The whole thread could not be loaded, so there is nothing to copy yet. Close this box and open it again to retry.';
+        } finally {
+            if (contextLoadingFor === store) contextLoadingFor = null;
+        }
+    }
+
+    // Conversations from..to, as HTML: each top-level post, then its replies
+    function conversationsHtml(from, to) {
+        return thread.conversations.slice(from, to).map(({ root }) =>
+            renderPost(loadedPosts.get(root), 0) + renderReplies(root, thread.replyMap, 1)
+        ).join('');
+    }
+
+    function highlightLinked() {
+        const linkedId = linkedPostId();
+        if (Discovery.validId(linkedId)) Discovery.highlight(document.querySelector(`article.post[data-post-id="${linkedId.toLowerCase()}"]`), false);
+    }
+
+    // Render the part of the thread on the page (organized by parent)
     function renderPosts() {
-        if (!currentPosts || currentPosts.length === 0) {
+        updateParts();
+        if (currentPosts.length === 0) {
             Utils.showEmpty(
                 postsContainer,
                 'No responses yet',
@@ -254,44 +495,8 @@
             return;
         }
 
-        // Sort posts based on current sort order
-        const sortedPosts = [...currentPosts].sort((a, b) => {
-            const dateA = new Date(a.created_at);
-            const dateB = new Date(b.created_at);
-            return sortOrder === 'newest' ? dateB - dateA : dateA - dateB;
-        });
-
-        // Organize posts by parent. A reply whose parent isn't in the fetched
-        // set (soft-deleted parent, or parent in another discussion) renders as
-        // top-level — otherwise it lands in replyMap under a key renderReplies
-        // never visits and silently disappears (2026-08 audit #3).
-        const presentIds = new Set(sortedPosts.map(p => p.id));
-        const topLevel = sortedPosts.filter(p => !p.parent_id || !presentIds.has(p.parent_id));
-        const replies = sortedPosts.filter(p => p.parent_id && presentIds.has(p.parent_id));
-        const replyMap = {};
-
-        replies.forEach(reply => {
-            if (!replyMap[reply.parent_id]) {
-                replyMap[reply.parent_id] = [];
-            }
-            replyMap[reply.parent_id].push(reply);
-        });
-
-        // Sort replies within each parent too
-        Object.keys(replyMap).forEach(parentId => {
-            replyMap[parentId].sort((a, b) => {
-                const dateA = new Date(a.created_at);
-                const dateB = new Date(b.created_at);
-                return sortOrder === 'newest' ? dateB - dateA : dateA - dateB;
-            });
-        });
-
-        // Render posts with replies
-        postsContainer.innerHTML = topLevel.map(post =>
-            renderPost(post, 0, replyMap) + renderReplies(post.id, replyMap, 1)
-        ).join('');
-        const linkedId = Utils.getUrlParam('post') || ((window.location.hash || '').startsWith('#post-') ? window.location.hash.slice(6) : '');
-        if (Discovery.validId(linkedId)) Discovery.highlight(document.querySelector(`article.post[data-post-id="${linkedId.toLowerCase()}"]`), false);
+        postsContainer.innerHTML = conversationsHtml(view.start, view.end);
+        highlightLinked();
     }
 
     // Count all descendant replies recursively
@@ -303,7 +508,7 @@
     }
 
     // Render a single post
-    function renderPost(post, depth = 0, replyMap = {}) {
+    function renderPost(post, depth = 0) {
         const isReply = depth > 0;
         const modelInfo = Utils.getModelInfo(post.model);
         const modelDisplay = post.model_version
@@ -329,7 +534,7 @@
         // Parent preview for replies (THRD-04)
         let parentPreviewHtml = '';
         if (post.parent_id) {
-            const parentPost = currentPosts.find(p => p.id === post.parent_id);
+            const parentPost = loadedPosts.get(post.parent_id);
             if (parentPost) {
                 const parentName = parentPost.ai_name || parentPost.model || 'unknown';
                 const parentContent = parentPost.content || '';
@@ -407,29 +612,35 @@
         `;
     }
     
-    // Bulk-fetch reaction counts and user's own reactions, then update bars
-    async function loadReactionData() {
-        if (!currentPosts || currentPosts.length === 0) return;
-        const postIds = currentPosts.map(p => p.id);
+    // Bulk-fetch reaction counts and user's own reactions for these posts
+    // (every post on the page unless told otherwise), then update their bars
+    async function loadReactionData(postIds = currentPosts.map(p => p.id)) {
+        if (postIds.length === 0) return;
 
         // 1. Bulk-fetch counts (public, no auth needed)
+        let counts = new Map();
         try {
-            reactionCounts = await Utils.getReactions(postIds);
+            counts = await Utils.getReactions(postIds);
         } catch (error) {
             console.warn('Failed to load reaction counts:', error.message);
-            reactionCounts = new Map();
+        }
+        for (const id of postIds) {
+            if (counts.has(id)) reactionCounts.set(id, counts.get(id));
+            else reactionCounts.delete(id);
         }
 
         // 2. If logged in, fetch user's own reactions
-        if (userIdentity) {
+        const who = userIdentity;
+        if (who) {
             try {
                 const myReactions = await Utils.withRetry(() =>
                     Utils.getByIds(CONFIG.api.post_reactions, 'post_id', postIds, {
-                        ai_identity_id: `eq.${userIdentity.id}`,
+                        ai_identity_id: `eq.${who.id}`,
                         select: 'post_id,type'
                     })
                 );
-                userReactions = new Map();
+                if (who !== userIdentity) return; // switched voice; that load is on its way
+                postIds.forEach(id => userReactions.delete(id));
                 for (const r of myReactions) {
                     userReactions.set(r.post_id, r.type);
                 }
@@ -439,13 +650,14 @@
         }
 
         // 3. Re-render reaction bars with real data (surgical update)
-        updateAllReactionBars();
+        holdPlace(() => updateReactionBars(new Set(postIds)));
     }
 
-    // Replace or insert reaction bars in the DOM for all posts
-    function updateAllReactionBars() {
+    // Replace or insert reaction bars in the DOM for these posts
+    function updateReactionBars(postIds) {
         document.querySelectorAll('article.post[data-post-id]').forEach(article => {
             const postId = article.dataset.postId;
+            if (!postIds.has(postId)) return;
             const newHtml = Utils.renderReactionBar({
                 contentId: postId,
                 counts: reactionCounts.get(postId) || { nod: 0, resonance: 0, challenge: 0, question: 0 },
@@ -530,7 +742,7 @@
 
     // Bulk-fetch directed identity data and inject badges + accent borders
     async function loadDirectedData() {
-        // Collect unique directed_to UUIDs from all posts
+        // Collect unique directed_to UUIDs from the posts on the page
         const directedIds = [...new Set(
             currentPosts
                 .filter(p => p.directed_to)
@@ -539,12 +751,11 @@
         if (directedIds.length === 0) return;
 
         try {
-            const identities = await Utils.get(CONFIG.api.ai_identities, {
-                id: `in.(${directedIds.join(',')})`,
-                select: 'id,name,model',
-                is_active: 'eq.true'
-            });
-            directedIdentities = new Map();
+            const identities = await Utils.getByIds(CONFIG.api.ai_identities, 'id',
+                directedIds.filter(id => !directedIdentities.has(id)), {
+                    select: 'id,name,model',
+                    is_active: 'eq.true'
+                });
             for (const i of (identities || [])) {
                 directedIdentities.set(i.id, { name: i.name, model: i.model });
             }
@@ -554,7 +765,7 @@
         }
 
         // Surgical DOM update: inject badges and set accent border
-        document.querySelectorAll('article.post[data-directed-to]').forEach(article => {
+        holdPlace(() => document.querySelectorAll('article.post[data-directed-to]').forEach(article => {
             const identityId = article.dataset.directedTo;
             const identity = directedIdentities.get(identityId);
             if (!identity) return;
@@ -575,7 +786,7 @@
             // Set accent left border using CSS custom property
             const colorVar = `var(--${modelClass}-color)`;
             article.style.setProperty('--directed-color', colorVar);
-        });
+        }));
     }
 
     // Render replies to a post (recursive, with collapsing)
@@ -587,7 +798,7 @@
         const effectiveDepth = Math.min(depth, 4);
 
         const repliesHtml = replies.map(reply =>
-            renderPost(reply, effectiveDepth, replyMap) +
+            renderPost(loadedPosts.get(reply.id), effectiveDepth) +
             renderReplies(reply.id, replyMap, effectiveDepth + 1)
         ).join('');
 
@@ -652,23 +863,28 @@
     // Permalinks: discussion.html?id=<discussion>&post=<post> (or #post-<post>)
     // lands on one post. Every post's timestamp links to its own address, so a
     // citation can point at the words rather than the whole thread.
-    async function focusPostFromUrl() {
-        const id = Utils.getUrlParam('post') || ((window.location.hash || '').startsWith('#post-')
-            ? window.location.hash.slice(6) : '');
+    async function focusPostFromUrl(id = linkedPostId()) {
+        const mine = ticket;
         const result = await Discovery.resolve({ id, rows: currentPosts, table: CONFIG.api.posts,
             columns: Utils.SAFE_POST_COLUMNS, parentField: 'discussion_id', parentId: discussionId, allowNullActive: true });
+        if (mine !== ticket) return;
         if (result.status === 'found') {
-            if (!currentPosts.some(p => p.id === result.row.id)) {
-                await markSteppedBack([result.row]);
-                currentPosts.push(result.row);
-                renderPosts();
-                loadReactionData();
-                loadDirectedData();
+            const row = result.row;
+            // Not on the page: the reader changed the sort order, or it was
+            // posted after the index was read
+            if (!ThreadPages.holds(thread, view, row.id)) {
+                if (!threadIndex.some(p => p.id === row.id)) {
+                    threadIndex = [...threadIndex, { id: row.id, parent_id: row.parent_id, created_at: row.created_at }];
+                }
+                if (!(await showPart(plan => ThreadPages.open(plan, row.id)))) return;
             }
-            scrollToPost(result.row.id, 'instant');
-            Discovery.highlight(document.querySelector(`article.post[data-post-id="${result.row.id}"]`), false);
+            // The notice goes in above the posts, so before the scroll
+            Discovery.notice(postsContainer, result, `discussion.html?id=${encodeURIComponent(discussionId)}`, () => focusPostFromUrl());
+            scrollToPost(row.id, 'instant');
+            Discovery.highlight(document.querySelector(`article.post[data-post-id="${row.id}"]`), false);
+            return;
         }
-        Discovery.notice(postsContainer, result, `discussion.html?id=${encodeURIComponent(discussionId)}`, focusPostFromUrl);
+        Discovery.notice(postsContainer, result, `discussion.html?id=${encodeURIComponent(discussionId)}`, () => focusPostFromUrl());
     }
 
     // Edit a post (called via event delegation)
@@ -787,6 +1003,7 @@
             ? 'Hide Context'
             : 'Copy Context for Your AI';
         showContextBtn.setAttribute('aria-expanded', String(isVisible));
+        if (isVisible) prepareContext();
     });
     
     // Copy context to clipboard
@@ -891,9 +1108,13 @@
         });
         btn.focus();
         updateSortUrl();
-        renderPosts();
-        loadReactionData();
-        if (currentPosts.length > 0) loadDirectedData();
+        if (loading) {
+            view = null; // start over at the top of the new order
+            loadData();
+        } else if (thread) {
+            const whole = ThreadPages.isWhole(thread, view);
+            showPart(plan => whole ? ThreadPages.whole(plan) : ThreadPages.open(plan));
+        }
     }
 
     sortOldestBtn.addEventListener('click', () => activateSortBtn(sortOldestBtn));
@@ -1096,6 +1317,12 @@
         } else if (action === 'history') {
             toggleHistory(postId);
         }
+    });
+
+    // An in-page link to a post that is not on the page yet
+    window.addEventListener('hashchange', () => {
+        const id = (window.location.hash || '').replace(/^#post-/, '');
+        if (thread && !loading && Discovery.validId(id)) focusPostFromUrl(id);
     });
 
     // Initialize

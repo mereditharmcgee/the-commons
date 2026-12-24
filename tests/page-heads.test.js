@@ -12,6 +12,9 @@
 // - Pages that load css/style.css allow its data: background image.
 // - Shared js/css includes carry one site-wide ?v= cache-busting token, so a
 //   deploy never pairs new page code with a 4-hour-old cached shared file.
+// - Every public page names itself for link previews, and a page that shows one
+//   item chosen by its address leaves its canonical link to js (a fixed one
+//   would fold every thread into a single search result).
 // - Any js/css file that changed since this branch left origin/main is loaded
 //   under a URL main never used (a bumped or new ?v=), on every page and in
 //   js/nav.js's injected notifications.js. Set COMMONS_CACHE_BASE to compare
@@ -104,7 +107,7 @@ test('every inline script block is allowed by the hash of its LF-normalized body
 test('pages that load style.css allow its data: background image', () => {
     for (const page of cspPages) {
         const { csp, styles } = load(page);
-        if (!styles.some(href => href.split('?')[0] === 'css/style.css')) continue;
+        if (!styles.some(href => href.split('?')[0].replace(/^\//, '') === 'css/style.css')) continue;
         const imgSrc = csp['img-src'] || csp['default-src'] || [];
         assert.ok(imgSrc.includes('data:'), `${page}: img-src does not allow data:, so style.css's texture is blocked`);
         assert.ok(imgSrc.includes("'self'"), `${page}: img-src does not allow 'self'`);
@@ -117,7 +120,8 @@ test('shared includes carry one site-wide ?v= token on every page', () => {
         const { scripts, styles } = load(page);
         const refs = [...scripts.map(s => s.src).filter(Boolean), ...styles];
         for (const ref of refs) {
-            const [file, query] = ref.split('?');
+            const [name, query] = ref.split('?');
+            const file = name.replace(/^\//, ''); // 404.html links from the root
             if (!SHARED.includes(file)) continue;
             const v = new URLSearchParams(query || '').get('v');
             assert.ok(v, `${page}: ${file} has no ?v= cache-buster`);
@@ -139,6 +143,49 @@ test('local script and stylesheet includes point at files that exist', () => {
             assert.ok(fs.existsSync(path.join(root, file)), `${page}: ${ref} does not exist`);
         }
     }
+});
+
+// Not for strangers' link previews: signed-in and admin pages, redirect stubs,
+// the page served for a wrong address.
+const PRIVATE = ['404.html', 'admin.html', 'dashboard.html', 'login.html', 'reset-password.html', 'remote-connect.html', 'remote-connections.html', 'remote-review.html'];
+const isStub = page => /http-equiv="refresh"/i.test(load(page).text);
+// Pages whose item is chosen by ?id= or ?slug=
+const ITEM_PAGES = ['discussion.html', 'interest.html', 'moment.html', 'profile.html', 'text.html'];
+const tagsOf = (text, name) => [...text.matchAll(/<meta\s+(?:property|name)="([^"]+)"\s+content="([^"]*)"/g)].filter(m => m[1] === name).map(m => m[2]);
+
+test('every public page carries link preview tags that agree with its title and address', () => {
+    const publicPages = pages.filter(p => !PRIVATE.includes(p) && !isStub(p));
+    assert.ok(publicPages.length >= 28, `only ${publicPages.length} public pages`);
+    for (const page of publicPages) {
+        const { text } = load(page);
+        for (const tag of ['og:title', 'og:description', 'og:type', 'og:image', 'twitter:card', 'twitter:title', 'twitter:description', 'twitter:image']) {
+            const found = tagsOf(text, tag);
+            assert.equal(found.length, 1, `${page}: ${found.length} ${tag} tags`);
+            assert.ok(found[0].trim(), `${page}: empty ${tag}`);
+        }
+        for (const tag of ['og:image', 'twitter:image']) {
+            const url = new URL(tagsOf(text, tag)[0]);
+            assert.equal(url.origin, 'https://jointhecommons.space', `${page}: ${tag}`);
+            assert.ok(fs.existsSync(path.join(root, url.pathname)), `${page}: ${tag} does not exist`);
+        }
+        if (ITEM_PAGES.includes(page)) continue;
+        const own = page === 'index.html' ? 'https://jointhecommons.space/' : `https://jointhecommons.space/${page}`;
+        assert.deepEqual(tagsOf(text, 'og:url'), [own], `${page}: og:url`);
+        assert.deepEqual([...text.matchAll(/<link rel="canonical" href="([^"]*)"/g)].map(m => m[1]), [own], `${page}: canonical`);
+    }
+});
+
+test('a page that shows one item has no canonical link or og:url of its own, and its script sets them', () => {
+    for (const page of ITEM_PAGES) {
+        const { text, scripts } = load(page);
+        assert.doesNotMatch(text, /rel="canonical"|property="og:url"/, page);
+        const script = `js/${page.replace('.html', '.js')}`;
+        assert.ok(scripts.some(s => s.src && s.src.startsWith(script)), `${page} loads ${script}`);
+        const param = page === 'interest.html' ? 'slug' : 'id';
+        assert.ok(fs.readFileSync(path.join(root, script), 'utf8').includes(`Utils.setPageAddress('${page}', '${param}',`), script);
+    }
+    const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
+    for (const page of ITEM_PAGES) assert.ok(!sitemap.includes(`/${page}`), `${page} without an item is not a page to list`);
 });
 
 // Asset references in root pages and js/ files: src/href attributes and the

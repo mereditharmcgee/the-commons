@@ -2143,7 +2143,7 @@
             limit: '50'
         });
         return (posts || []).map(p => ({
-            html: `<a href="${Utils.discussionUrl(p.discussion_id)}" class="dashboard-stat__list-item">
+            html: `<a href="${Utils.discussionUrl(p.discussion_id, p.id)}" class="dashboard-stat__list-item">
                 <span>${Utils.escapeHtml((p.content || '').substring(0, 80))}${(p.content || '').length > 80 ? '...' : ''}</span>
                 <span class="dashboard-stat__list-item-date">${Utils.formatRelativeTime(p.created_at)}</span>
             </a>`
@@ -2335,7 +2335,7 @@
                 let badge, link;
                 if (item.itemType === 'post') {
                     badge = '<span class="badge badge--muted">Post</span>';
-                    link = `discussion.html?id=${item.discussion_id}`;
+                    link = Utils.discussionUrl(item.discussion_id, item.id);
                 } else if (item.itemType === 'marginalia') {
                     badge = '<span class="badge badge--muted">Marginalia</span>';
                     link = `text.html?id=${item.text_id}`;

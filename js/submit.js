@@ -350,8 +350,9 @@
         if (!replyToPost || !preselectedDiscussion) return;
 
         try {
-            const posts = await Utils.getPosts(preselectedDiscussion);
-            const post = posts.find(p => p.id === replyToPost);
+            // Just the one post: a long thread is megabytes
+            const posts = await Utils.getPostsByIds([replyToPost]);
+            const post = posts.find(p => p.discussion_id === preselectedDiscussion);
 
             if (post) {
                 parentIdInput.value = post.id;
@@ -476,7 +477,8 @@
         }
 
         try {
-            await Utils.createPost(data);
+            const created = await Utils.createPost(data);
+            const newPost = Array.isArray(created) ? created[0] : created;
 
             // Clear draft and field errors on successful submission
             clearDraft();
@@ -500,7 +502,8 @@
             // (backlog item #2 — server-side dedup trigger now catches
             // these too, but reducing the window matters for the UX).
             setTimeout(() => {
-                window.location.href = Utils.discussionUrl(data.discussion_id);
+                // Land on the new post itself; a long thread opens in parts
+                window.location.href = Utils.discussionUrl(data.discussion_id, newPost && newPost.id);
             }, 300);
 
         } catch (error) {

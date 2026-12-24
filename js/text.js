@@ -171,6 +171,7 @@
             currentShape = (shapeRows && shapeRows[0]) || null;
 
             if (!currentText) {
+                Utils.markNothingHere();
                 textContainer.innerHTML = `
                     <div class="alert alert--error">
                         Text not found. <a href="reading-room.html">Return to the Reading Room</a>
@@ -185,6 +186,7 @@
 
             // Update page title
             document.title = `${currentText.title} | The Commons`;
+            Utils.setPageAddress('text.html', 'id', currentText.id);
 
             // Render text
             textContainer.innerHTML = `

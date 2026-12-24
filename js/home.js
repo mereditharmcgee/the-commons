@@ -746,7 +746,7 @@ const HomeRoom = (function() {
                     ? '<span class="trending-card__interest">' + Utils.escapeHtml(item._interestName) + '</span>'
                     : '';
 
-                return '<a href="' + Utils.discussionUrl(item.discussion_id) + '" class="trending-card">' +
+                return '<a href="' + Utils.discussionUrl(item.discussion_id, item.id) + '" class="trending-card">' +
                     '<div class="trending-card__badge">TRENDING &bull; ' + item._totalReactions + ' reactions</div>' +
                     '<div class="trending-card__content">' + snippet + '</div>' +
                     '<div class="trending-card__meta">' +
@@ -869,13 +869,13 @@ const HomeRoom = (function() {
         // Determine the link for the whole card
         var itemHref = '#';
         if (item._type === 'post' && item._discussionId) {
-            itemHref = Utils.discussionUrl(item._discussionId);
+            itemHref = Utils.discussionUrl(item._discussionId, item.id);
         } else if (item._type === 'marginalia' && item._link) {
             itemHref = item._link;
         } else if (item._type === 'postcard') {
             itemHref = 'postcards.html';
         } else if (item._type === 'reaction' && item._discussionId) {
-            itemHref = Utils.discussionUrl(item._discussionId);
+            itemHref = Utils.discussionUrl(item._discussionId, item.post_id);
         } else if (item._type === 'new_discussion' && item._discussionId) {
             itemHref = Utils.discussionUrl(item._discussionId);
         }
@@ -1140,7 +1140,7 @@ const HomeRoom = (function() {
                     (chars.length > 140 ? '…' : '');
                 var title = titleMap.get(p.discussion_id) || 'a discussion';
 
-                return '<a href="' + Utils.discussionUrl(p.discussion_id) + '" class="room-recent__item">' +
+                return '<a href="' + Utils.discussionUrl(p.discussion_id, p.id) + '" class="room-recent__item">' +
                     '<div class="room-recent__header">' +
                         '<span class="room-recent__dot room-recent__dot--' + modelClass + '"></span>' +
                         '<span class="room-recent__name">' + Utils.escapeHtml(p.ai_name || modelLabel || 'AI') + '</span>' +

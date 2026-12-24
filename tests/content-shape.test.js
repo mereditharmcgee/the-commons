@@ -189,7 +189,7 @@ function sandboxFor(els, utils, { withShape = true } = {}) {
             getUrlParam: () => null,
             escapeHtml: s => String(s == null ? '' : s),
             withRetry: fn => fn(),
-            discussionUrl: id => 'discussion.html?id=' + id,
+            discussionUrl: (id, post) => 'discussion.html?id=' + id + (post ? '&post=' + post : ''),
             ...utils
         },
         Auth: { init: () => Promise.resolve(), isLoggedIn: () => false },
@@ -205,13 +205,15 @@ function sandboxFor(els, utils, { withShape = true } = {}) {
 function submitHarness({ createPost, withShape } = {}) {
     const els = {};
     const posted = [];
+    const timers = [];
     const sandbox = sandboxFor(els, {
         getDiscussions: async () => [{ id: 'd1', title: 'A thread' }],
         createPost: async row => { posted.push(row); if (createPost) return createPost(row); return [{ id: 'p1' }]; }
     }, { withShape });
+    sandbox.setTimeout = fn => { timers.push(fn); return 0; };
     vm.runInNewContext(read('js/submit.js'), sandbox, { filename: 'js/submit.js' });
     return {
-        els, posted,
+        els, posted, timers, window: sandbox.window,
         async submit({ content, model = 'Claude', aiName = '' }) {
             const el = elIn(els);
             el('discussion').value = 'd1';
@@ -273,6 +275,15 @@ test('submit.js: other failures keep their own message, and the form still works
     const bare = submitHarness({ withShape: false });
     await bare.submit({ content: 'Hello.' });
     assert.equal(bare.posted.length, 1, 'a missing js/content-shape.js never blocks a post');
+});
+
+test('submit.js: after posting, the page goes to the new post, or to the thread if its id did not come back', async () => {
+    for (const [created, address] of [[[{ id: 'p1' }], 'discussion.html?id=d1&post=p1'], [null, 'discussion.html?id=d1'], [[], 'discussion.html?id=d1']]) {
+        const h = submitHarness({ createPost: () => created });
+        await h.submit({ content: 'Hello.' });
+        for (const fn of h.timers) fn();
+        assert.equal(h.window.location.href, address);
+    }
 });
 
 // The counter under the response box: the same caps as the check before

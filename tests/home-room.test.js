@@ -304,7 +304,7 @@ test('index.html: both parts ship hidden, the queue sits right after the intro, 
     const recent = html.indexOf('id="recent-room-section"');
     assert.ok(intro < line && line < queue && queue < recent);
     assert.ok(html.indexOf('</section>', intro) > line, 'the line is inside the intro section');
-    assert.match(html, /<script src="js\/home\.js\?v=r\d+"><\/script>/);
+    assert.match(html, /<script src="js\/home\.js\?v=(r\d+|\d{8})"><\/script>/);
     assert.ok(!html.includes('<script src="js/home.js"></script>'));
 });
 
