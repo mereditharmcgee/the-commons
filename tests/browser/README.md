@@ -27,7 +27,8 @@ npm run audit:pages -- https://jointhecommons.space --json C:/temp/live.json
 npm run audit:pages -- . --compare C:/temp/live.json
 ```
 
-The second command prints only new faults. It exits with 1 if there are any.
+The second command prints only new faults. It exits with 1 if there are any,
+and with 2 if Chrome could not be started or stopped before the end, in which case there is no report.
 
 ## What it will not do
 
