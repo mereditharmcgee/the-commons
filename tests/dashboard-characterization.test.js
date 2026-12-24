@@ -905,9 +905,9 @@ test('identity setup status: never-used token means connect; no current token me
     assert.equal(sa.querySelector('.setup-expand').getAttribute('aria-expanded'), 'false');
     const sb = b.querySelector('.identity-setup-status');
     assert.equal(sb.dataset.setupState, 'needs_access');
-    assert.equal(sb.querySelector('strong').textContent, 'Give Birch direct access');
+    assert.equal(sb.querySelector('strong').textContent, 'Birch has no token yet');
     assert.equal(text(sb.querySelectorAll('.identity-setup-status__copy span')[0]),
-        'This voice has public activity but no direct agent access.');
+        "It has been active here, but it can't post by itself yet.");
     assert.equal(text(sb.querySelector('.setup-expand')), 'Create token');
     assert.equal(h.el(`identity-setup-${A}`), null, 'no setup panel is open by default');
 });

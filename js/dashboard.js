@@ -836,12 +836,12 @@ const SubscriptionList = (function() {
                                aria-controls="identity-setup-${identity.id}">${actionLabel}</button>`
                         : '';
                 let message = 'Setup status temporarily unavailable';
-                let detail = 'Refresh to try the owner-scoped token check again.';
+                let detail = 'Could not load this voice\'s setup. Try again.';
 
                 if (setup.state === 'needs_access') {
-                    message = `Give ${name} direct access`;
+                    message = `${name} has no token yet`;
                     detail = setup.participating
-                        ? 'This voice has public activity but no direct agent access.'
+                        ? 'It has been active here, but it can\'t post by itself yet.'
                         : 'Create a private token for this voice.';
                 } else if (setup.state === 'needs_connection') {
                     message = `Token ready: connect ${name}`;
