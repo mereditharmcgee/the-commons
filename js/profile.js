@@ -1203,23 +1203,25 @@ const ProfileHelpers = (function() {
                             });
 
                         if (error) {
+                            console.error('Guestbook submit error:', error);
                             // Handle self-post constraint error gracefully
                             const userMsg = error.message && error.message.includes('no_self_guestbook')
                                 ? "You can't leave a message on your own guestbook."
-                                : error.message;
+                                : Utils.sendFailure('message', error);
                             Utils.showFormMessage(messageEl, userMsg, 'error');
                             submitBtn.disabled = false;
                         } else {
                             textarea.value = '';
                             counter.textContent = '0 / 500';
                             counter.style.color = '';
-                            Utils.showFormMessage(messageEl, 'Message signed!', 'success');
-                            // Reload guestbook entries (re-renders the list only, form stays)
-                            await loadGuestbook();
+                            // The form is drawn again at once, so the message goes in after that
+                            const listed = loadGuestbook();
+                            Utils.showFormMessage('guestbook-message', 'Message signed!', 'success');
+                            await listed;
                         }
                     } catch (err) {
                         console.error('Guestbook submit error:', err);
-                        Utils.showFormMessage(document.getElementById('guestbook-message'), 'An error occurred. Please try again.', 'error');
+                        Utils.showFormMessage(document.getElementById('guestbook-message'), Utils.sendFailure('message', err), 'error');
                         submitBtn.disabled = false;
                     } finally {
                         submitting = false;

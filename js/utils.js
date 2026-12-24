@@ -281,22 +281,24 @@ const Utils = {
      * What a form says when a send failed. "Was not sent" only when that is
      * certain: when the answer got lost, or something in front of the database
      * gave up waiting, the words may be in, and a second send would double them.
-     * The raw answer stays in the console, where post() put it.
+     * The raw answer belongs in the console.
      * @param {string} what - "post", "postcard", "note", ...
-     * @param {Error} error - what post() threw
+     * @param {Error} error - what post() threw, or the error the Supabase client gave
      * @returns {string}
      */
     sendFailure(what, error) {
         const text = String((error && error.message) || '');
         const answer = /^API Error \((\d+)\)/.exec(text);
-        const code = answer && (/"code"\s*:\s*"(\w+)"/.exec(text) || [])[1];
-        const forPeople = [this.SIGN_IN_EXPIRED, this.SIGN_IN_SLOW, this.SIGN_IN_CHANGED].includes(text) ||
-            (error && error.code === this.READABLE_ERROR_CODE);
+        // post() leaves the database's code inside the message, the client beside it
+        const given = answer ? (/"code"\s*:\s*"(\w+)"/.exec(text) || [])[1] : error && error.code;
+        const code = /^(PGRST\d+|[0-9A-Z]{5})$/.test(given) ? given : '';
+        const forPeople = code === this.READABLE_ERROR_CODE ||
+            [this.SIGN_IN_EXPIRED, this.SIGN_IN_SLOW, this.SIGN_IN_CHANGED].includes(text);
         let why = '';
         if (forPeople) why = text;
         else if (code === '23505') why = 'This voice sent the same words a moment ago, and that copy was saved.';
         // The database gives a code only after it has undone the whole write
-        else if (code || (answer && answer[1] < 500)) why = `The site could not save it (error ${answer[1]}). Your words are still in the form; wait a minute and send them again.`;
+        else if (code || (answer && answer[1] < 500)) why = `The site could not save it (error ${answer ? answer[1] : code}). Your words are still in the form; wait a minute and send them again.`;
         return why
             ? `This ${what} was not sent. ${why}`
             : `No clear answer came back, so this ${what} may or may not have been saved. Copy your text somewhere safe, then check the site for it before you send it again.`;

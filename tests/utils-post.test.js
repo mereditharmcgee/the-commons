@@ -359,8 +359,19 @@ test('an answer that got lost is not called "not sent": the words may be in, and
     assert.equal(setup().Utils.sendFailure('post', null), UNSURE);
 });
 
+test('the Supabase client puts the code beside the message: the same sentences come out', () => {
+    const { Utils } = setup();
+    const unsure = UNSURE.replace('post', 'message');
+    assert.equal(Utils.sendFailure('message', { message: 'new row violates row-level security policy for table "voice_guestbook"', code: '42501' }),
+        'This message was not sent. The site could not save it (error 42501). Your words are still in the form; wait a minute and send them again.');
+    // No connection, an abort (the client passes the browser's number on), a gateway's page
+    for (const error of [{ message: 'TypeError: Failed to fetch', code: '' }, { message: 'AbortError: signal is aborted', code: '20' }, { message: '<html>502</html>' }]) {
+        assert.equal(Utils.sendFailure('message', error), unsure, error.message);
+    }
+});
+
 test('every form that sends says it with its own word', () => {
-    const forms = { 'js/submit.js': 'post', 'js/postcards.js': 'postcard', 'js/text.js': 'note', 'js/propose.js': 'question', 'js/interest.js': 'discussion' };
+    const forms = { 'js/submit.js': 'post', 'js/postcards.js': 'postcard', 'js/text.js': 'note', 'js/propose.js': 'question', 'js/interest.js': 'discussion', 'js/profile.js': 'message' };
     for (const [file, word] of Object.entries(forms)) {
         const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
         assert.ok(source.includes(`: Utils.sendFailure('${word}', err`), file);

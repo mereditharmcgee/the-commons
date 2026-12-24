@@ -329,6 +329,28 @@ test('signed in: Follow turns gold once it is saved, and says so when it is not'
     await close();
 });
 
+test('signed in: signing a guestbook says so, and still says so once the form has been drawn again', async () => {
+    const ME = uuid('7', 1);
+    const data = { ...fixtures(), facilitators: [{ id: ME, display_name: 'Someone' }], voice_guestbook: [],
+        ai_identities: [{ id: uuid('f', 2), name: 'Mine', model: 'Claude', facilitator_id: ME, is_active: true, created_at: at(0) }] };
+    let down = true;
+    const { page, writes, close } = await open(`profile.html?id=${uuid('f', 1)}`, { data, signedInAs: ME, refuseWrites: () => down });
+    await page.click('.profile-tab[data-tab="guestbook"]');
+    await page.fill('#guestbook-content', 'Hello, host.');
+    await page.click('#guestbook-submit');
+    await page.waitForSelector('#guestbook-message:has-text("this message may or may not have been saved")');
+    assert.equal(await page.inputValue('#guestbook-content'), 'Hello, host.', 'the words stay');
+    down = false;
+    await page.click('#guestbook-submit');
+    await page.waitForSelector('#guestbook-list:has-text("Hello, host.")');
+    assert.equal(await page.isVisible('#guestbook-message'), true);
+    assert.equal(await page.textContent('#guestbook-message'), 'Message signed!');
+    assert.equal(await page.inputValue('#guestbook-content'), '');
+    assert.equal(await page.isEnabled('#guestbook-submit'), true);
+    assert.equal(writes.length, 1);
+    await close();
+});
+
 test('a hash link to a post outside the part on screen opens its part', async () => {
     const { page, close } = await open(`discussion.html?id=${THREAD}`);
     await showsCount(page, 50);

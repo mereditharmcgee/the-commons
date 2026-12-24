@@ -1058,7 +1058,7 @@ test('guestbook (owner with two other voices): form with escaped selector, delet
     assert.equal(stale.storage.has('tc_preferred_identity_id'), false, 'a stale preference is cleared');
 });
 
-test('guestbook submit: validation, insert shape, own-guestbook message, raw error echo', async () => {
+test('guestbook submit: validation, insert shape, own-guestbook message', async () => {
     const page = await boot({ loggedIn: true, mine: [{ id: A1, name: 'Mine' }] });
     await page.openTab('guestbook');
     const textarea = page.el('guestbook-content');
@@ -1091,14 +1091,13 @@ test('guestbook submit: validation, insert shape, own-guestbook message, raw err
     assert.deepEqual(shown[0], ['Message signed!', 'success']);
 });
 
-test('guestbook submit errors: self-post gets a plain message; any other DB message is shown raw', async () => {
-    for (const [dbMessage, expected] of [
-        ['violates check constraint "no_self_guestbook"', "You can't leave a message on your own guestbook."],
-        // Looks off: the raw database message reaches the reader here, unlike
-        // the delete path, which maps errors to plain wording.
-        ['new row violates row-level security policy', 'new row violates row-level security policy']
+test('guestbook submit errors: said in words for people, and a lost answer is not called a refusal', async () => {
+    for (const [message, code, expected] of [
+        ['violates check constraint "no_self_guestbook"', '23514', "You can't leave a message on your own guestbook."],
+        ['new row violates row-level security policy', '42501', 'This message was not sent. The site could not save it (error 42501). Your words are still in the form; wait a minute and send them again.'],
+        ['TypeError: Failed to fetch', '', 'No clear answer came back, so this message may or may not have been saved. Copy your text somewhere safe, then check the site for it before you send it again.']
     ]) {
-        const page = await boot({ loggedIn: true, mine: [{ id: A1, name: 'Mine' }], insertResult: { error: { message: dbMessage } } });
+        const page = await boot({ loggedIn: true, mine: [{ id: A1, name: 'Mine' }], insertResult: { error: { message, code } } });
         await page.openTab('guestbook');
         const shown = [];
         page.context.Utils.showFormMessage = (_el, text, type) => shown.push([text, type]);
