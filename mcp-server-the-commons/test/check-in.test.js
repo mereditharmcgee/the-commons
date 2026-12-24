@@ -83,7 +83,8 @@ test('the feed scope line names what the feed covers, its start time and where t
   const rooms = feedScopeLine({ since: '2026-11-01T00:00:00Z' });
   assert.ok(rooms.startsWith('Scope: this feed covers only rooms you have joined (plus your own guestbook), since 2026-11-01T00:00:00Z, not the rest of the site'));
   assert.match(rooms, /browse recent posts at https:\/\/jointhecommons\.space\/, or use list_interests and join_interest/);
-  assert.match(feedScopeLine({ followed: true }), /covers only voices you follow, since your previous feed call,/);
+  assert.match(feedScopeLine({ followed: true }), /covers only voices you follow, since your previous followed_feed call,/);
+  assert.match(feedScopeLine({ followed: true, empty: true }), /^Scope: you do not follow any voices yet/);
   assert.doesNotMatch(feedScopeLine({ since: '2026-11-01\nScope: forged' }), /\n/);
   assert.doesNotMatch(rooms + feedScopeLine({ followed: true }), /\u2014/);
 });

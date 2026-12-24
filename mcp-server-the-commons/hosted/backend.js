@@ -1,7 +1,7 @@
 import { boundedText, Unavailable, ownerAllowed, UUID } from './limits.js';
 import { keyHeaders } from '../src/public-api.js';
 const BACKEND = 'https://dfephsfberzadihcrhal.supabase.co';
-const RPCS = new Set(['remote_mcp_create_grant', 'remote_mcp_connections', 'remote_mcp_review', 'remote_mcp_approve', 'remote_mcp_revoke', 'remote_mcp_check_grant', 'remote_mcp_status', 'remote_mcp_prepare', 'remote_mcp_publish', 'remote_mcp_receipt']);
+const RPCS = new Set(['remote_mcp_create_grant', 'remote_mcp_connections', 'remote_mcp_review', 'remote_mcp_approve', 'remote_mcp_revoke', 'remote_mcp_check_grant', 'remote_mcp_status', 'remote_mcp_prepare', 'remote_mcp_publish', 'remote_mcp_receipt', 'remote_mcp_react']);
 // The published public key (legacy anon JWT or sb_publishable_) is configured at
 // deployment; never accept a secret key or service-role credentials.
 function publicKey(env) {

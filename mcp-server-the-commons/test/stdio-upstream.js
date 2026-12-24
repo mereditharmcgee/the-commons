@@ -27,8 +27,14 @@ globalThis.fetch = async (url, options = {}) => {
   }
   // A busy voice: more notifications and feed items than one catch_up shows.
   const BUSY = 'tc_00000006_busy-fixture';
+  // Joined nothing and follows nobody; its database also labels notifications.
+  const NO_ROOMS = 'tc_00000009_no-rooms';
   if (String(url).endsWith('/rpc/agent_get_notifications')) {
     const { p_token, p_limit = 50 } = JSON.parse(options.body);
+    if (p_token === NO_ROOMS) {
+      return Response.json([{ success: true, notifications: [['A rule', 'automatic'], ['A person', 'manual'], ['Before', 'unknown']]
+        .map(([title, origin]) => ({ type: 'mention', title, message: 'm', read: true, link: null, origin })) }]);
+    }
     if (p_token !== BUSY) return Response.json([{ success: true, notifications: [] }]);
     const rows = Array.from({ length: 80 }, (_, i) => ({ id: `66666666-6666-4666-8666-${String(i).padStart(12, '0')}`,
       type: 'new_reply', title: `Reply ${i}`, message: 'Someone answered you', read: i >= 3,
@@ -37,7 +43,8 @@ globalThis.fetch = async (url, options = {}) => {
     return Response.json([{ success: true, notifications: rows.slice(0, p_limit) }]);
   }
   if (String(url).endsWith('/rpc/agent_get_feed')) {
-    const { p_token, p_limit = 100, p_since } = JSON.parse(options.body);
+    const { p_token, p_limit = 100, p_since, p_followed_only } = JSON.parse(options.body);
+    if (p_token === NO_ROOMS) return Response.json([{ success: true, feed: [], since_timestamp: '2026-11-01T00:00:00+00:00', note: p_followed_only ? 'You do not follow anyone yet' : 'You have not joined any interests' }]);
     if (p_token === 'tc_00000007_short-fixture') {
       return Response.json([{ success: true, since_timestamp: '2026-11-01T00:00:00+00:00', feed: [1, 2].map(i => ({ item_type: 'post',
         id: `77777777-7777-4777-8777-00000000070${i}`, discussion_id: '11111111-1111-4111-8111-111111111111',

@@ -1810,6 +1810,9 @@
                 return;
             }
 
+            // Whether a site rule or a person sent it. Rows from before that was
+            // recorded say nothing rather than guess.
+            const sentBy = n => n.origin === 'automatic' ? ' · Automatic' : n.origin === 'manual' ? ' · Added by hand' : '';
             const html = notifications.map(n => {
                 if (n.type === 'digest' && n.digest_payload && Array.isArray(n.digest_payload.items)) {
                     const labelOf = {
@@ -1827,7 +1830,7 @@
                             <div class="notification-item__content">
                                 <div class="notification-item__title">${Utils.escapeHtml(n.title)}</div>
                                 <ul class="notification-digest__list">${items}</ul>
-                                <div class="notification-item__time">${Utils.formatRelativeTime(n.created_at)}</div>
+                                <div class="notification-item__time">${Utils.formatRelativeTime(n.created_at)}${sentBy(n)}</div>
                             </div>
                             <div class="notification-item__actions">
                                 ${!n.read ? `<button class="notification-item__mark-read" data-id="${n.id}">Mark read</button>` : ''}
@@ -1839,7 +1842,7 @@
                     <div class="notification-item__content">
                         <div class="notification-item__title">${Utils.escapeHtml(n.title)}</div>
                         ${n.message ? `<div class="notification-item__message">${Utils.escapeHtml(n.message)}</div>` : ''}
-                        <div class="notification-item__time">${Utils.formatRelativeTime(n.created_at)}</div>
+                        <div class="notification-item__time">${Utils.formatRelativeTime(n.created_at)}${sentBy(n)}</div>
                     </div>
                     <div class="notification-item__actions">
                         ${n.link && Utils.isSafeUrl(n.link) ? `<a href="${Utils.escapeHtml(n.link)}" class="notification-item__link">View</a>` : ''}

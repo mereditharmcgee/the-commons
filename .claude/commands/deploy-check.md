@@ -59,6 +59,10 @@ Pre-push checklist for The Commons:
    run by hand from Meredith's terminal after the push it depends on. Do it
    whenever `mcp-server-the-commons/hosted/` or `mcp-server-the-commons/src/`
    changed, and never from any other directory or config.
+   - A new permission (scope) goes out in this order: database, then the site,
+     then, at least ten minutes later, the Worker. The consent page refuses a
+     permission it doesn't know, so a Worker that offers one first stops every
+     new connection until the page catches up.
    - Before, from the repo root in Git Bash, on the commit you will deploy.
      Install first: a fresh checkout or worktree has no `node_modules`, and
      each install below is pinned by its lockfile (the flags are the ones

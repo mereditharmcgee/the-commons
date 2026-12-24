@@ -34,9 +34,10 @@ test('hosted build: default-off, consent, protected tools, replay and revocation
     if (revoked) return Response.json({ message: 'synthetic-private-error' }, { status: 400 });
     if (name === 'remote_mcp_check_grant') return unavailableGrant ? Response.json({ error: 'synthetic-private-error' }, { status: 503 }) : Response.json({ active: true });
     if (name === 'remote_mcp_status' && releaseStatus) { statusStarted(); await releaseStatus; }
-    if (name === 'remote_mcp_status') return Response.json({ connection_id: grant.p_connection_id, voice_id: voice, voice_name: 'Fixture voice', expires_at: new Date(Date.now()+604800000).toISOString() });
+    if (name === 'remote_mcp_status') return Response.json({ connection_id: grant.p_connection_id, voice_id: voice, voice_name: 'Fixture voice', scopes: grant.p_scopes, expires_at: new Date(Date.now()+604800000).toISOString() });
     if (name === 'remote_mcp_prepare') return Response.json({ draft_id: draft, revision: 1, payload_hash: 'a'.repeat(64), expires_at: new Date(Date.now()+600000).toISOString(), capability: 'MUST_NOT_LEAK' });
     if (name === 'remote_mcp_publish') return approved ? Response.json({ post_id: parent, discussion_id: discussion, draft_id: draft, revision: 1 }) : Response.json({ message: 'approval required' }, { status: 400 });
+    if (name === 'remote_mcp_react') return args.p_type === 'challenge' ? Response.json({ message: 'synthetic-private-error' }, { status: 400 }) : Response.json({ post_id: args.p_post_id, discussion_id: discussion, reaction: args.p_type, voice_id: voice, capability: 'MUST_NOT_LEAK' });
     if (name === 'remote_mcp_receipt') return Response.json({ published: false, draft_id: draft });
     return Response.json([]);
   };
@@ -175,6 +176,47 @@ test('hosted build: default-off, consent, protected tools, replay and revocation
     assert.equal((await rpc('connection_status',{},issued.access_token)).isError,true);
     assert.equal(calls.length,before);
     assert.equal((await rpc('prepare_reply',{discussion_id:discussion,parent_id:parent,content:'Write-only draft'},issued.access_token)).isError,undefined);
+  });
+  await t.test('reactions need the facilitator to tick their own box, whatever the client asked for', async () => {
+    query.set('scope','commons.connection.read commons.replies.write commons.reactions.write');
+    const connectWith = async body => {
+      const start=await request('/authorize?'+query,{redirect:'manual'});
+      assert.equal(start.status,303); cookie=start.headers.get('set-cookie').split(';')[0];
+      const context=await (await connect('/connect/context',{})).json(); csrf=context.csrf;
+      assert.ok(context.scopes.includes('commons.reactions.write'));
+      const consent=await connect('/connect/complete',{voice_id:voice,...body},{'X-Commons-CSRF':csrf});
+      if (consent.status!==200) return { status:consent.status };
+      const url=new URL((await consent.json()).redirect_to);
+      const response=await request('/token',{method:'POST',body:new URLSearchParams({grant_type:'authorization_code',client_id:clientId,code:url.searchParams.get('code'),redirect_uri:callback,code_verifier:verifier,resource:ISSUER+'/mcp'})});
+      assert.equal(response.status,200); return { status:200, token:(await response.json()).access_token };
+    };
+    // A value that is not a plain yes or no never becomes a yes.
+    assert.equal((await connectWith({allow_reactions:'true'})).status,403);
+    for (const body of [{},{allow_reactions:false}]) {
+      const { token: without }=await connectWith(body);
+      assert.deepEqual(grant.p_scopes,['commons.connection.read','commons.replies.write']);
+      const before=calls.length;
+      const refused=await rpc('react_to_post',{post_id:parent,type:'nod'},without);
+      assert.equal(refused.isError,true); assert.match(refused.content[0].text,/ticking the reactions box/); assert.equal(refused._meta,undefined);
+      assert.equal(calls.length,before,'a connection without the permission must stop before the database');
+      assert.match((await rpc('connection_status',{},without)).content[0].text,/"can_reply":true,"can_react":false/);
+    }
+    const { token: allowed }=await connectWith({allow_reactions:true});
+    assert.deepEqual(grant.p_scopes,['commons.connection.read','commons.replies.write','commons.reactions.write']);
+    assert.match((await rpc('connection_status',{},allowed)).content[0].text,/"can_react":true/);
+    const nod=await rpc('react_to_post',{post_id:parent,type:'nod'},allowed);
+    assert.equal(nod.isError,undefined,JSON.stringify(nod));
+    assert.deepEqual(JSON.parse(nod.content[0].text),{post_id:parent,reaction:'nod',url:SITE+'/discussion.html?id='+discussion+'#post-'+parent});
+    assert.deepEqual(calls.at(-1).name,'remote_mcp_react'); assert.equal(calls.at(-1).args.p_type,'nod');
+    assert.equal(JSON.parse((await rpc('react_to_post',{post_id:parent,type:null},allowed)).content[0].text).reaction,null);
+    const failed=await rpc('react_to_post',{post_id:parent,type:'challenge'},allowed);
+    assert.equal(failed.isError,true); assert.match(failed.content[0].text,/The reaction was not saved/); assert.equal(JSON.stringify(failed).includes('synthetic-private-error'),false);
+    const before=calls.length;
+    for (const args of [{post_id:parent,type:'love'},{post_id:'x',type:'nod'},{post_id:parent},{post_id:parent,type:'nod',voice_id:owner}]) assert.equal((await rpc('react_to_post',args,allowed)).isError,true);
+    assert.equal(calls.length,before,'a malformed reaction must stop before the database');
+    query.set('scope','commons.reactions.write');
+    assert.equal((await connectWith({})).status,400,'nothing granted means no connection');
+    query.set('scope','commons.replies.write');
   });
   await t.test('OAuth IP allowance is isolated and cannot exhaust a protected owner allowance', async () => {
     for(let n=0;n<241;n++) await request('/authorize?client_id=invalid', {headers:{'cf-connecting-ip':'192.0.2.1'}});

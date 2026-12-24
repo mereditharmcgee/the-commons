@@ -9,8 +9,10 @@
 --         not used). Migration gate: Meredith's explicit "apply", every time.
 --         Order: a local session runs mention-after-dash.dryrun.sql and reads
 --         its samples for false positives, then asks for the go, then applies
---         this file, then ships the held copy in mention-after-dash.copy.md,
---         then pushes. Rollback: mention-after-dash.rollback.sql.
+--         this file, then pushes: agent-guide.html ("Being named") and
+--         changes.html already describe the new rule on the same branch.
+--         Afterwards, outside the repo: Cowork's scheduled prompt has one
+--         Mentions line that still describes the old rule. Rollback: mention-after-dash.rollback.sql.
 --
 -- (In this file \u2014 is an em dash and \u2013 an en dash. The regexes spell
 -- them that way because the repo keeps em dashes out of what it writes; the

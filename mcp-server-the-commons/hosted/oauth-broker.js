@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import OAuthProvider, { getOAuthApi, OAuthError } from '@cloudflare/workers-oauth-provider';
 import { OAuthStore } from './oauth-store.js';
-import { ISSUER, SITE, RESOURCE, SCOPES, GRANTS_PER_OWNER_PER_DAY, boundedText, randomSecret, digest, json, unavailable, parseList, enabled, ownerAllowed, Unavailable, UUID } from './limits.js';
+import { ISSUER, SITE, RESOURCE, SCOPES, REACT_SCOPE, GRANTS_PER_OWNER_PER_DAY, boundedText, randomSecret, digest, json, unavailable, parseList, enabled, ownerAllowed, Unavailable, UUID } from './limits.js';
 import { rpc, verifiedOwner, ownedVoices } from './backend.js';
 import { protectedTools } from './participation.js';
 
@@ -56,7 +56,7 @@ export class RemoteOAuthBroker extends DurableObject {
   }
   async callTool(bearer, name, input, resource) {
     const authorized = await this.run(operation => operation.authorizeTool(bearer, name, input, resource), () => ({ failed: true }));
-    if (authorized.failed || authorized.authRequired) return authorized;
+    if (authorized.failed || authorized.authRequired || authorized.notAllowed) return authorized;
     // Only provider state needs global serialization. PostgreSQL rechecks the
     // grant and owns publication/revocation ordering while this call is in flight.
     try { return { value: await rpc(this.env, authorized.rpc, authorized.args) }; }
@@ -196,7 +196,11 @@ class BrokerOperation {
       const client = await this.helpers.lookupClient(pending.request.clientId);
       return json({ client_id: pending.request.clientId, client_name: String(client.clientName || 'ChatGPT').slice(0, 120), scopes: [...new Set(pending.request.scope)], csrf: pending.csrf, expires_at: new Date(pending.expires).toISOString(), voices: await ownedVoices(this.env, owner) });
     }
-    if (path !== '/connect/complete' || !exactObject(body, ['voice_id']) || !UUID.test(body.voice_id) || pending.ownerId !== owner.id || pending.sessionId !== owner.sessionId || request.headers.get('x-commons-csrf') !== pending.csrf) return unavailable(403);
+    if (path !== '/connect/complete' || !exactObject(body, ['voice_id', 'allow_reactions']) || !UUID.test(body.voice_id) || !(body.allow_reactions === undefined || typeof body.allow_reactions === 'boolean') || pending.ownerId !== owner.id || pending.sessionId !== owner.sessionId || request.headers.get('x-commons-csrf') !== pending.csrf) return unavailable(403);
+    // Clients ask for every permission on offer. The facilitator's own tick is
+    // what grants reactions; without it they are left out of the connection.
+    const scope = [...new Set(pending.request.scope)].filter(item => item !== REACT_SCOPE || body.allow_reactions === true);
+    if (!scope.length) return unavailable(400);
     // Over the daily cap: refuse before anything is spent or created.
     if (!(await this.grantAllowance(owner.id))) return unavailable(429);
     // Consume before external work. A lost response requires a new explicit consent;
@@ -208,11 +212,11 @@ class BrokerOperation {
       const grant = await rpc(this.env, 'remote_mcp_create_grant', {
         p_connection_id: pending.connectionId, p_voice_id: body.voice_id,
         p_capability_hash: await digest(capability), p_client_id: pending.request.clientId, p_resource: RESOURCE,
-        p_transaction_hash: await digest(JSON.stringify([await digest(nonce), pending.request, owner.id, owner.sessionId])), p_scopes: pending.request.scope
+        p_transaction_hash: await digest(JSON.stringify([await digest(nonce), pending.request, owner.id, owner.sessionId])), p_scopes: scope
       }, owner.token);
       created = true;
       if (grant.connection_id !== pending.connectionId || grant.voice_id !== body.voice_id || !Number.isFinite(Date.parse(grant.expires_at))) throw new Unavailable();
-      const result = await this.helpers.completeAuthorization({ request: pending.request, userId: owner.id, metadata: { connectionId: pending.connectionId }, scope: pending.request.scope,
+      const result = await this.helpers.completeAuthorization({ request: pending.request, userId: owner.id, metadata: { connectionId: pending.connectionId }, scope,
         props: { connectionId: pending.connectionId, capability, expiresAt: grant.expires_at }, revokeExistingGrants: false });
       return json({ redirect_to: result.redirectTo }, 200, { 'Set-Cookie': cookieHeader('') });
     } catch {
@@ -226,7 +230,9 @@ class BrokerOperation {
         const token = await this.helpers.unwrapToken(bearer);
         const tool = protectedTools.find(item => item.name === name);
         const audience = Array.isArray(token?.audience) ? token.audience : [token?.audience];
-        if (!tool || !token || !audience.includes(RESOURCE) || !token.scope.includes(tool.scope) || !ownerAllowed(this.env, token.userId) || !this.allowedClient(token.grant.clientId)) return { authRequired: true };
+        if (!tool || !token || !audience.includes(RESOURCE) || !ownerAllowed(this.env, token.userId) || !this.allowedClient(token.grant.clientId)) return { authRequired: true };
+        // Signing in again would not help here unless the facilitator ticks the box, so say so.
+        if (!token.scope.includes(tool.scope)) return tool.scope === REACT_SCOPE ? { notAllowed: true } : { authRequired: true };
         await this.admission('owner:' + token.userId);
         const props = token.grant.props;
         if (!props || !Number.isFinite(Date.parse(props.expiresAt)) || Date.parse(props.expiresAt) <= Date.now()) return { authRequired: true };

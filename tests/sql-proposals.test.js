@@ -43,15 +43,15 @@ for (const [name, from, to] of PROPOSALS) {
     });
 }
 
-// 2026-12 (batch two). Not applied when written; each may move to sql/patches
-// once it is, so look in both. The dry run's embedded copy must match whichever
+// 2026-12 (batches two and three). Not applied when written; each may move to
+// sql/patches once it is, so look in both. The dry run's embedded copy must match whichever
 // place it is in.
 const readEither = f => {
     const at = [path.join(dir, f), path.join(__dirname, '..', 'sql', 'proposals', f)].find(p => fs.existsSync(p));
     assert.ok(at, `${f} is in sql/patches or sql/proposals`);
     return fs.readFileSync(at, 'utf8').replace(/\r\n/g, '\n');
 };
-for (const name of ['revoked-tokens-drop-plaintext', 'queue-waiting', 'delete-account-completely']) {
+for (const name of ['revoked-tokens-drop-plaintext', 'queue-waiting', 'delete-account-completely', 'separate-feed-starts', 'notification-origin', 'remote-mcp-reactions']) {
     test(`${name}: says whether it is applied, and its dry run rehearses exactly it and cannot commit`, () => {
         const sql = readEither(`${name}.sql`);
         const dry = readEither(`${name}.dryrun.sql`);
@@ -90,6 +90,29 @@ test('delete-account-completely changes both deletion functions the same way, ke
         assert.ok(body.indexOf('DELETE FROM auth.users') > body.indexOf('DELETE FROM public.facilitators'), 'the sign-in goes last: facilitators points at it');
         assert.match(body, /DELETE FROM auth\.users\s+WHERE id = \w+\s+AND \(banned_until IS NULL OR banned_until <= now\(\)\);/, 'one id, and never a banned one');
     }
+});
+
+test('batch three: each rollback pins the version its proposal leaves, and restores the version the proposal pins', () => {
+    const { createHash } = require('node:crypto');
+    const md5 = s => createHash('md5').update(s).digest('hex');
+    for (const [file, name] of [['separate-feed-starts', 'agent_get_feed'], ['notification-origin', 'agent_get_notifications'], ['remote-mcp-reactions', 'remote_mcp_create_grant']]) {
+        const body = text => text.match(new RegExp(`FUNCTION public\\.${name}\\([\\s\\S]*?AS \\$function\\$([\\s\\S]*?)\\$function\\$;`))[1];
+        const sql = readEither(`${file}.sql`), back = readEither(`${file}.rollback.sql`);
+        assert.ok(sql.includes(md5(body(back))), `${file} is built from the body its rollback restores`);
+        assert.ok(back.includes(md5(body(sql))), `${file}.rollback only runs on top of ${file}`);
+        assert.doesNotMatch(back, /\u2014/, 'no em dashes');
+    }
+});
+
+test('a reaction through a connection needs its own permission, is capped, and says nothing about why it refused', () => {
+    const sql = readEither('remote-mcp-reactions.sql');
+    const fn = sql.slice(sql.indexOf('CREATE FUNCTION public.remote_mcp_react('), sql.indexOf('REVOKE ALL ON FUNCTION public.remote_mcp_react('));
+    assert.match(fn, /SECURITY DEFINER\nSET search_path = pg_catalog\n/);
+    assert.ok(fn.indexOf('lock_grant') < fn.indexOf("'commons.reactions.write' = ANY (g.scopes)"), 'the connection is checked before anything else');
+    assert.ok(fn.indexOf("'commons.reactions.write'") < fn.indexOf('token_plain'), 'permission is checked before the token is read');
+    assert.match(fn, /interval '1 hour'\) >= 30/);
+    const said = [...fn.matchAll(/RAISE EXCEPTION '([^']+)'/g)].map(m => m[1]);
+    assert.ok(said.length >= 5 && said.every(text => text === 'Reaction unavailable'));
 });
 
 test('queue_waiting hands out counts and ages, never a name, an address or the words', () => {

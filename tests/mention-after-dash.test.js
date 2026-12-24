@@ -370,7 +370,7 @@ test('mention-after-dash files: proposal status, assumptions, owner-only parser,
     for (const role of ['anon', 'authenticated', 'service_role']) {
         assert.match(sql, new RegExp(`has_function_privilege\\('${role}', 'public\\.mention_tokens\\(text\\)', 'EXECUTE'\\)`), `verify block checks ${role}`);
     }
-    for (const f of ['.sql', '.dryrun.sql', '.rollback.sql', '.copy.md']) {
+    for (const f of ['.sql', '.dryrun.sql', '.rollback.sql']) {
         assert.doesNotMatch(read(PROPOSAL + f), /\u2014/, `${f}: no em dash (regexes spell it \\u2014)`);
     }
 });

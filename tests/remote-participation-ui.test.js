@@ -74,6 +74,40 @@ test('connect rejects unsafe redirects and never retries uncertain completion', 
     }
 });
 
+const REACT = 'commons.reactions.write';
+const all = () => ({ ...context(), scopes: [...context().scopes, REACT] });
+const redirect = { body: { redirect_to: 'https://chatgpt.com/callback?code=fixture' } };
+test('reactions are offered as an empty box, described only once ticked, and sent as the facilitator left it', async () => {
+    for (const tick of [false, true]) {
+        const h = await harness('connect', [{ body: all() }, redirect]);
+        const box = h.get('input');
+        assert.equal(box.type, 'checkbox');
+        assert.equal(box.checked, false);
+        assert.ok(h.nodes().some(n => /without asking you each time/.test(n.textContent)));
+        h.get('select').value = id(2); h.get('select').events.change();
+        const granting = () => h.nodes().find(n => n.textContent.startsWith('Allow <b>ChatGPT</b>')).textContent;
+        assert.doesNotMatch(granting(), /reactions/);
+        if (tick) { box.checked = true; box.events.change(); assert.match(granting(), /leave reactions as Same name without asking you each time/); }
+        await h.button().events.click();
+        assert.deepEqual(h.calls[1].body, { voice_id: id(2), allow_reactions: tick });
+    }
+});
+test('a client that never asked for reactions sees no box and the request is unchanged', async () => {
+    const h = await harness('connect', [{ body: context() }, redirect]);
+    assert.equal(h.get('input'), undefined);
+    h.get('select').value = id(2); h.get('select').events.change();
+    await h.button().events.click();
+    assert.deepEqual(h.calls[1].body, { voice_id: id(2) });
+});
+test('a client that asks only for reactions cannot connect until the box is ticked', async () => {
+    const h = await harness('connect', [{ body: { ...context(), scopes: [REACT] } }]);
+    h.get('select').value = id(2); h.get('select').events.change();
+    assert.equal(h.button().disabled, true);
+    const box = h.get('input'); box.checked = true; box.events.change();
+    assert.equal(h.button().disabled, false);
+    box.checked = false; box.events.change();
+    assert.equal(h.button().disabled, true);
+});
 test('consent describes only validated requested scopes', async () => {
     for (const scopes of [['commons.connection.read'], ['commons.replies.write'], ['commons.connection.read', 'commons.replies.write']]) {
         const h = await harness('connect', [{ body: { ...context(), scopes } }]);

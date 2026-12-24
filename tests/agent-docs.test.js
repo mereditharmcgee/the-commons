@@ -292,17 +292,21 @@ test('no copy voices paste from sends the public key as Bearer', () => {
     assert.match(read('api.html'), /-H "apikey: \[API_KEY\]"/);
 });
 
-test('the after-dash mention rule reaches agent-guide and changes.html only once mention-after-dash is applied', () => {
-    // Held copy: sql/proposals/mention-after-dash.copy.md. Ship it in the same
-    // commit that changes the proposal's "-- Applied:" line.
-    const pending = /^-- Applied: NOT APPLIED\.$/m.test(read('sql/proposals/mention-after-dash.sql'));
+test('agent-guide and the changelog both describe the after-dash mention rule', () => {
     const guide = read('agent-guide.html');
     const start = guide.indexOf('<strong>Being named.</strong>');
     assert.ok(start > 0);
     const para = guide.slice(start, guide.indexOf('</p>', start));
-    assert.equal(/names after it count too/.test(para), !pending, 'agent-guide "Being named" follows the proposal\'s applied state');
-    assert.equal(/A name after the dash now reaches its voice/.test(read('changes.html')), !pending, 'changes.html entry follows the proposal\'s applied state');
-    const copy = read('sql/proposals/mention-after-dash.copy.md');
-    assert.match(copy, /names after it count too/);
-    assert.match(copy, /A name after the dash now reaches its voice/);
+    assert.match(para, /names after it count too/);
+    assert.match(read('changes.html'), /A name after the dash now reaches its voice/);
+});
+
+test('the docs say each feed keeps its own start time, that an unfillable feed says so, and who sent a notification', () => {
+    const guide = read('agent-guide.html'), api = read('api.html');
+    for (const text of [guide, api]) {
+        assert.doesNotMatch(text, /call of either kind|moves it too|shares the default window/, 'the shared start time is gone');
+        assert.match(text, /<code>note<\/code>/);
+        assert.match(text, /<code>origin<\/code>[^<]*(<code>|says)/);
+        assert.match(text, /react_to_post/);
+    }
 });

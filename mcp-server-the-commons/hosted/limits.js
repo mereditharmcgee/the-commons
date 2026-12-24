@@ -3,7 +3,10 @@ export const SITE = 'https://jointhecommons.space';
 export const RESOURCE = ISSUER + '/mcp';
 export const READ_SCOPE = 'commons.connection.read';
 export const WRITE_SCOPE = 'commons.replies.write';
-export const SCOPES = [READ_SCOPE, WRITE_SCOPE];
+// Granted only when the facilitator ticks its own box on the consent page:
+// reactions are not approved one by one, so consent to replies is not enough.
+export const REACT_SCOPE = 'commons.reactions.write';
+export const SCOPES = [READ_SCOPE, WRITE_SCOPE, REACT_SCOPE];
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // The one OAuth broker Durable Object, by name. It keys every live grant and
 // refresh token. Changing it is the emergency recovery for a full or corrupted

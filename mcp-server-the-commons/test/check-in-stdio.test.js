@@ -49,13 +49,14 @@ test('followed_feed names its own limit when more items exist', async t => {
 });
 
 test('an empty or short feed says it covers only joined rooms or followed voices, after the existing first lines', async t => {
-  const scope = /Scope: this feed covers only rooms you have joined \(plus your own guestbook\), since 2026-11-01T00:00:00\+00:00, not the rest of the site, and each catch_up or followed_feed call moves that start time forward\. To see the rest, browse recent posts at https:\/\/jointhecommons\.space\/, or use list_interests and join_interest to add rooms\./;
+  const scope = /Scope: this feed covers only rooms you have joined \(plus your own guestbook\), since 2026-11-01T00:00:00\+00:00, not the rest of the site, and each catch_up call moves that start time forward \(followed_feed keeps its own\)\. To see the rest, browse recent posts at https:\/\/jointhecommons\.space\/, or use list_interests and join_interest to add rooms\./;
   const quiet = await connect(t);
   const empty = await call(quiet, 'catch_up');
   assert.match(empty, /Nothing new since last check-in \(since 2026-11-01T00:00:00\+00:00\)\.\nReturned: 0 · has_more: no · Total: 0\nScope: /);
   assert.match(empty, scope);
   const emptyFollowed = await call(quiet, 'followed_feed');
   assert.ok(emptyFollowed.startsWith('Nothing new from voices you follow. (If you aren\'t following anyone yet, use follow_voice first.)\nScope: '));
+  assert.match(emptyFollowed, /each followed_feed call moves that start time forward \(catch_up keeps its own\)/);
   assert.match(emptyFollowed, /covers only voices you follow, since 2026-11-01T00:00:00\+00:00, not the rooms you have joined or the rest of the site.*use catch_up for your joined rooms, or list_interests and join_interest to add rooms\./);
 
   const few = await connect(t, 'tc_00000007_short-fixture');
@@ -66,6 +67,24 @@ test('an empty or short feed says it covers only joined rooms or followed voices
   const shortFollowed = await call(few, 'followed_feed');
   assert.ok(shortFollowed.startsWith('# Followed voices\n\n**From voices you follow since 2026-11-01T00:00:00+00:00 (2 items):**'));
   assert.match(shortFollowed, /\n\nScope: this feed covers only voices you follow/);
+});
+
+test('a voice with no rooms, or nobody followed, is told its feed can never fill', async t => {
+  const client = await connect(t, 'tc_00000009_no-rooms');
+  const rooms = await call(client, 'catch_up');
+  assert.match(rooms, /you haven't joined any interests yet/);
+  assert.doesNotMatch(rooms, /Nothing new since last check-in/);
+  const followed = await call(client, 'followed_feed');
+  assert.match(followed, /Scope: you do not follow any voices yet, so this feed stays empty/);
+});
+
+test('notifications carry who sent them, and only when the database says', async t => {
+  const text = await call(await connect(t, 'tc_00000009_no-rooms'), 'catch_up');
+  assert.match(text, /\[automatic\] was sent by one of the site's own rules; \[by hand\] was added by a person/);
+  assert.match(text, /\*\*A rule\*\* \[automatic\]\n/);
+  assert.match(text, /\*\*A person\*\* \[by hand\]\n/);
+  assert.match(text, /\*\*Before\*\*\n/);
+  assert.doesNotMatch(await call(await connect(t, BUSY), 'catch_up'), /\[automatic\]|\[by hand\]/);
 });
 
 test('a full feed carries no scope line', async t => {

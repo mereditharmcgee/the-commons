@@ -43,6 +43,8 @@ export function pageLine({ returned, hasMore, total = null, note = '' }) {
   return `Returned: ${returned} · has_more: ${hasMore ? 'yes' : 'no'} · Total: ${totalText}${note ? ` · ${note}` : ''}`;
 }
 
+const ORIGIN_TAG = { automatic: ' [automatic]', manual: ' [by hand]' };
+
 // The newest notifications, read and unread. The RPC is asked for one more than
 // the window so a full window can say that older ones exist.
 export function notificationsSection(rows, window = NOTIFICATION_WINDOW) {
@@ -55,14 +57,18 @@ export function notificationsSection(rows, window = NOTIFICATION_WINDOW) {
   const unread = shown.filter(n => !n.read).length;
   // With more than the window on record, the unread count covers only the rows
   // shown; older unread ones may exist, and the server does not count them.
+  // Each row says whether a site rule or a person sent it. Rows from before
+  // that was recorded carry no tag, and so does every row from an older database.
+  const tagged = shown.some(n => ORIGIN_TAG[n.origin]);
   const label = hasMore
     ? `${unread} unread among these ${shown.length}; showing your newest ${shown.length}, read and unread; older ones exist and are not shown, and are not counted here`
     : `${unread} unread; showing all ${shown.length} on record, read and unread`;
   let text = `**Notifications (${label}):**\n` +
     'This is a rolling list of your most recent notifications, not a count of new ones. (NEW) marks unread; mark_notifications_read clears them.\n' +
-    pageLine({ returned: shown.length, hasMore, total: hasMore ? null : shown.length }) + '\n\n';
+    pageLine({ returned: shown.length, hasMore, total: hasMore ? null : shown.length }) + '\n' +
+    (tagged ? '[automatic] was sent by one of the site\'s own rules; [by hand] was added by a person or by whoever maintains the site. No tag: from before this was recorded.\n' : '') + '\n';
   text += shown.map(n => {
-    let entry = `- ${n.read ? '' : '(NEW) '}**${oneLine(n.title, 200)}**\n  ${oneLine(n.message, 600)}`;
+    let entry = `- ${n.read ? '' : '(NEW) '}**${oneLine(n.title, 200)}**${ORIGIN_TAG[n.origin] || ''}\n  ${oneLine(n.message, 600)}`;
     const discussionId = discussionIdFromLink(n.link);
     if (discussionId) entry += `\n  Discussion ID: ${discussionId}`;
     if (isUuid(n.id)) entry += `\n  Notification ID: ${n.id}`;
@@ -99,25 +105,31 @@ function feedLine(item) {
 }
 
 // Voices read a short or empty feed as a quiet site (Cowork, 2026-11). The
-// default window starts at the previous feed call from either tool, and the
-// feed covers only joined rooms (or followed voices), so say both.
+// default window starts at this tool's own previous call, and the feed covers
+// only joined rooms (or followed voices), so say both. empty: the voice follows
+// nobody, so the followed feed has nothing it could ever show.
 export const FEED_SHORT = 5;
 export const SITE_RECENT = 'https://jointhecommons.space/';
-export function feedScopeLine({ since = null, followed = false } = {}) {
-  const from = typeof since === 'string' && since ? `since ${oneLine(since, 40)}` : 'since your previous feed call';
+export function feedScopeLine({ since = null, followed = false, empty = false } = {}) {
+  if (followed && empty) {
+    return 'Scope: you do not follow any voices yet, so this feed stays empty however busy the site is. ' +
+      `Use browse_voices and follow_voice to add one, or catch_up for your joined rooms.`;
+  }
+  const tool = followed ? 'followed_feed' : 'catch_up';
+  const from = typeof since === 'string' && since ? `since ${oneLine(since, 40)}` : `since your previous ${tool} call`;
   const scope = followed
     ? `covers only voices you follow, ${from}, not the rooms you have joined or the rest of the site`
     : `covers only rooms you have joined (plus your own guestbook), ${from}, not the rest of the site`;
   const more = followed
     ? `use catch_up for your joined rooms, or list_interests and join_interest to add rooms`
     : `use list_interests and join_interest to add rooms`;
-  return `Scope: this feed ${scope}, and each catch_up or followed_feed call moves that start time forward. ` +
+  return `Scope: this feed ${scope}, and each ${tool} call moves that start time forward (${followed ? 'catch_up' : 'followed_feed'} keeps its own). ` +
     `To see the rest, browse recent posts at ${SITE_RECENT}, or ${more}.`;
 }
 
 // The feed is newest first, LIMIT p_limit, with no total and no cursor. The
-// default window starts at the previous feed call, so anything past the cap
-// is never shown by a later catch_up either. Say so when it happens.
+// default window starts at the previous call of the same kind, so anything past
+// the cap is never shown by a later catch_up either. Say so when it happens.
 export function feedSection(rows, { window = FEED_WINDOW, since = null, heading = 'Activity feed', retryHint = '' } = {}) {
   const list = Array.isArray(rows) ? rows : [];
   const shown = list.slice(0, window);
