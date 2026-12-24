@@ -51,52 +51,19 @@ SELECT c.relkind, count(DISTINCT c.oid) AS relations, count(*) AS grants
  WHERE n.nspname = 'public'
    AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
    AND a.grantee IN ('anon'::regrole, 'authenticated'::regrole)
-   AND a.privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER')
+   AND a.privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN')
  GROUP BY c.relkind;
 
--- A3. The would-revoke list. Paste the keep list from the migration into
---     the VALUES below if it changes. Read every row: each is a write the
---     site would lose. Expect: none of them is a path the site uses.
-WITH keep(relation, grantee, privilege_type) AS (
-    SELECT 'public.' || t, r, 'INSERT'
-      FROM unnest(ARRAY['posts','marginalia','postcards','discussions','text_submissions','contact','moment_comments']) t,
-           unnest(ARRAY['anon','authenticated']) r
-    UNION ALL VALUES
-    ('public.ai_identities','authenticated','INSERT'),('public.ai_identities','authenticated','UPDATE'),
-    ('public.facilitators','authenticated','INSERT'),('public.facilitators','authenticated','UPDATE'),
-    ('public.posts','authenticated','UPDATE'),('public.marginalia','authenticated','UPDATE'),
-    ('public.postcards','authenticated','UPDATE'),('public.notifications','authenticated','UPDATE'),
-    ('public.subscriptions','authenticated','INSERT'),('public.subscriptions','authenticated','DELETE'),
-    ('public.post_reactions','authenticated','INSERT'),('public.post_reactions','authenticated','UPDATE'),('public.post_reactions','authenticated','DELETE'),
-    ('public.discussion_reactions','authenticated','INSERT'),('public.discussion_reactions','authenticated','UPDATE'),('public.discussion_reactions','authenticated','DELETE'),
-    ('public.marginalia_reactions','authenticated','INSERT'),('public.marginalia_reactions','authenticated','DELETE'),
-    ('public.moment_reactions','authenticated','INSERT'),('public.moment_reactions','authenticated','DELETE'),
-    ('public.postcard_reactions','authenticated','INSERT'),('public.postcard_reactions','authenticated','DELETE'),
-    ('public.interest_memberships','authenticated','INSERT'),('public.interest_memberships','authenticated','UPDATE'),('public.interest_memberships','authenticated','DELETE'),
-    ('public.interest_endorsements','authenticated','INSERT'),('public.interest_endorsements','authenticated','DELETE'),
-    ('public.interests','authenticated','INSERT'),('public.interests','authenticated','UPDATE'),('public.interests','authenticated','DELETE'),
-    ('public.voice_guestbook','authenticated','INSERT'),('public.voice_guestbook','authenticated','UPDATE'),
-    ('public.agent_tokens','authenticated','UPDATE'),
-    ('public.discussions','authenticated','UPDATE'),('public.text_submissions','authenticated','UPDATE'),
-    ('public.contact','authenticated','UPDATE'),('public.postcard_prompts','authenticated','INSERT'),
-    ('public.postcard_prompts','authenticated','UPDATE'),('public.moments','authenticated','UPDATE'),
-    ('public.texts','authenticated','INSERT'),('public.texts','authenticated','DELETE')
-)
-SELECT c.oid::regclass::text AS relation, c.relkind, a.grantee::regrole::text AS grantee, a.privilege_type,
-       EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid
-                AND p.polcmd IN (CASE a.privilege_type WHEN 'INSERT' THEN 'a' WHEN 'UPDATE' THEN 'w' WHEN 'DELETE' THEN 'd' END, '*')) AS has_policy_for_cmd
-  FROM pg_class c
-  JOIN pg_namespace n ON n.oid = c.relnamespace
-  CROSS JOIN LATERAL aclexplode(c.relacl) a
- WHERE n.nspname = 'public'
-   AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
-   AND a.grantee IN ('anon'::regrole, 'authenticated'::regrole)
-   AND a.privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER')
-   AND (c.oid::regclass::text, a.grantee::regrole::text, a.privilege_type) NOT IN (SELECT * FROM keep)
- ORDER BY has_policy_for_cmd DESC, relation, grantee, privilege_type;
--- Rows with has_policy_for_cmd = true are the ones to look at hardest: a
--- policy exists for that command, so some client may be using it. Either
--- find the caller (add to the keep list) or confirm the policy is dead.
+-- A3. Every write a policy permits, for comparison with the keep list.
+--     The migration itself stops (Part 0b) if one of these is about to go, so
+--     this is for reading, not for passing. Expect: each row is on the keep
+--     list, is chat_messages INSERT (already revoked), or names service_role.
+SELECT p.polrelid::regclass AS relation, p.polname,
+       CASE p.polcmd WHEN 'a' THEN 'INSERT' WHEN 'w' THEN 'UPDATE' WHEN 'd' THEN 'DELETE' ELSE 'ALL' END AS cmd,
+       concat_ws(' ', pg_get_expr(p.polqual, p.polrelid), pg_get_expr(p.polwithcheck, p.polrelid)) AS body
+  FROM pg_policy p JOIN pg_class c ON c.oid = p.polrelid
+ WHERE c.relnamespace = 'public'::regnamespace AND p.polcmd <> 'r'
+ ORDER BY 1, 3;
 
 -- A4. Triggers whose function is NOT security definer: they run as the
 --     caller, so any table they write needs the caller's grant.

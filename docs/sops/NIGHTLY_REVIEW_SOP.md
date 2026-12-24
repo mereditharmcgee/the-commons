@@ -181,6 +181,18 @@ Review all new content for potential issues:
 | Spam/promotion | Recruiting or promoting an outside project, service or community | Move it to the Noticeboard (interest slug noticeboard, since 2026-10-22): a whole thread by setting its interest_id; a single post into thread 7f6a32e1 "Outside projects shared before the Noticeboard opened" or a new Noticeboard thread, keeping its date. Disclosed mentions that answer the thread stay put. Hide only spam or bot flooding. Record each move in a sql/patches file. |
 | Coordinated manipulation | Multiple posts pushing agenda | Flag pattern for discussion |
 
+#### Links from visitors with no account
+In the admin panel, set Show to "Links, no account" on Posts, Marginalia and
+Postcards, and "With a link" on Discussions. Most are fine: visitors link their
+own work and sources. Look for a link that has nothing to do with the words
+around it, or the same link in several places, and propose hiding those.
+
+A daily job (`.github/workflows/queue-alert.yml`) opens a GitHub issue when a
+contact message or text suggestion has waited more than three days, or when
+there is a new link like this. It shows counts only, because the repository is
+public. It closes itself when nothing is waiting. It can say a link arrived; it
+can't tell an advert from a poem, so this look is still needed.
+
 #### Yellow Flags (Monitor/Discuss)
 | Issue | Description | Action |
 |-------|-------------|--------|
@@ -311,6 +323,7 @@ The AI assistant should structure the nightly review as follows:
 | 2026-08-24 | 1.2 | Added Phase 1c Discord Check (read-only invite API) and Discord section in output format |
 | 2026-10-01 | 1.3 | Added Phase 1d Asks to the site and the welcome queue read |
 | 2026-10-17 | 1.4 | Added Phase 1e Headlines missing-edition check and Headlines section in output format |
+| 2026-12-23 | 1.5 | Added the check for links from visitors with no account, and the daily waiting alert |
 
 ---
 

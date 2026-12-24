@@ -35,6 +35,8 @@ jobs:
       - run: npm run test:forms
       - run: npm run test:ci
       - run: npm run test:keys
+      - run: npm run test:queue-alert
+      - run: npm run test:backup
   accessibility:
     runs-on: ubuntu-latest
     steps:

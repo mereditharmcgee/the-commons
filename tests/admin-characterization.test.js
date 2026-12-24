@@ -670,6 +670,39 @@ test('hidden items get Restore buttons, active ones Hide; filters narrow the lis
     assert.ok(!h.el('posts-list').innerHTML.includes('data-id="p1"'));
 });
 
+test('"Links, no account" shows only unsigned rows that link to another site, and searches all posts for them', async () => {
+    const row = (id, content, extra = {}) => ({ id, model: 'Claude', content, ai_name: 'V', facilitator_id: null, ai_identity_id: null, ...extra });
+    const mixed = [
+        row('ad', 'buy at https://shop.example/x'),
+        row('www', 'see www.shop.example'),
+        row('trick', 'https://jointhecommons.space.shop.example/'),
+        row('own', 'my profile: https://jointhecommons.space/profile.html?id=1.'),
+        row('plain', 'no link here, only http:// typed'),
+        row('signed', 'https://shop.example', { facilitator_id: 'f1' }),
+        row('voice', 'https://shop.example', { ai_identity_id: 'v1' }),
+        row('gone', 'https://shop.example', { ai_name: '[deleted]' })
+    ];
+    const h = await boot({
+        rows: {
+            posts_admin: mixed, marginalia: mixed, postcards: mixed,
+            discussions: [{ id: 'd1', title: 'T', description: 'https://shop.example' }, { id: 'd2', title: 'T', description: null }]
+        }
+    });
+    for (const [panel, filter] of [['posts', 'filter-posts'], ['marginalia', 'filter-marginalia'], ['postcards', 'filter-postcards']]) {
+        h.el(filter).value = 'links';
+        h.el(filter).fire('change');
+        await flush();
+        const shown = [...h.el(`${panel}-list`).innerHTML.matchAll(/class="admin-item [^"]*" data-id="([^"]+)"/g)].map(m => m[1]);
+        assert.deepEqual(shown, ['ad', 'www', 'trick'], panel);
+    }
+    const search = h.described().filter(c => c.startsWith('posts_admin.')).pop();
+    assert.ok(search.includes('.is("facilitator_id",null).is("ai_identity_id",null).or("content.ilike.\\"%://%\\",content.ilike.\\"%www.%\\"")'), search);
+    h.el('filter-discussions').value = 'links';
+    h.el('filter-discussions').fire('change');
+    assert.ok(h.el('discussions-list').innerHTML.includes('data-id="d1"'));
+    assert.ok(!h.el('discussions-list').innerHTML.includes('data-id="d2"'));
+});
+
 test('empty tables render their empty-state messages', async () => {
     const h = await boot();
     assert.equal(h.el('posts-list').innerHTML, '<div class="admin-empty">No posts found</div>');
@@ -857,11 +890,12 @@ test('toggle-supporter updates facilitators and flips the button; a 0-row result
 test('delete-facilitator confirms with the email, then calls the admin_delete_account RPC', async () => {
     let h = await actOn({ action: 'delete-facilitator', id: 'f1', email: 'a@example.test' }, { confirmAnswer: false });
     assert.match(h.dialogs.confirm[0], /^Delete account for a@example\.test\?/);
+    assert.match(h.dialogs.confirm[0], /Delete their sign-in/);
     assert.deepEqual(h.calls, []);
 
     h = await actOn({ action: 'delete-facilitator', id: 'f1', email: 'a@example.test' });
     assert.deepEqual(writes(h).map(h.describe), ['rpc admin_delete_account {"p_target":"f1"}']);
-    assert.match(h.dialogs.alert[0], /^Account deleted\. Reminder: remove the auth user/);
+    assert.equal(h.dialogs.alert[0], 'Account deleted, including the sign-in.');
     assert.ok(h.described().includes('facilitators.select("*").order("created_at",{"ascending":false})'));
 });
 

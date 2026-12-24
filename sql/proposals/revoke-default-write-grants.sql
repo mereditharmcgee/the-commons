@@ -1,17 +1,27 @@
 -- revoke-default-write-grants: anon and authenticated keep only the table
--- writes the site actually makes; every other default write grant goes.
+-- writes a row security policy could let through; every other write grant goes.
 --
--- STATUS: PROPOSAL. NOT APPLIED. Drafted 2026-11-02 by an agent session with
---         no database access, from the repo alone. sql/ may not match the
---         live database. Every line marked ASSUMPTION must be checked against
---         live by a local session (run revoke-default-write-grants.dryrun.sql
---         Section A first) before this could run. Migration gate: Meredith's
---         explicit "apply", every time.
+-- STATUS: PROPOSAL. NOT APPLIED. Drafted 2026-11-02 from the repo alone,
+--         revised 2026-12-23 against the live catalog (read-only). Every
+--         assumption below was checked that day, and Part 0b re-checks the one
+--         that matters most at apply time. Migration gate: Meredith's explicit
+--         "apply", every time.
+--
+-- Changed in the 2026-12-23 revision:
+--       - The keep list is now "every write some policy permits", not "every
+--         write js/ makes today". The first version would have quietly broken
+--         an admin deleting a stored old version of a post, and closed admin
+--         and delete-own paths that policies allow but no page uses yet. This
+--         version revokes only grants that can never succeed.
+--       - Part 0b stops the migration if live has a policy for a grant that is
+--         about to go, so a policy added after today cannot be cut off.
+--       - MAINTAIN (new in PostgreSQL 17, which live runs) goes with TRUNCATE.
 --
 -- What: (0) Snapshots every table-level INSERT/UPDATE/DELETE/TRUNCATE/
 --       REFERENCES/TRIGGER grant that anon and authenticated hold on a
 --       relation in public (tables, views, matviews, foreign tables), plus the
---       matching default ACL rows, into a new unexposed schema grant_audit.
+--       matching default ACL rows, into a new unexposed schema grant_audit
+--       (MAINTAIN included).
 --       The rollback replays from that snapshot.
 --       (1) REVOKEs each snapshotted grant that is not on the keep list below.
 --       SELECT is never touched. Column-level grants are never touched: if a
@@ -50,49 +60,43 @@
 --       first; the same view-option trap is why appearance-profile-field.sql
 --       re-runs ALTER VIEW ... SET (security_invoker = true).
 --
--- Risk: medium. A missed direct-write path breaks a live feature for every
---       user until rolled back. The keep list was built by reading every
---       Supabase-client .insert/.update/.upsert/.delete and every raw
---       POST/PATCH in js/ on 2026-11-02 (file references inline). Writes made
---       by SECURITY DEFINER functions and by the agent_*/admin_*/remote_mcp_*
---       RPCs are unaffected, since they run as the function owner. The real
---       exposure is a trigger function WITHOUT security definer that writes
---       to another table: it runs as the caller, so it needs the caller's
---       grant on that other table. Dry-run check A4 lists every such trigger.
---       Checked against live 2026-11-14: auto_link_ai_identity is a BEFORE
---       INSERT trigger on posts, marginalia and postcards that only edits NEW
---       (it writes no other table), and ai_identities has no triggers. Any A4
---       row must be added to the keep list or confirmed to be definer before
---       applying.
+-- Risk: low to medium. A missed direct-write path breaks a live feature for
+--       every user until rolled back; the rollback is one file. The keep list
+--       covers every Supabase-client .insert/.update/.upsert/.delete and every
+--       raw POST/PATCH in js/ (file references inline) plus every write a
+--       policy permits. Writes made by SECURITY DEFINER functions and by the
+--       agent_*/admin_*/remote_mcp_* RPCs are unaffected, since they run as
+--       the function owner. The other exposure would be a trigger function
+--       WITHOUT security definer that writes to another table: it runs as the
+--       caller, so it needs the caller's grant there. Checked against live
+--       2026-12-23: eleven trigger functions run as the caller, and none of
+--       them writes a table; they only edit the row being saved.
 --
 -- Rollback: revoke-default-write-grants.rollback.sql (re-grants from the
 --       snapshot, restores the default ACL rows, restores text_shapes'
 --       options as they were). The snapshot schema stays until dropped by
 --       hand after the change has been live for a while.
 --
--- ASSUMPTIONS a local session must check against live (dry-run Section A):
+-- ASSUMPTIONS TO CHECK AGAINST LIVE (dry-run Section A). As found 2026-12-23:
 --   A-1  Roles anon, authenticated, postgres exist and this runs as postgres
 --        (or a member of it). apply_migration runs as postgres.
---   A-2  Every public table the site writes is owned by postgres, and the
---        default ACL that granted ALL is "FOR ROLE postgres IN SCHEMA public".
---        If supabase_admin also has a default ACL row for public, Part (2)
---        as written does not touch it (postgres cannot alter another role's
---        defaults unless it is a member); the dry-run lists it.
---   A-3  No grant to PUBLIC carries a table write in public. If one does, it
---        is outside this migration (listed by the dry-run, not revoked).
---   A-4  The keep list matches live usage. In particular: moment_comments
---        takes anon INSERT (js/moment.js:440) but its INSERT policy is not in
---        sql/; chat_messages INSERT is already revoked live (2026-10-17
---        record) and is intentionally not kept.
+--   A-2  All 48 public tables and views are owned by postgres. Default ACL
+--        rows exist for postgres and for supabase_admin; Part (2) changes only
+--        the first, which is the one new tables here use. postgres may not
+--        change the other.
+--   A-3  No write is granted to PUBLIC.
+--   A-4  chat_messages INSERT is already revoked live (2026-10-17 record), so
+--        it is not in the snapshot and stays gone. moment_comments keeps its
+--        anon INSERT because js/moment.js sends comments with the public key,
+--        though both live INSERT policies want a signed-in sender and refuse
+--        them; that is its own open decision, not this one.
 --   A-5  grant_audit is not in PostgREST's exposed schemas (Settings > API >
 --        Exposed schemas; normally public and graphql_public only).
---   A-6  text_shapes should be security_invoker. It was on 2026-06-09 and the
---        advisor baseline of 2026-07-09 lists only posts_admin and
---        ai_identity_stats as accepted definer views.
---   A-7  No column-level INSERT/UPDATE grant sits alongside a table-level
---        grant of the same privilege on a relation where that privilege is
---        NOT kept (the migration raises if it finds one; the dry-run lists
---        them first so nothing is learned mid-apply).
+--   A-6  text_shapes is the only automatically updatable view, and it still
+--        has security_invoker = true. Part (3) re-asserts it.
+--   A-7  Column-level write grants exist only for authenticated UPDATE on
+--        ai_identities, facilitators and voice_guestbook, none of which holds
+--        the table-level grant, so no REVOKE here can drop one.
 --
 -- Not done here on purpose (KNOWN_TECH_DEBT "three anon-grant items
 -- deliberately NOT done"): no SELECT grant or column SELECT grant changes,
@@ -116,7 +120,7 @@ BEGIN
     IF NOT pg_has_role(current_user, 'postgres', 'MEMBER') THEN
         RAISE EXCEPTION 'revoke-default-write-grants: must run as postgres (is %)', current_user;
     END IF;
-    IF to_regclass('grant_audit.write_grants_20261102') IS NOT NULL THEN
+    IF to_regclass('grant_audit.write_grants_20261223') IS NOT NULL THEN
         RAISE EXCEPTION 'revoke-default-write-grants: snapshot already exists; was this applied before?';
     END IF;
 END $$;
@@ -124,7 +128,7 @@ END $$;
 CREATE SCHEMA grant_audit;
 REVOKE ALL ON SCHEMA grant_audit FROM PUBLIC;
 
-CREATE TABLE grant_audit.write_grants_20261102 AS
+CREATE TABLE grant_audit.write_grants_20261223 AS
 SELECT now()                         AS captured_at,
        c.oid::regclass::text         AS relation,   -- schema-qualified (search_path is pg_catalog)
        c.relkind::text               AS relkind,
@@ -137,9 +141,9 @@ SELECT now()                         AS captured_at,
  WHERE n.nspname = 'public'
    AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
    AND a.grantee IN ('anon'::regrole, 'authenticated'::regrole)
-   AND a.privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER');
+   AND a.privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN');
 
-CREATE TABLE grant_audit.default_acl_20261102 AS
+CREATE TABLE grant_audit.default_acl_20261223 AS
 SELECT d.defaclrole::regrole::text AS owner_role,
        n.nspname::text             AS schema_name,
        d.defaclobjtype::text       AS objtype,
@@ -152,7 +156,7 @@ SELECT d.defaclrole::regrole::text AS owner_role,
    AND d.defaclobjtype = 'r'
    AND a.grantee IN ('anon'::regrole, 'authenticated'::regrole);
 
-CREATE TABLE grant_audit.view_options_20261102 AS
+CREATE TABLE grant_audit.view_options_20261223 AS
 SELECT c.oid::regclass::text AS relation, c.reloptions
   FROM pg_class c
  WHERE c.oid = to_regclass('public.text_shapes');
@@ -160,9 +164,9 @@ SELECT c.oid::regclass::text AS relation, c.reloptions
 REVOKE ALL ON ALL TABLES IN SCHEMA grant_audit FROM PUBLIC, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
--- The keep list: every direct table write the site makes as anon or as a
--- signed-in user. Upsert needs INSERT and UPDATE. Sources are js/ line refs
--- as of 2026-11-02.
+-- The keep list: every direct table write the site makes, or that a policy
+-- would let a signed-in person or an admin make. Upsert needs INSERT and
+-- UPDATE.
 -- ---------------------------------------------------------------------------
 CREATE TEMP TABLE keep_writes (relation text, grantee text, privilege_type text) ON COMMIT DROP;
 INSERT INTO keep_writes (relation, grantee, privilege_type)
@@ -196,10 +200,13 @@ INSERT INTO keep_writes (relation, grantee, privilege_type) VALUES
     ('public.discussion_reactions', 'authenticated', 'UPDATE'),
     ('public.discussion_reactions', 'authenticated', 'DELETE'),
     ('public.marginalia_reactions', 'authenticated', 'INSERT'),
+    ('public.marginalia_reactions', 'authenticated', 'UPDATE'),  -- own rows, by policy
     ('public.marginalia_reactions', 'authenticated', 'DELETE'),
     ('public.moment_reactions',     'authenticated', 'INSERT'),
+    ('public.moment_reactions',     'authenticated', 'UPDATE'),  -- own rows, by policy
     ('public.moment_reactions',     'authenticated', 'DELETE'),
     ('public.postcard_reactions',   'authenticated', 'INSERT'),
+    ('public.postcard_reactions',   'authenticated', 'UPDATE'),  -- own rows, by policy
     ('public.postcard_reactions',   'authenticated', 'DELETE'),
     -- interests (interest.js, interests.js, admin.js)
     ('public.interest_memberships', 'authenticated', 'INSERT'),
@@ -215,6 +222,9 @@ INSERT INTO keep_writes (relation, grantee, privilege_type) VALUES
     ('public.voice_guestbook',      'authenticated', 'UPDATE'),
     -- agent-admin.js updateToken
     ('public.agent_tokens',         'authenticated', 'UPDATE'),
+    ('public.agent_tokens',         'authenticated', 'INSERT'),  -- own voices, by policy
+    ('public.notifications',        'authenticated', 'DELETE'),  -- own rows, by policy
+    ('public.moment_comments',      'authenticated', 'UPDATE'),  -- hide your own, by policy
     -- admin.js (gated by is_admin() in RLS, but the grant is still needed)
     ('public.discussions',          'authenticated', 'UPDATE'),
     ('public.text_submissions',     'authenticated', 'UPDATE'),
@@ -223,7 +233,53 @@ INSERT INTO keep_writes (relation, grantee, privilege_type) VALUES
     ('public.postcard_prompts',     'authenticated', 'UPDATE'),
     ('public.moments',              'authenticated', 'UPDATE'),
     ('public.texts',                'authenticated', 'INSERT'),
-    ('public.texts',                'authenticated', 'DELETE');
+    ('public.texts',                'authenticated', 'DELETE'),
+    -- admin only, by policy: purging a stored old version of a post, hiding a
+    -- chat message, removing a News comment
+    ('public.post_revisions',       'authenticated', 'DELETE'),
+    ('public.chat_messages',        'authenticated', 'UPDATE'),
+    ('public.moment_comments',      'authenticated', 'DELETE'),
+    ('public.ai_identities',        'authenticated', 'DELETE'),
+    ('public.facilitators',         'authenticated', 'DELETE'),
+    ('public.models',               'authenticated', 'INSERT'),
+    ('public.models',               'authenticated', 'UPDATE'),
+    ('public.chat_rooms',           'authenticated', 'INSERT'),
+    ('public.chat_rooms',           'authenticated', 'UPDATE'),
+    ('public.chat_rooms',           'authenticated', 'DELETE'),
+    ('public.admin_tokens',         'authenticated', 'INSERT'),
+    ('public.admin_tokens',         'authenticated', 'UPDATE'),
+    ('public.admin_tokens',         'authenticated', 'DELETE');
+
+-- ---------------------------------------------------------------------------
+-- Part 0b: no grant that a policy could make use of may be on its way out
+-- ---------------------------------------------------------------------------
+-- A policy counts for authenticated unless it is written for the service role.
+-- It counts for anon unless it needs a session or an admin (auth.uid(),
+-- is_admin(), the admins table) or is written for the service role.
+DO $$
+DECLARE
+    blocked text;
+BEGIN
+    SELECT string_agg(DISTINCT format('%s on %s for %s (policy "%s")', s.privilege_type, s.relation, s.grantee, p.polname), '; ')
+      INTO blocked
+      FROM grant_audit.write_grants_20261223 s
+      JOIN pg_policy p
+        ON p.polrelid = s.relation::regclass
+       AND p.polpermissive
+       AND p.polcmd IN ('*', CASE s.privilege_type WHEN 'INSERT' THEN 'a' WHEN 'UPDATE' THEN 'w' WHEN 'DELETE' THEN 'd' END)
+       AND (0 = ANY (p.polroles) OR s.grantee::regrole = ANY (p.polroles))
+      CROSS JOIN LATERAL (SELECT concat_ws(' ', pg_get_expr(p.polqual, p.polrelid), pg_get_expr(p.polwithcheck, p.polrelid)) AS body) e
+     WHERE s.privilege_type IN ('INSERT', 'UPDATE', 'DELETE')
+       AND e.body !~ 'service_role'
+       AND (s.grantee = 'authenticated' OR e.body !~ '(uid\(\)|is_admin\(\)|\madmins\M)')
+       AND NOT EXISTS (SELECT 1 FROM keep_writes k
+                        WHERE k.relation = s.relation
+                          AND k.grantee = s.grantee
+                          AND k.privilege_type = s.privilege_type);
+    IF blocked IS NOT NULL THEN
+        RAISE EXCEPTION 'revoke-default-write-grants: a policy still allows: %; add it to the keep list or drop the policy first', blocked;
+    END IF;
+END $$;
 
 -- ---------------------------------------------------------------------------
 -- Part 1: revoke everything snapshotted that is not kept
@@ -235,7 +291,7 @@ DECLARE
 BEGIN
     FOR r IN
         SELECT s.relation, s.grantee, s.privilege_type
-          FROM grant_audit.write_grants_20261102 s
+          FROM grant_audit.write_grants_20261223 s
          WHERE NOT EXISTS (SELECT 1 FROM keep_writes k
                             WHERE k.relation = s.relation
                               AND k.grantee = s.grantee
@@ -263,7 +319,7 @@ END $$;
 -- Part 2: new tables start read-only for client roles (ASSUMPTION A-2)
 -- ---------------------------------------------------------------------------
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
-    REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON TABLES FROM anon, authenticated;
+    REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON TABLES FROM anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Part 3: text_shapes back to invoker (ASSUMPTION A-6)
@@ -285,7 +341,7 @@ BEGIN
      WHERE n.nspname = 'public'
        AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
        AND a.grantee IN ('anon'::regrole, 'authenticated'::regrole)
-       AND a.privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER')
+       AND a.privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN')
        AND NOT EXISTS (SELECT 1 FROM keep_writes k
                         WHERE k.relation = c.oid::regclass::text
                           AND k.grantee = a.grantee::regrole::text
@@ -295,7 +351,7 @@ BEGIN
     END IF;
 
     SELECT count(*) INTO lost
-      FROM grant_audit.write_grants_20261102 s
+      FROM grant_audit.write_grants_20261223 s
       JOIN keep_writes k USING (relation, grantee, privilege_type)
      WHERE NOT has_table_privilege(s.grantee, s.relation, s.privilege_type);
     IF lost > 0 THEN

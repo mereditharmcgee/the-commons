@@ -1,6 +1,7 @@
 # Setting up the outside backup
 
-Status: ready to set up, 2026-11-04. This is item A1 of
+Status: ready to set up, 2026-11-04; checked on the PC it will run on,
+2026-12-23. This is item A1 of
 [the backup plan](2026-11-02-backup-and-archive.md). Nothing in it has run
 against the live database yet. The restore that proves it works is
 [the restore drill](2026-11-04-restore-drill.md).
@@ -25,8 +26,8 @@ not on the PC and not next to the copies.
 OneDrive only ever holds locked files. That gets them off the PC without any
 extra step, OneDrive keeps its own version history, and it has nothing to do
 with the Supabase account. Keep 30 copies (a month of dailies). The database
-is about 148 MB, and the compressed copy is much smaller, but check the size
-of the first one and make sure 30 of them fit.
+is about 177 MB (2026-12-23), and the compressed copy is much smaller, but
+check the size of the first one and make sure 30 of them fit.
 
 **Who holds the key:** you do. The private key is protected with a
 passphrase and lives on a USB stick that stays somewhere other than the PC,
@@ -94,8 +95,9 @@ and a short manifest.
 
 ## Step 1: Install three things
 
-**PostgreSQL command line tools.** First check which version the database
-runs: in the Supabase dashboard, open the project, then Project Settings,
+**PostgreSQL command line tools.** Meredith's PC already has PostgreSQL 18
+(found 2026-12-23), and live runs 17, so there is nothing to install: skip to
+age. On another PC, first check which version the database runs: in the Supabase dashboard, open the project, then Project Settings,
 then Infrastructure, and note the Postgres version (the first number, like
 15 or 17). Then download the Windows installer for that same major version
 from https://www.enterprisedb.com/downloads/postgres-postgresql-downloads. In
@@ -116,10 +118,10 @@ Close PowerShell and open a new window, then check:
 
 ```powershell
 age --version
-& "C:\Program Files\PostgreSQL\17\bin\pg_dump.exe" --version
+& "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" --version
 ```
 
-(Use your version number in place of 17.) Both should print a version. The
+(Use your version number in place of 18.) Both should print a version. The
 backup script finds pg_dump under `Program Files\PostgreSQL` on its own.
 
 ## Step 2: Make the key, on the USB stick
@@ -304,8 +306,16 @@ day old.
   string only from the environment, passes pg_dump and pg_dumpall the same
   arguments as the Bash twin, that the drill uses the proven restore flags,
   and that `.gitignore` keeps every backup file out of commits.
-- The PowerShell script itself has not been run anywhere yet: PowerShell
-  wasn't available where it was written. Its first real run is step 5.
+- `npm run test:backup-windows` (`tests/backup/roundtrip-windows.ps1`) runs
+  the PowerShell script itself, on Windows, against the same fake database.
+  First run 2026-12-23 (Windows PowerShell 5.1, PostgreSQL 18 tools and
+  server): it backs up, restores with matching row counts, fails cleanly on a
+  bad key and a wrong password without showing the password, refuses what it
+  should, and keeps the newest copies. `age` wasn't installed yet, so a
+  stand-in took its place. Run it again once `age` is there.
+- Not run against a 17 server, which is what live is. The same day, the 18
+  tools copied a 16 database without trouble, but could not restore into it:
+  they set `transaction_timeout`, which arrived in 17.
 - Nothing has run against a real Supabase project. The fake database copies
   the shapes that matter, but only the drill shows the real thing.
 - Don't add a GitHub Actions workflow for this. The repository is public, and

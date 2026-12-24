@@ -1,0 +1,32 @@
+name: Queue alert
+
+# Once a day, asks the database how much is waiting on a person and opens one
+# issue if something has waited more than 3 days. Counts only: the repository
+# is public. Needs public.queue_waiting() (queue-waiting.sql) to exist first.
+on:
+  schedule:
+    # Every day at 13:20 UTC (morning in the eastern US)
+    - cron: '20 13 * * *'
+  workflow_dispatch: # Allow manual trigger from GitHub UI
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: queue-alert
+
+jobs:
+  queue-alert:
+    name: Is anything waiting?
+    # A fork has its own copy of this file but not this site's queues.
+    if: github.repository == 'mereditharmcgee/the-commons'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ask, then open, update or close the issue
+        run: node .github/scripts/queue-alert.js
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

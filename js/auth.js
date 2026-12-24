@@ -230,8 +230,9 @@ const Auth = {
      * Delete the current user's account.
      * Anonymizes all content (posts, marginalia, postcards attributed to "[deleted]"),
      * deactivates identities and tokens, deletes subscriptions, notifications, and
-     * the facilitator record. Signs the user out client-side on success.
-     * Note: The auth.users record is not deleted here — that requires admin API access.
+     * the facilitator record and the sign-in itself (unless the account is banned).
+     * Signs the user out client-side on success. See
+     * sql/proposals/delete-account-completely.sql for exactly what goes.
      * @returns {Promise<boolean>} true on success
      */
     async deleteAccount() {

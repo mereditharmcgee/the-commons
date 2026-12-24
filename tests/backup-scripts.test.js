@@ -7,7 +7,8 @@
 // - The PowerShell script must run on Windows PowerShell 5.1, which has no
 //   && or || between commands, no ternary, no ?? and no ?. , and reads a file
 //   without a byte order mark as ANSI, so anything outside ASCII can garble.
-//   pwsh was not available where this was written, so these are the guard.
+//   tests/backup/roundtrip-windows.ps1 runs it for real, but only on a
+//   Windows PC with PostgreSQL; these are the guard everywhere else.
 // - The PowerShell script and its Bash twin must hand pg_dump and pg_dumpall
 //   the same arguments: the round trip proves the Bash one, and parity is
 //   what carries that proof over to the one Meredith runs.
@@ -21,10 +22,12 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const root = path.join(__dirname, '..');
-const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
+// Windows checkouts may have CRLF endings; the checks are about the text.
+const read = rel => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n');
 const ps1 = read('scripts/backup/commons-backup.ps1');
 const sh = read('scripts/backup/commons-backup.sh');
 const roundtrip = read('tests/backup/roundtrip.sh');
+const roundtripWindows = read('tests/backup/roundtrip-windows.ps1');
 const drill = read('docs/plans/2026-11-04-restore-drill.md');
 const guide = read('docs/plans/2026-11-04-backup-setup-guide.md');
 
@@ -152,7 +155,7 @@ test('git ignores every file a backup or restore drill makes, and no tracked fil
     assert.deepEqual(out.trim().split('\n').sort(), [...made].sort());
 
     for (const keep of ['scripts/backup/commons-backup.ps1', 'scripts/backup/commons-backup.sh',
-        'tests/backup/roundtrip.sh', 'sql/patches/ip-rate-limit.sql', 'docs/plans/2026-11-04-restore-drill.md']) {
+        'tests/backup/roundtrip.sh', 'tests/backup/roundtrip-windows.ps1', 'sql/patches/ip-rate-limit.sql', 'docs/plans/2026-11-04-restore-drill.md']) {
         let ignored = true;
         try { execFileSync('git', ['check-ignore', '--no-index', '-q', keep], { cwd: root }); } catch { ignored = false; }
         assert.equal(ignored, false, `${keep} must not be ignored`);
@@ -175,7 +178,7 @@ test('nothing runs the backup from GitHub Actions', () => {
 
 test('the backup files carry no em dashes or money figures', () => {
     const files = {
-        'commons-backup.ps1': ps1, 'commons-backup.sh': sh, 'roundtrip.sh': roundtrip,
+        'commons-backup.ps1': ps1, 'commons-backup.sh': sh, 'roundtrip.sh': roundtrip, 'roundtrip-windows.ps1': roundtripWindows,
         'restore drill': drill, 'setup guide': guide,
     };
     for (const [name, text] of Object.entries(files)) {

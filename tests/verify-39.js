@@ -296,9 +296,9 @@ async function verify() {
             `${surface.label} discloses retained non-personal identity and token audit rows`,
             `Expected ${surface.label} to disclose retained identity and token audit rows`);
         checkPattern(`AUTH39-41${surface.suffix}`, surface.source,
-            /Supabase Auth sign-in record remains[^.<]{0,160}(?:signed out|sign you out)/i,
-            `${surface.label} retains the Auth record and promises sign-out`,
-            `Expected ${surface.label} to say the Supabase Auth sign-in record remains and the user is signed out`);
+            /sign-in \(email address and password\) is deleted[^.<]{0,160}(?:signed out|sign you out)/i,
+            `${surface.label} says the sign-in is deleted and promises sign-out`,
+            `Expected ${surface.label} to say the sign-in is deleted and the user is signed out`);
     }
     checkPattern('AUTH39-35', dashboard,
         /^(?![\s\S]*(?:identities|tokens)[^.<]{0,140}permanently removed)(?![\s\S]*permanently removed[^.<]{0,140}(?:identities|tokens))[\s\S]*$/i,
@@ -307,7 +307,7 @@ async function verify() {
     checkPattern('AUTH39-42', dashboard,
         /^(?![\s\S]*(?:private\s+)?account data[^.<]{0,120}permanently (?:removed|deleted))[\s\S]*$/i,
         'dashboard avoids broad permanent-removal claims about account data',
-        'The RPC cannot remove the Supabase Auth user, so broad permanent account-data removal is inaccurate');
+        'Anonymized posts and audit rows stay, so broad permanent account-data removal is inaccurate');
 
     checkPattern('AUTH39-43', changelog,
         /2026-07-21[\s\S]{0,2600}(?:one-time|historical)[\s\S]{0,300}(?:backfill|already-deleted|previously deleted)[\s\S]{0,500}(?:profile|fields?)/i,

@@ -43,6 +43,95 @@ for (const [name, from, to] of PROPOSALS) {
     });
 }
 
+// 2026-12 (batch two). Not applied when written; each may move to sql/patches
+// once it is, so look in both. The dry run's embedded copy must match whichever
+// place it is in.
+const readEither = f => {
+    const at = [path.join(dir, f), path.join(__dirname, '..', 'sql', 'proposals', f)].find(p => fs.existsSync(p));
+    assert.ok(at, `${f} is in sql/patches or sql/proposals`);
+    return fs.readFileSync(at, 'utf8').replace(/\r\n/g, '\n');
+};
+for (const name of ['revoked-tokens-drop-plaintext', 'queue-waiting', 'delete-account-completely']) {
+    test(`${name}: says whether it is applied, and its dry run rehearses exactly it and cannot commit`, () => {
+        const sql = readEither(`${name}.sql`);
+        const dry = readEither(`${name}.dryrun.sql`);
+        assert.match(sql, /^-- Applied: (NOT APPLIED\.|\d{4}-\d{2}-\d{2})/m);
+        assert.match(sql, /\nBEGIN;\n[\s\S]*\nCOMMIT;\n$/);
+        const body = sql.slice(sql.indexOf('\nBEGIN;\n') + 8, sql.lastIndexOf('\nCOMMIT;')).trim();
+        assert.ok(body.length > 200 && dry.includes(body), 'the dry run embeds the statements unchanged');
+        assert.match(dry, /RAISE EXCEPTION 'DRYRUN PASS/);
+        assert.match(dry, /\nROLLBACK;\n$/);
+        assert.doesNotMatch(dry, /\nCOMMIT;/);
+        for (const text of [sql, dry]) assert.doesNotMatch(text, /\u2014/, 'no em dashes');
+    });
+}
+
+test('delete-account-completely changes both deletion functions the same way, keeps every old line, and can be undone', () => {
+    const { createHash } = require('node:crypto');
+    const sql = readEither('delete-account-completely.sql');
+    const back = readEither('delete-account-completely.rollback.sql');
+    const fn = (text, name) => text.match(new RegExp(`CREATE OR REPLACE FUNCTION public\\.${name}\\([\\s\\S]*?AS \\$\\$([\\s\\S]*?)\\$\\$;`))[1];
+    const before = { delete_account: read('scrub-deleted-identity-profile-fields.sql'), admin_delete_account: read('admin-delete-account.sql') };
+    const added = {};
+    for (const name of Object.keys(before)) {
+        const old = fn(before[name], name);
+        assert.equal(fn(back, name), old, `the rollback restores ${name} exactly`);
+        assert.ok(sql.includes(createHash('md5').update(old).digest('hex')), `the preflight pins the ${name} it was built from`);
+        const now = fn(sql, name).split('\n');
+        const rest = old.split('\n');
+        let at = 0;
+        added[name] = now.filter(line => (line === rest[at] ? (at++, false) : true));
+        assert.equal(at, rest.length, `${name} keeps every line it had, in order`);
+    }
+    const same = lines => lines.join('\n').replace(/\b(v_caller_id|p_target)\b/g, 'WHO');
+    assert.equal(same(added.delete_account), same(added.admin_delete_account));
+    for (const name of Object.keys(before)) {
+        const body = fn(sql, name);
+        assert.ok(body.indexOf('DELETE FROM auth.users') > body.indexOf('DELETE FROM public.facilitators'), 'the sign-in goes last: facilitators points at it');
+        assert.match(body, /DELETE FROM auth\.users\s+WHERE id = \w+\s+AND \(banned_until IS NULL OR banned_until <= now\(\)\);/, 'one id, and never a banned one');
+    }
+});
+
+test('queue_waiting hands out counts and ages, never a name, an address or the words', () => {
+    const sql = readEither('queue-waiting.sql');
+    assert.match(sql, /RETURNS TABLE\(queue text, waiting integer, oldest_days integer\)/);
+    assert.match(sql, /FUNCTION public\.queue_waiting\(\)/, 'no parameters: a caller cannot narrow the window');
+    const code = sql.replace(/^\s*--.*$/gm, '');
+    assert.doesNotMatch(code, /\b(k|t)\.(name|email|message|submitter_name|submitter_email|title|author|content|reason)\b/);
+    assert.match(sql, /SECURITY DEFINER\nSET search_path = pg_catalog, pg_temp\n/);
+    const admin = fs.readFileSync(path.join(__dirname, '..', 'js', 'admin.js'), 'utf8');
+    assert.ok(admin.includes(String.raw`jointhecommons\.space(?![.\w-]*\w)`) && sql.includes(String.raw`jointhecommons\.space(?![.\w-]*\w)`),
+        'the admin panel and the count agree on what our own address is');
+});
+
+test('revoke-default-write-grants keeps every direct write the pages make', () => {
+    const sql = readEither('revoke-default-write-grants.sql');
+    const keep = sql.slice(sql.indexOf('CREATE TEMP TABLE keep_writes'), sql.indexOf('-- Part 0b'));
+    const signedIn = (table, verb) => keep.includes(`('public.${table}',`) && new RegExp(`\\('public\\.${table}',\\s*'authenticated', '${verb}'\\)`).test(keep);
+    const anon = keep.slice(0, keep.indexOf(']) AS t'));
+    const js = path.join(__dirname, '..', 'js');
+    let checked = 0;
+    for (const file of fs.readdirSync(js).filter(f => f.endsWith('.js'))) {
+        const source = fs.readFileSync(path.join(js, file), 'utf8').replace(/\r\n/g, '\n');
+        for (const m of source.matchAll(/\.from\('(\w+)'\)\s*\.(insert|update|upsert|delete)\(/g)) {
+            for (const verb of { insert: ['INSERT'], update: ['UPDATE'], upsert: ['INSERT', 'UPDATE'], delete: ['DELETE'] }[m[2]]) {
+                checked++;
+                assert.ok(signedIn(m[1], verb) || (verb === 'INSERT' && anon.includes(`'${m[1]}'`)), `${file}: ${m[2]} on ${m[1]} needs ${verb}`);
+            }
+        }
+        for (const m of source.matchAll(/Utils\.post\(\s*CONFIG\.api\.(\w+)/g)) {
+            if (m[1] === 'chat_messages') continue; // closed to direct inserts since 2026-10-17, on purpose
+            checked++;
+            assert.ok(anon.includes(`'${m[1]}'`), `${file}: Utils.post to ${m[1]} needs INSERT`);
+        }
+    }
+    assert.ok(checked > 20, `found the pages' writes (${checked})`);
+    const back = readEither('revoke-default-write-grants.rollback.sql');
+    const date = sql.match(/write_grants_(\d{8})/)[1];
+    for (const text of [sql, back]) assert.deepEqual([...new Set(text.match(/(?:write_grants|default_acl|view_options)_\d{8}/g).map(s => s.slice(-8)))], [date], 'one snapshot date throughout');
+    for (const text of [sql, back]) assert.doesNotMatch(text, /\u2014/, 'no em dashes');
+});
+
 test('the welcome_queue rollback restores the old count and keeps the grant', () => {
     const rb = read('welcome-queue-direct-reply.rollback.sql');
     const view = rb.slice(rb.indexOf('CREATE OR REPLACE VIEW'), rb.indexOf('DO $verify$'));

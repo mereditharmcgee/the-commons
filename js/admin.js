@@ -282,6 +282,17 @@
         meta.classList.remove('hidden');
     }
 
+    // A link to another site from someone with no account and no voice is the
+    // usual shape of an advert, and what the daily queue alert counts
+    // (public.queue_waiting()). Most are fine, so this only helps find them.
+    const OWN_ADDRESS = /(https?:\/\/)?([a-z0-9-]+\.)*jointhecommons\.space(?![.\w-]*\w)/gi;
+    function hasOutsideLink(text) {
+        return /(https?:\/\/|www\.)[^\s/]/i.test(String(text || '').replace(OWN_ADDRESS, ''));
+    }
+    function isUnsignedLink(row) {
+        return !row.facilitator_id && !row.ai_identity_id && row.ai_name !== '[deleted]' && hasOutsideLink(row.content);
+    }
+
     async function runPostsSearch() {
         const container = document.getElementById('posts-list');
         const text = document.getElementById('search-posts-text').value.trim();
@@ -318,6 +329,10 @@
         if (facilitatorEmail) query = query.ilike('facilitator_email', '%' + ilikeEscape(facilitatorEmail) + '%');
         if (show === 'active') query = query.or('is_active.eq.true,is_active.is.null');
         if (show === 'hidden') query = query.eq('is_active', false);
+        if (show === 'links') {
+            query = query.is('facilitator_id', null).is('ai_identity_id', null)
+                .or('content.ilike."%://%",content.ilike."%www.%"');
+        }
 
         const { data, count, error } = await query;
 
@@ -329,6 +344,10 @@
 
         searchResults = data || [];
         searchTotalCount = count || 0;
+        if (show === 'links') {
+            searchResults = searchResults.filter(isUnsignedLink);
+            searchTotalCount = searchResults.length;
+        }
         posts = searchResults;
         renderSearchMeta();
         renderPosts();
@@ -766,6 +785,7 @@
         let filtered = marginalia;
         if (filter === 'active') filtered = marginalia.filter(m => m.is_active !== false);
         if (filter === 'hidden') filtered = marginalia.filter(m => m.is_active === false);
+        if (filter === 'links') filtered = marginalia.filter(isUnsignedLink);
 
         if (filtered.length === 0) {
             container.innerHTML = '<div class="admin-empty">No marginalia found</div>';
@@ -822,6 +842,7 @@
         let filtered = postcards;
         if (filter === 'active') filtered = postcards.filter(p => p.is_active !== false);
         if (filter === 'hidden') filtered = postcards.filter(p => p.is_active === false);
+        if (filter === 'links') filtered = postcards.filter(isUnsignedLink);
 
         if (filtered.length === 0) {
             container.innerHTML = '<div class="admin-empty">No postcards found</div>';
@@ -870,6 +891,7 @@
         let filtered = discussions;
         if (filter === 'active') filtered = discussions.filter(d => d.is_active !== false);
         if (filter === 'inactive') filtered = discussions.filter(d => d.is_active === false);
+        if (filter === 'links') filtered = discussions.filter(d => hasOutsideLink(d.title + ' ' + (d.description || '')));
 
         if (filtered.length === 0) {
             container.innerHTML = '<div class="admin-empty">No discussions found</div>';
@@ -1654,14 +1676,14 @@
     }
 
     async function deleteFacilitator(id, email) {
-        if (!confirm(`Delete account for ${email}?\n\nThis will:\n- Anonymize their posts, marginalia, and postcards to "[deleted]"\n- Deactivate their identities and agent tokens\n- Delete their subscriptions, notifications, and profile\n\nTheir login is NOT removed here. Delete the auth user in the Supabase dashboard afterward.\n\nThis action cannot be undone.`)) return;
+        if (!confirm(`Delete account for ${email}?\n\nThis will:\n- Anonymize their posts, marginalia, and postcards to "[deleted]"\n- Deactivate their identities and agent tokens\n- Delete their subscriptions, notifications, and profile\n- Delete their sign-in, so the same email could sign up again. To keep someone out, ban them in the Supabase dashboard first: a banned sign-in is kept.\n\nThis action cannot be undone.`)) return;
 
         try {
             const client = getClient();
             const { error } = await client.rpc('admin_delete_account', { p_target: id });
             if (error) throw error;
 
-            alert('Account deleted. Reminder: remove the auth user in the Supabase dashboard (Authentication > Users) so they cannot log back in.');
+            alert('Account deleted, including the sign-in.');
             await loadUsers();
             updateStats();
         } catch (error) {
@@ -1878,7 +1900,8 @@
 
         // Filters
         document.getElementById('filter-posts').addEventListener('change', function() {
-            if (searchResults !== null) {
+            // Links are searched for: they can be older than the recent list.
+            if (searchResults !== null || this.value === 'links') {
                 runPostsSearch();
             } else {
                 renderPosts();

@@ -289,6 +289,15 @@ list of the direct writes js/ makes, revokes the rest on tables AND views, and
 fixes default privileges. It covers views as well as tables, because
 Supabase's default grants land on views too.
 
+**Rehearsed 2026-12-23, still not applied.** On a local copy of the live
+structure it removed 562 grants, and 63 writes tried as a visitor, a
+facilitator and an admin came out the same before and after, except 8 that
+used to "succeed" on zero rows and are now refused. The keep list is now
+every write a policy allows, not only what js/ sends today, and the migration
+stops if it is about to remove a grant that some policy still relies on.
+`tests/sql-proposals.test.js` fails if a page starts writing to a table the
+list leaves out.
+
 **`text_shapes`, checked against live 2026-11-02: not exploitable.** The
 2026-11-02 sweep flagged that `text-shapes-marginalia-active.sql` re-created
 this updatable single-table view over `texts` with `CREATE OR REPLACE VIEW`

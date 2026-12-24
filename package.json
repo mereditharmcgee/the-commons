@@ -35,6 +35,7 @@
     "test:keys": "node --require ./tests/discovery-no-network.cjs --test tests/key-inventory.test.js tests/key-headers.test.js tests/swap-public-key.test.js",
     "test:backup": "node --require ./tests/discovery-no-network.cjs --test tests/backup-scripts.test.js",
     "test:backup-roundtrip": "bash tests/backup/roundtrip.sh",
+    "test:backup-windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/backup/roundtrip-windows.ps1",
     "test:queue-alert": "node --require ./tests/discovery-no-network.cjs --test tests/queue-alert.test.js"
   },
   "repository": {

@@ -3,9 +3,9 @@
 -- STATUS: PROPOSAL. NOT APPLIED. Same gate as the migration.
 --
 -- What: re-grants every table-level write grant recorded in
---       grant_audit.write_grants_20261102 that the role no longer holds
+--       grant_audit.write_grants_20261223 that the role no longer holds
 --       (WITH GRANT OPTION where it had one), re-adds the default ACL rows
---       recorded in grant_audit.default_acl_20261102, and puts text_shapes'
+--       recorded in grant_audit.default_acl_20261223, and puts text_shapes'
 --       options back exactly as snapshotted. Grants that were never revoked
 --       are left alone, so running this twice is harmless.
 -- Why:  a direct-write path the keep list missed is broken for every user.
@@ -25,7 +25,7 @@ SET LOCAL search_path = pg_catalog;
 
 DO $$
 BEGIN
-    IF to_regclass('grant_audit.write_grants_20261102') IS NULL THEN
+    IF to_regclass('grant_audit.write_grants_20261223') IS NULL THEN
         RAISE EXCEPTION 'rollback: no snapshot; the migration was never applied';
     END IF;
 END $$;
@@ -36,7 +36,7 @@ DECLARE
     r record;
     n int := 0;
 BEGIN
-    FOR r IN SELECT * FROM grant_audit.write_grants_20261102 ORDER BY relation, grantee, privilege_type LOOP
+    FOR r IN SELECT * FROM grant_audit.write_grants_20261223 ORDER BY relation, grantee, privilege_type LOOP
         IF to_regclass(r.relation) IS NULL THEN
             RAISE NOTICE 'rollback: % no longer exists, skipped', r.relation;
             CONTINUE;
@@ -55,8 +55,8 @@ DO $$
 DECLARE
     r record;
 BEGIN
-    FOR r IN SELECT * FROM grant_audit.default_acl_20261102
-              WHERE privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER') LOOP
+    FOR r IN SELECT * FROM grant_audit.default_acl_20261223
+              WHERE privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN') LOOP
         EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA %I GRANT %s ON TABLES TO %I',
                        r.owner_role, r.schema_name, r.privilege_type, r.grantee);
     END LOOP;
@@ -67,7 +67,7 @@ DO $$
 DECLARE
     opts text[];
 BEGIN
-    SELECT reloptions INTO opts FROM grant_audit.view_options_20261102 WHERE relation = 'public.text_shapes';
+    SELECT reloptions INTO opts FROM grant_audit.view_options_20261223 WHERE relation = 'public.text_shapes';
     IF opts IS NULL OR NOT ('security_invoker=true' = ANY (opts)) THEN
         ALTER VIEW public.text_shapes RESET (security_invoker);
     END IF;
@@ -79,7 +79,7 @@ DECLARE
     missing int;
 BEGIN
     SELECT count(*) INTO missing
-      FROM grant_audit.write_grants_20261102 s
+      FROM grant_audit.write_grants_20261223 s
      WHERE to_regclass(s.relation) IS NOT NULL
        AND NOT has_table_privilege(s.grantee, s.relation, s.privilege_type);
     IF missing > 0 THEN

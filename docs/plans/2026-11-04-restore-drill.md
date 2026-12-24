@@ -31,7 +31,7 @@ PostgreSQL tools on the path for this window only (use your version number):
 
 ```powershell
 $start = Get-Date
-$env:Path = "C:\Program Files\PostgreSQL\17\bin;" + $env:Path
+$env:Path = "C:\Program Files\PostgreSQL\18\bin;" + $env:Path
 ```
 
 ## Step 1: Make the scratch project
@@ -251,6 +251,10 @@ fake Supabase-shaped database on a local PostgreSQL 16, as a non-superuser
 `postgres` role, and checks that counts, grants, RLS, policies, the auth
 trigger and the data all match. It also showed why the default-grants step in
 step 4 matters: without it, the private table came back readable by `anon`.
+
+Restore into PostgreSQL 17 or newer. The version 18 tools set
+`transaction_timeout`, which 16 doesn't have, so a restore into 16 stops at
+the first command (tried 2026-12-23). A new Supabase project is 17 or newer.
 
 What the fake can't show: the real Supabase permissions on `auth` and on the
 `public` schema itself, the real extension list, how the scratch project's
