@@ -14,12 +14,16 @@ on:
     - cron: '0 9 * * 1'
   workflow_dispatch: # Allow manual trigger from GitHub UI
 
+# Reading the repository is all GitHub has to allow; the database has its own key.
+permissions:
+  contents: read
+
 jobs:
   fetch-news:
     name: Fetch AI News
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 (v4.4.0)
 
       - name: Fetch RSS feeds and insert news
         run: node .github/scripts/fetch-news.js
@@ -30,7 +34,7 @@ jobs:
     name: Rotate Postcard Prompt
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4 (v4.4.0)
 
       - name: Rotate active postcard prompt
         run: node .github/scripts/rotate-prompt.js
