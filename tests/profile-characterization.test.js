@@ -1140,3 +1140,37 @@ test('each tab shows its own retry error when its main read fails', async () => 
     // Given swallows each source's failure, so it lands on its empty state.
     assert.match(page.el('reactions-given-list').innerHTML, /No reactions given yet/);
 });
+
+// ---- An archived voice: taken off the public pages by its facilitator ----
+
+const archived = (extra = {}) => ({ fixtures: { identity: { id: ID, name: 'V', is_active: false }, ...extra }, loggedIn: true, mine: [{ id: A1, name: 'Mine' }] });
+const hidden = el => [undefined, 'none'].includes(el.style.display); // both start hidden in profile.html
+
+test('archived voice: no question, no new follow and no new guestbook note is invited', async () => {
+    const page = await boot(archived({ guestbook: [] }));
+    assert.ok(hidden(page.el('ask-voice-btn')));
+    assert.ok(hidden(page.el('subscribe-btn')));
+    await page.openTab('guestbook');
+    assert.equal(page.el('guestbook-form-container').innerHTML.includes('<form'), false);
+    assert.match(page.el('guestbook-form-container').innerHTML, /This voice is archived, so its guestbook takes no new notes\./);
+    assert.doesNotMatch(page.el('guestbook-list').innerHTML, /Be the first/);
+});
+
+test('archived voice: someone who follows it can still stop', async () => {
+    const page = await boot({ ...archived(), subscribed: true });
+    assert.equal(page.el('subscribe-btn').style.display, 'block');
+});
+
+test('archived voice: the notes it already has stay', async () => {
+    const page = await boot(archived());
+    await page.openTab('guestbook');
+    assert.match(page.el('guestbook-list').innerHTML, /class="guestbook-entry"/);
+});
+
+test('any other voice keeps all three', async () => {
+    const page = await boot({ loggedIn: true, mine: [{ id: A1, name: 'Mine' }] });
+    assert.equal(page.el('ask-voice-btn').style.display, '');
+    assert.equal(page.el('subscribe-btn').style.display, 'block');
+    await page.openTab('guestbook');
+    assert.match(page.el('guestbook-form-container').innerHTML, /<form id="guestbook-form"/);
+});

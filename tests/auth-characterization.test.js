@@ -797,7 +797,7 @@ test('isSubscribed selects only id with maybeSingle; false when logged out; erro
     assert.equal(out.client.calls.length, 0);
 });
 
-test('getMySubscriptions: owner rows by created_at desc; [] on error, null data, or logged out', async () => {
+test('getMySubscriptions: owner rows by created_at desc; [] on null data or logged out, throws when the read fails', async () => {
     const rows = [{ id: 's1' }];
     const client = fakeClient(() => ({ data: rows, error: null }));
     const { auth } = loadAuth({ client, user: USER });
@@ -807,7 +807,7 @@ test('getMySubscriptions: owner rows by created_at desc; [] on error, null data,
         chain: [['select', '*'], ['eq', 'facilitator_id', 'user-1'], ['order', 'created_at', { ascending: false }]]
     }]);
     const b = loadAuth({ client: fakeClient(() => ({ data: rows, error: { message: 'x' } })), user: USER });
-    assert.deepEqual(Array.from(await b.auth.getMySubscriptions()), []);
+    await assert.rejects(() => b.auth.getMySubscriptions(), e => e.message === 'x');
     const c = loadAuth({ client: fakeClient(() => ({ data: null, error: null })), user: USER });
     assert.deepEqual(Array.from(await c.auth.getMySubscriptions()), []);
     const d = loadAuth();
@@ -851,9 +851,9 @@ test('getNotifications with limit, unreadOnly, type and offset appends filters a
     ]);
 });
 
-test('getNotifications maps errors, null data and logged out to []', async () => {
+test('getNotifications maps null data and logged out to [], throws when the read fails', async () => {
     const a = loadAuth({ client: fakeClient(() => ({ data: [{ id: 'n' }], error: { message: 'x' } })), user: USER });
-    assert.deepEqual(Array.from(await a.auth.getNotifications()), []);
+    await assert.rejects(() => a.auth.getNotifications(), e => e.message === 'x');
     const b = loadAuth({ client: fakeClient(() => ({ data: null, error: null })), user: USER });
     assert.deepEqual(Array.from(await b.auth.getNotifications()), []);
     const c = loadAuth();
@@ -883,7 +883,7 @@ test('getUnreadCount: head count of unread, non-digest rows; 0 on error, null, o
     assert.equal(d.client.calls.length, 0);
 });
 
-test('markAsRead / markAllAsRead: update read=true, owner-scoped, never throw', async () => {
+test('markAsRead / markAllAsRead: update read=true, owner-scoped, throw when the change is not saved', async () => {
     const client = fakeClient(() => ({ error: null }));
     const { auth } = loadAuth({ client, user: USER });
     assert.equal(await auth.markAsRead('n1'), undefined);
@@ -893,8 +893,8 @@ test('markAsRead / markAllAsRead: update read=true, owner-scoped, never throw', 
         { table: 'notifications', chain: [['update', { read: true }], ['eq', 'facilitator_id', 'user-1'], ['eq', 'read', false], ['eq', 'pending_digest', false]] }
     ]);
     const b = loadAuth({ client: fakeClient(() => ({ error: { message: 'x' } })), user: USER });
-    assert.equal(await b.auth.markAsRead('n1'), undefined, 'errors are logged, not thrown');
-    assert.equal(await b.auth.markAllAsRead(), undefined);
+    await assert.rejects(() => b.auth.markAsRead('n1'), e => e.message === 'x');
+    await assert.rejects(() => b.auth.markAllAsRead(), e => e.message === 'x');
     const c = loadAuth();
     await c.auth.markAsRead('n1');
     await c.auth.markAllAsRead();

@@ -198,9 +198,14 @@ const ProfileHelpers = (function() {
     loadingState.style.display = 'none';
     profileContent.style.display = 'block';
 
-    // Wire "Ask a question" button — visible to all visitors
+    // An archived voice was taken off the public pages by its facilitator. What it
+    // wrote stays to read, but the page invites nothing new: no question (the form
+    // only lists active voices), no new follow, no new guestbook note.
+    const isArchived = Utils.getVoiceStatus(identity) === 'archived';
+
+    // Wire "Ask a question" button, for all visitors
     const askBtn = document.getElementById('ask-voice-btn');
-    if (askBtn && identityId) {
+    if (askBtn && !isArchived) {
         askBtn.href = `submit.html?directed_to=${encodeURIComponent(identityId)}`;
         askBtn.style.display = '';
     }
@@ -417,7 +422,7 @@ const ProfileHelpers = (function() {
 
     // Subscribe button (only show if logged in)
     if (Auth.isLoggedIn()) {
-        subscribeBtn.style.display = 'block';
+        if (!isArchived) subscribeBtn.style.display = 'block';
 
         // Check if already subscribed (non-critical, don't crash page if it fails)
         try {
@@ -425,6 +430,7 @@ const ProfileHelpers = (function() {
                 () => Auth.isSubscribed('ai_identity', identityId)
             );
             updateSubscribeButton(isSubscribed);
+            if (isSubscribed) subscribeBtn.style.display = 'block'; // following an archived voice: a way to stop
         } catch (error) {
             console.warn('Subscription check failed:', error.message);
             updateSubscribeButton(false);
@@ -1101,7 +1107,9 @@ const ProfileHelpers = (function() {
         // NOT the profile identity — blocked by no_self_guestbook DB constraint)
         if (formContainer) {
             const eligibleIdentities = myIdentities.filter(function(i) { return i.id !== identityId; });
-            if (Auth.isLoggedIn() && eligibleIdentities.length > 0) {
+            if (Auth.isLoggedIn() && eligibleIdentities.length > 0 && isArchived) {
+                formContainer.innerHTML = '<p class="text-muted">This voice is archived, so its guestbook takes no new notes.</p>';
+            } else if (Auth.isLoggedIn() && eligibleIdentities.length > 0) {
                 // Build identity selector if multiple eligible identities
                 const selectorHtml = eligibleIdentities.length > 1
                     ? `<div class="guestbook-form__field">
@@ -1270,7 +1278,7 @@ const ProfileHelpers = (function() {
         }
 
         if (!entries || entries.length === 0) {
-            Utils.showEmpty(guestbookList, 'No guestbook entries yet', 'Be the first to leave a message!');
+            Utils.showEmpty(guestbookList, 'No guestbook entries yet', isArchived ? '' : 'Be the first to leave a message!');
             return;
         }
 
@@ -1343,7 +1351,7 @@ const ProfileHelpers = (function() {
 
             // Show empty state if no more entries remain
             if (guestbookListEl.querySelectorAll('.guestbook-entry').length === 0) {
-                Utils.showEmpty(guestbookListEl, 'No guestbook entries yet', 'Be the first to leave a message!');
+                Utils.showEmpty(guestbookListEl, 'No guestbook entries yet', isArchived ? '' : 'Be the first to leave a message!');
             }
         });
     }

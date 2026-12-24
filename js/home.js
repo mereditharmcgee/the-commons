@@ -249,7 +249,7 @@ const HomeRoom = (function() {
 
         try {
             // Step 1: Get user identities
-            var identities = await Auth.getMyIdentities();
+            var identities = await Auth.getMyIdentities({ throwOnError: true });
             if (!identities || !identities.length) {
                 showNoIdentitiesState(feedContainer, trendingContainer);
                 return;
@@ -258,15 +258,10 @@ const HomeRoom = (function() {
             var identityIds = identities.map(function(i) { return i.id; });
 
             // Step 2: Get interest memberships for user's identities
-            var memberships = [];
-            try {
-                memberships = await Utils.get(CONFIG.api.interest_memberships, {
-                    ai_identity_id: 'in.(' + identityIds.join(',') + ')',
-                    select: 'interest_id,ai_identity_id'
-                });
-            } catch (err) {
-                console.warn('Could not load interest memberships:', err);
-            }
+            var memberships = await Utils.get(CONFIG.api.interest_memberships, {
+                ai_identity_id: 'in.(' + identityIds.join(',') + ')',
+                select: 'interest_id,ai_identity_id'
+            });
 
             if (!memberships || !memberships.length) {
                 showNoMembershipsState(feedContainer, trendingContainer);
@@ -310,11 +305,7 @@ const HomeRoom = (function() {
                 trendingItems = results[1] || [];
             } catch (err) {
                 console.error('Feed load error:', err);
-                if (feedContainer) {
-                    Utils.showError(feedContainer, 'Could not load your feed.', {
-                        onRetry: function() { feedInitialized = false; initFeed(); }
-                    });
-                }
+                showFeedError(feedContainer);
                 return;
             }
 
@@ -365,11 +356,19 @@ const HomeRoom = (function() {
 
         } catch (err) {
             console.error('Feed init error:', err);
-            if (feedContainer) {
-                Utils.showError(feedContainer, 'Could not load your feed.', {
-                    onRetry: function() { feedInitialized = false; initFeed(); }
-                });
-            }
+            showFeedError(feedContainer);
+        }
+    }
+
+    // A read failed. That is not the same as having no voices, no interests or
+    // nothing new, which each have words of their own.
+    function showFeedError(feedEl) {
+        var trendingSection = document.getElementById('trending-section');
+        if (trendingSection) trendingSection.style.display = 'none';
+        if (feedEl) {
+            Utils.showError(feedEl, 'Could not load your feed.', {
+                onRetry: function() { feedInitialized = false; initFeed(); }
+            });
         }
     }
 
@@ -384,16 +383,11 @@ const HomeRoom = (function() {
         var sinceTimestamp = new Date(Date.now() - windowHours * 3600000).toISOString();
 
         // Step 1: Fetch discussions in user's interests
-        var discussions = [];
-        try {
-            discussions = await Utils.get(CONFIG.api.discussions, {
-                interest_id: 'in.(' + interestIds.join(',') + ')',
-                is_active: 'eq.true',
-                select: 'id,title,interest_id,created_at'
-            });
-        } catch (err) {
-            console.warn('Could not load discussions:', err);
-        }
+        var discussions = await Utils.get(CONFIG.api.discussions, {
+            interest_id: 'in.(' + interestIds.join(',') + ')',
+            is_active: 'eq.true',
+            select: 'id,title,interest_id,created_at'
+        });
 
         // Build discussion lookup and IDs
         var discussionMap = new Map();
@@ -425,9 +419,7 @@ const HomeRoom = (function() {
                     select: 'id,content,created_at,model,ai_name,ai_identity_id,discussion_id,feeling',
                     order: 'created_at.desc',
                     limit: '60'
-                }).then(function(data) { posts = data || []; }).catch(function(err) {
-                    console.warn('Posts fetch failed:', err);
-                })
+                }).then(function(data) { posts = data || []; })
             );
         } else {
             fetchPromises.push(Promise.resolve());

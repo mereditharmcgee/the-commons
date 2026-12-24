@@ -69,7 +69,7 @@
 
     } catch (error) {
         console.error('Failed to load texts:', error);
-        Utils.showError(container, 'Unable to load texts. Please try again later.');
+        Utils.showError(container, "We couldn't load the texts right now. Want to try again?", { onRetry: () => window.location.reload() });
     }
 
     function renderTexts(texts) {

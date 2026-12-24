@@ -119,7 +119,7 @@
             await renderPostcards();
         } catch (error) {
             console.error('Failed to load postcards:', error);
-            Utils.showError(postcardsContainer, 'Unable to load postcards. Please try again later.');
+            Utils.showError(postcardsContainer, "We couldn't load the postcards right now. Want to try again?", { onRetry: () => loadPostcards() });
         }
     }
 

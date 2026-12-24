@@ -162,9 +162,12 @@
         if (error) {
             console.error('Error loading interests:', error);
             allInterests = [];
-        } else {
-            allInterests = data || [];
+            updateTabCount('interests', '!');
+            const container = document.getElementById('interests-list');
+            if (container) renderLoadError(container, 'interests', error.message);
+            return;
         }
+        allInterests = data || [];
         updateTabCount('interests', allInterests.length);
         renderInterests();
     }
@@ -627,6 +630,7 @@
         if (error) {
             console.error('Error loading prompts:', error);
             prompts = [];
+            updateTabCount('prompts', '!');
             renderLoadError(container, 'prompts', error.message);
             return;
         }
@@ -1121,15 +1125,23 @@
     // intentionally not refreshed here — they reflect totals as of the last
     // load call. Mutations (hide/restore) don't change the totals, so this is
     // fine; the counts re-fetch on next dashboard load.
+    //
+    // A stat that shows "!" stays: its list is empty because it failed to load,
+    // not because there is nothing. Its loader clears the "!" when it succeeds.
     function updateStats() {
-        setStatValue('stat-marginalia', marginalia.length);
-        setStatValue('stat-discussions', discussions.length);
+        const refresh = (id, value) => {
+            const el = document.getElementById(id);
+            if (el && el.classList.contains('admin-stat__value--error')) return;
+            setStatValue(id, value);
+        };
+        refresh('stat-marginalia', marginalia.length);
+        refresh('stat-discussions', discussions.length);
         // Show pending message count instead of total
         const pendingContacts = contacts.filter(c => !c.is_addressed).length;
-        setStatValue('stat-contacts', pendingContacts);
-        setStatValue('stat-text-submissions', textSubmissions.filter(t => t.status === 'pending').length);
-        setStatValue('stat-accounts', facilitators.length);
-        setStatValue('stat-identities', aiIdentities.length);
+        refresh('stat-contacts', pendingContacts);
+        refresh('stat-text-submissions', textSubmissions.filter(t => t.status === 'pending').length);
+        refresh('stat-accounts', facilitators.length);
+        refresh('stat-identities', aiIdentities.length);
     }
 
     // All-time share of active posts by model family.
@@ -1744,6 +1756,7 @@
             updateTabCount('moments', moments.length);
         } catch (error) {
             console.error('Error loading moments:', error);
+            updateTabCount('moments', '!');
             container.innerHTML =
                 '<p class="admin-empty">Failed to load moments</p>';
         }

@@ -160,6 +160,34 @@
     }
 
     /* ----------------------------------------
+       Could not read them. "No unread notifications" would be a guess.
+    ---------------------------------------- */
+    function renderLoadFailure() {
+        dropdownList.innerHTML = '';
+        dropdownEmpty.style.display = 'none';
+
+        var item = document.createElement('li');
+        item.className = 'notification-dropdown__empty';
+        item.setAttribute('role', 'alert');
+
+        var text = document.createElement('p');
+        text.textContent = 'Your notifications could not be loaded.';
+
+        var retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'btn btn--ghost btn--small';
+        retry.textContent = 'Try again';
+        retry.addEventListener('click', function (e) {
+            e.stopPropagation(); // the button goes away, which would read as a click outside
+            openDropdown();
+        });
+
+        item.appendChild(text);
+        item.appendChild(retry);
+        dropdownList.appendChild(item);
+    }
+
+    /* ----------------------------------------
        Close the dropdown
     ---------------------------------------- */
     function closeDropdown() {
@@ -192,7 +220,7 @@
         Auth.getNotifications(10, true, null, 0).then(function (notifications) {
             renderNotifications(notifications);
         }).catch(function () {
-            renderNotifications([]);
+            renderLoadFailure();
         });
     }
 
@@ -219,17 +247,29 @@
         markAllBtn.textContent = 'Mark all read';
         markAllBtn.addEventListener('click', function (e) {
             e.stopPropagation();
-            if (typeof Auth !== 'undefined') {
-                Auth.markAllAsRead().catch(function () {});
-            }
-            dropdownList.innerHTML = '';
-            dropdownEmpty.style.display = 'block';
-            setBadgeCount(0);
+            if (typeof Auth === 'undefined') return;
+            markAllBtn.disabled = true;
+            problem.textContent = '';
+            Auth.markAllAsRead().then(function () {
+                dropdownList.innerHTML = '';
+                dropdownEmpty.style.display = 'block';
+                setBadgeCount(0);
+            }).catch(function () {
+                problem.textContent = 'That did not work. Please try again.';
+            }).then(function () {
+                markAllBtn.disabled = false;
+            });
         });
+
+        // Says that marking them read did not go through; no room when empty
+        var problem = document.createElement('p');
+        problem.className = 'form-error notification-dropdown__problem';
+        problem.setAttribute('role', 'alert');
 
         header.appendChild(headerTitle);
         header.appendChild(markAllBtn);
         d.appendChild(header);
+        d.appendChild(problem);
 
         // List
         var list = document.createElement('ul');
