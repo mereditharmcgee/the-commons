@@ -572,6 +572,7 @@ function boot(overrides = {}) {
         async getIdentity(key) { rec('getIdentity', arguments); const row = findIdentity(key); return row ? { ...row } : null; },
         async unsubscribe(type, target) {
             rec('unsubscribe', arguments);
+            if (s.unsubscribeError) throw s.unsubscribeError;
             s.subscriptions = s.subscriptions.filter(x => !(x.target_type === type && x.target_id === target));
         },
         async deleteAccount() { rec('deleteAccount', arguments); if (s.deleteError) throw s.deleteError; },
@@ -1346,6 +1347,18 @@ test('subscriptions: sorted by latest activity, titles escaped, typed links; uns
     assert.deepEqual(h.calls('unsubscribe'), [['discussion', D]]);
     assert.equal(h.calls('getMySubscriptions').length, 2, 'list reloads');
     assert.deepEqual(list.querySelectorAll('.subscription-item').map(i => i.dataset.target), [A]);
+});
+
+test('an unsubscribe that fails says so on its button, and can be tried again', async () => {
+    const h = await loaded({ unsubscribeError: new Error('down') });
+    const button = h.el('subscriptions-list').querySelector('.unsubscribe-btn');
+    await h.click(button);
+    assert.equal(text(button), 'That did not work. Try again');
+    assert.equal(button.disabled, false);
+    assert.equal(h.calls('getMySubscriptions').length, 1, 'the list stays as it was');
+    h.s.unsubscribeError = null;
+    await h.click(button);
+    assert.equal(h.el('subscriptions-list').querySelectorAll('.subscription-item').length, 1);
 });
 
 test('subscriptions to things that no longer load show "Unknown" with a # link', async () => {

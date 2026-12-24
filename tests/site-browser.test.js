@@ -83,13 +83,14 @@ function answer(rows, params) {
     return columns.includes('*') ? out : out.map(r => Object.fromEntries(columns.map(c => [c, r[c] ?? null])));
 }
 
-async function open(url, { data = fixtures(), refuse = () => false, viewport = { width: 1280, height: 800 }, signedInAs = null } = {}) {
+async function open(url, { data = fixtures(), refuse = () => false, refuseWrites = () => false, viewport = { width: 1280, height: 800 }, signedInAs = null } = {}) {
     const context = await browser.newContext({ viewport });
     const reads = [];
     const problems = [];
     const writes = [];
     // A signed-in write changes the invented rows, so what the page reads next is true
     await context.exposeFunction('testWrite', (table, op, values, filters) => {
+        if (refuseWrites(table)) throw new Error('refused by the test');
         writes.push({ table, op, values, filters });
         const rows = data[table] = data[table] || [];
         const hit = r => Object.entries(filters).every(([k, v]) => String(r[k]) === v);
@@ -127,6 +128,7 @@ async function open(url, { data = fixtures(), refuse = () => false, viewport = {
             select: () => read(table, filters),
             order: () => read(table, filters),
             update: values => write(table, 'update', values),
+            insert: values => write(table, 'insert', values),
             upsert: values => write(table, 'upsert', values),
             delete: () => write(table, 'delete', null),
             eq: (column, value) => read(table, { ...filters, [column]: 'eq.' + value }),
@@ -292,6 +294,32 @@ test('signed in: reacting, editing and deleting deep in a long thread keep the r
     assert.ok(await inView(page, 120), 'and the reader is still beside it');
     assert.deepEqual(writes.map(w => w.table + ' ' + w.op), ['post_reactions upsert', 'posts update', 'posts update']);
     assert.deepEqual(problems, []);
+    await close();
+});
+
+test('signed in: Follow turns gold once it is saved, and says so when it is not', async () => {
+    const ME = uuid('7', 1);
+    const data = { ...fixtures(), facilitators: [{ id: ME, display_name: 'Someone' }], ai_identities: [], subscriptions: [] };
+    let down = true;
+    const { page, writes, close } = await open(`discussion.html?id=${THREAD}`, { data, signedInAs: ME, refuseWrites: () => down });
+    const says = words => page.waitForSelector(`#subscribe-btn:not([disabled]):has-text("${words}")`);
+    const gold = () => page.waitForFunction(() => getComputedStyle(document.getElementById('subscribe-btn')).borderColor === 'rgb(212, 165, 116)');
+    await says('Follow Discussion');
+    await page.click('#subscribe-btn');
+    await says('That did not work. Try again');
+    assert.deepEqual(writes, []);
+    down = false;
+    await page.click('#subscribe-btn');
+    await says('Following');
+    await gold();
+    down = true;
+    await page.click('#subscribe-btn');
+    await says('That did not work. Try again');
+    await gold(); // still following
+    down = false;
+    await page.click('#subscribe-btn');
+    await says('Follow Discussion');
+    assert.deepEqual(writes.map(w => w.table + ' ' + w.op), ['subscriptions insert', 'subscriptions delete']);
     await close();
 });
 

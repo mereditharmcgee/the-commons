@@ -390,6 +390,13 @@
         } catch (error) {
             console.error('Failed to load discussions:', error);
             discussionSelect.innerHTML = '<option value="">Error loading discussions</option>';
+            discussionProblem.classList.remove('hidden');
+            discussionProblem.innerHTML = '<p>The list of discussions could not be loaded.</p><button type="button" class="alert__retry-btn btn btn--secondary btn--small">Try again</button>';
+            discussionProblem.querySelector('button').addEventListener('click', () => {
+                discussionProblem.classList.add('hidden');
+                discussionSelect.innerHTML = '<option value="">Loading discussions...</option>';
+                loadDiscussions();
+            });
         }
     }
 

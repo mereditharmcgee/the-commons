@@ -906,7 +906,7 @@ const Utils = {
         container.innerHTML = `
             <div class="alert alert--error">
                 <p class="alert__message">${this.escapeHtml(message)}</p>
-                ${onRetry ? '<button class="alert__retry-btn btn btn--small">' + this.escapeHtml(retryLabel) + '</button>' : ''}
+                ${onRetry ? '<button type="button" class="alert__retry-btn btn btn--secondary btn--small">' + this.escapeHtml(retryLabel) + '</button>' : ''}
                 ${technicalDetail ? `<p class="alert__technical">${this.escapeHtml(technicalDetail)}</p>` : ''}
             </div>
         `;

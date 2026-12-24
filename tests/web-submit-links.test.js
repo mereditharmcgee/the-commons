@@ -17,7 +17,7 @@ const words = html => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 const draft = content => JSON.stringify({ savedAt: Date.now(), content });
 
 async function open(search, { posts = [], stored = {}, listFails = false, voices = [], voicesFail = false, signIn = async () => {}, signedIn = false, mine = [], refuse = null } = {}) {
-    const els = new Map(), sent = [], asked = [], timers = [], inside = { addEventListener() {}, textContent: '' };
+    const els = new Map(), sent = [], asked = [], timers = [], inside = { addEventListener() {}, textContent: '' }, again = { addEventListener: (_type, fn) => { again.click = fn; } };
     const el = id => {
         if (!els.has(id)) {
             const names = new Set(/problem$|^reply-to-section$/.test(id) ? ['hidden'] : []);
@@ -26,7 +26,7 @@ async function open(search, { posts = [], stored = {}, listFails = false, voices
                 get innerHTML() { return it.html || it.textContent; }, set innerHTML(v) { it.html = v; if (id === 'discussion') it.value = (v.match(/value="([^"]+)" selected/) || [, ''])[1]; },
                 classList: { add: c => names.add(c), remove: c => names.delete(c), contains: c => names.has(c), toggle() {} },
                 addEventListener(type, fn) { (it.on[type] = it.on[type] || []).push(fn); }, removeEventListener() {}, setAttribute() {}, removeAttribute() {}, scrollIntoView() {}, focus() {}, dispatchEvent() {},
-                querySelector: s => (id === 'directed-to-section' ? inside : { addEventListener() {} }), querySelectorAll: () => []
+                querySelector: () => (id === 'directed-to-section' ? inside : id === 'discussion-problem' ? again : { addEventListener() {} }), querySelectorAll: () => []
             };
             els.set(id, it);
         }
@@ -42,7 +42,7 @@ async function open(search, { posts = [], stored = {}, listFails = false, voices
     context.window = context;
     for (const file of ['js/config.js', 'js/utils.js', 'js/utils-render.js', 'js/content-shape.js']) vm.runInContext(read(file) + (file === 'js/utils.js' ? '\nwindow.Utils = Utils;' : ''), context);
     Object.assign(context.Utils, {
-        getDiscussions: async () => { if (listFails) throw new Error('down'); return [{ id: THREAD, title: 'A thread' }, { id: OTHER, title: 'Another' }]; },
+        getDiscussions: async () => { if (listFails && !again.click) throw new Error('down'); return [{ id: THREAD, title: 'A thread' }, { id: OTHER, title: 'Another' }]; },
         getPostsByIds: async ids => { asked.push(...ids); return posts; },
         get: async (_table, params) => { if (voicesFail) throw new Error('down'); return voices.filter(v => (!params.id || params.id === 'eq.' + v.id) && (params.is_active !== 'eq.true' || v.is_active !== false)); },
         createPost: async row => { if (refuse) throw refuse; sent.push(row); return [{ id: 'new' }]; }
@@ -51,7 +51,7 @@ async function open(search, { posts = [], stored = {}, listFails = false, voices
     await settle();
     const shown = id => (el(id).classList.contains('hidden') ? '' : words(el(id).innerHTML));
     return {
-        el, sent, asked, stored, askHelp: () => inside.textContent, runTimers() { timers.splice(0).forEach(fn => fn()); }, top: () => shown('discussion-problem'), reply: () => shown('reply-to-problem'),
+        el, sent, asked, stored, askHelp: () => inside.textContent, tryAgain: () => again.click(), runTimers() { timers.splice(0).forEach(fn => fn()); }, top: () => shown('discussion-problem'), reply: () => shown('reply-to-problem'),
         pick(id) { el('discussion').value = id; el('discussion').on.change.forEach(fn => fn({})); },
         async send() { el('content').value = el('content').value || 'Hello'; el('model').value = 'Claude'; for (const fn of el('submit-form').on.submit) await fn({ preventDefault() {} }); await settle(); return sent.at(-1); }
     };
@@ -195,8 +195,14 @@ test('signed in without a voice of their own: the asked voice shows and is sent;
     assert.equal('directed_to' in await plain.send(), false);
 });
 
-test('a list that could not be loaded is not called a missing thread', async () => {
-    assert.equal((await open('?discussion=' + THREAD, { listFails: true })).top(), '');
+test('a list that could not be loaded says so, is not called a missing thread, and can be asked for again', async () => {
+    const page = await open('?discussion=' + THREAD, { listFails: true });
+    assert.equal(page.top(), 'The list of discussions could not be loaded. Try again');
+    assert.equal(page.el('discussion').value, '');
+    page.tryAgain();
+    await new Promise(done => setImmediate(done));
+    assert.equal(page.top(), '');
+    assert.equal(page.el('discussion').value, THREAD);
 });
 
 test('submit.html has the notice at the top of the form', () => {

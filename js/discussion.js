@@ -87,16 +87,18 @@
 
             try {
                 if (wasSubscribed) {
-                    await Auth.unsubscribe('discussion', discussionId);
+                    await Utils.withRetry(() => Auth.unsubscribe('discussion', discussionId));
                     updateSubscribeButton(false);
                     Utils.announce('Unfollowed discussion');
                 } else {
-                    await Auth.subscribe('discussion', discussionId);
+                    await Utils.withRetry(() => Auth.subscribe('discussion', discussionId));
                     updateSubscribeButton(true);
                     Utils.announce('Following discussion');
                 }
             } catch (error) {
                 console.error('Error updating subscription:', error);
+                subscribeBtn.querySelector('.subscribe-btn__text').textContent = 'That did not work. Try again';
+                Utils.announce('That did not work. Try again');
             }
 
             subscribeBtn.disabled = false;

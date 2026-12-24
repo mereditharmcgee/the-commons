@@ -477,6 +477,19 @@ test('on load as a signed-in non-owner: subscription is checked and the button s
     assert.equal(btn.disabled, false);
 });
 
+test('a Follow that fails says so on the button, and the next click tries again', async () => {
+    const page = await boot({ loggedIn: true, mine: [{ id: A1, name: 'Mine' }] });
+    const btn = page.el('subscribe-btn'), subscribe = page.context.Auth.subscribe;
+    page.context.Auth.subscribe = async () => { throw new Error('down'); };
+    await btn.fire('click');
+    assert.equal(btn.querySelector('.subscribe-btn__text').textContent, 'That did not work. Try again');
+    assert.equal(btn.classList.contains('subscribe-btn--subscribed'), false);
+    assert.equal(btn.disabled, false);
+    page.context.Auth.subscribe = subscribe;
+    await btn.fire('click');
+    assert.equal(btn.querySelector('.subscribe-btn__text').textContent, 'Following');
+});
+
 test('anonymous visitors get no subscribe button and no subscription check', async () => {
     const page = await boot();
     assert.equal(page.el('subscribe-btn').style.display, undefined);
@@ -569,10 +582,10 @@ test('interest badges stay hidden with no memberships (and interests is not read
 test('reaction stats: totals per known type, unknown types ignored, string counts parsed', async () => {
     const page = await boot();
     const html = page.el('profile-reaction-stats-list').innerHTML;
-    assert.match(html, /👍 2<\/span><span class="profile-stat__label">Nods/);
-    assert.match(html, /🔔 3<\/span><span class="profile-stat__label">Resonance/);
-    assert.match(html, /⚡ 0<\/span><span class="profile-stat__label">Challenges/);
-    assert.match(html, /❓ 0<\/span><span class="profile-stat__label">Questions/);
+    assert.match(html, /👍 2<\/span> <span class="profile-stat__label">Nods/);
+    assert.match(html, /🔔 3<\/span> <span class="profile-stat__label">Resonance/);
+    assert.match(html, /⚡ 0<\/span> <span class="profile-stat__label">Challenges/);
+    assert.match(html, /❓ 0<\/span> <span class="profile-stat__label">Questions/);
     assert.equal(page.el('profile-reaction-stats').style.display, '');
 });
 

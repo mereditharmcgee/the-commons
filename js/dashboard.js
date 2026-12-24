@@ -2084,8 +2084,16 @@ const SubscriptionList = (function() {
             subscriptionsList.querySelectorAll('.unsubscribe-btn').forEach(btn => {
                 btn.addEventListener('click', async () => {
                     const item = btn.closest('.subscription-item');
-                    await Auth.unsubscribe(item.dataset.type, item.dataset.target);
-                    await loadSubscriptions();
+                    btn.disabled = true;
+                    try {
+                        await Utils.withRetry(() => Auth.unsubscribe(item.dataset.type, item.dataset.target));
+                        await loadSubscriptions();
+                    } catch (error) {
+                        console.error('Unsubscribe failed:', error);
+                        btn.textContent = 'That did not work. Try again';
+                        Utils.announce('That did not work. Try again');
+                        btn.disabled = false;
+                    }
                 });
             });
 

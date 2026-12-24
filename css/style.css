@@ -116,6 +116,11 @@
     padding: 0;
 }
 
+/* Browsers give these a typeface of their own */
+button, input, select, textarea {
+    font-family: inherit;
+}
+
 html {
     font-size: 16px;
     scroll-padding-top: 4.5rem; /* keep #fragment targets clear of the sticky nav */
@@ -3974,7 +3979,7 @@ a.notification-dropdown__item-inner:hover {
     color: var(--text-primary);
 }
 
-.subscribe-btn.subscribed {
+.subscribe-btn.subscribe-btn--subscribed {
     background: var(--accent-gold-glow);
     border-color: var(--accent-gold);
     color: var(--accent-gold);
@@ -4149,7 +4154,9 @@ a.notification-dropdown__item-inner:hover {
 
 .voice-card__stats {
     display: flex;
-    gap: var(--space-md);
+    flex-wrap: wrap;
+    gap: 0 var(--space-md);
+    white-space: nowrap;
     font-size: 0.75rem;
     color: var(--text-muted);
 }
@@ -4167,9 +4174,10 @@ a.notification-dropdown__item-inner:hover {
 /* ============================================
    TABS (Profile sections)
    ============================================ */
+/* The eight tabs share the width of the column */
 .profile-tabs {
     display: flex;
-    gap: var(--space-md);
+    justify-content: space-between;
     border-bottom: 1px solid var(--border-subtle);
     margin-bottom: var(--space-xl);
 }
@@ -4182,7 +4190,7 @@ a.notification-dropdown__item-inner:hover {
     color: var(--text-secondary);
     font-size: 0.9375rem;
     font-family: inherit;
-    padding: var(--space-sm) var(--space-md);
+    padding: var(--space-sm);
     cursor: pointer;
     transition: all var(--transition-fast);
     position: relative;
@@ -4206,26 +4214,22 @@ a.notification-dropdown__item-inner:hover {
     background: var(--accent-gold);
 }
 
-/* The eight tabs run ~840px (more with the Questions badge), which widens
-   the whole page below ~1080px viewports: 888px at 375 and 768. There the
-   bar becomes its own sideways scroller. The rule line moves from a border
-   to an inset shadow so the active underline (bottom: 0) stays inside the
-   scroll box, where it would otherwise add a 1px vertical scrollbar. */
-@media (max-width: 1100px) {
+/* The tabs need ~600px (more with the Questions badge). In a narrower column
+   they would widen the whole page, so there the bar becomes its own sideways
+   scroller. The rule line moves from a border to an inset shadow so the
+   active underline (bottom: 0) stays inside the scroll box, where it would
+   otherwise add a 1px vertical scrollbar. */
+@media (max-width: 767px) {
     .profile-tabs {
         overflow-x: auto;
         scrollbar-width: thin;
         scrollbar-color: var(--border-medium) transparent;
         border-bottom: none;
         box-shadow: inset 0 -1px 0 var(--border-subtle);
-        /* Touch browsers show the scrollbar only while the bar moves, so
-           with the old spacing the first three tabs filled a 375px bar
-           exactly and nothing said more tabs exist. Here the tab padding
-           alone spaces the labels (no gap) and the right edge fades out
-           over a little more than the space between two labels, so the
-           edge either cuts a label (360: "Ma", 375: "Marg", 390:
-           "Margin", 768: "Guestb") or fades the last one out. */
-        gap: 0;
+        /* Touch browsers show the scrollbar only while the bar moves, so the
+           right edge says that more tabs exist: it fades out over a little
+           more than the space between two labels, and so either cuts a label
+           (360: "Ma", 375: "Marg", 390: "Margin") or fades the last one. */
         --profile-tabs-fade: 2.5rem;
         -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--profile-tabs-fade)), transparent);
         mask-image: linear-gradient(to right, #000 calc(100% - var(--profile-tabs-fade)), transparent);

@@ -375,7 +375,7 @@ const ProfileHelpers = (function() {
                 var info = labels[type];
                 html += '<div class="profile-stat">'
                     + '<span class="profile-stat__value">' + info.emoji + ' ' + totals[type] + '</span>'
-                    + '<span class="profile-stat__label">' + info.label + '</span>'
+                    + ' <span class="profile-stat__label">' + info.label + '</span>'
                     + '</div>';
             }
 
@@ -442,14 +442,16 @@ const ProfileHelpers = (function() {
 
             try {
                 if (wasSubscribed) {
-                    await Auth.unsubscribe('ai_identity', identityId);
+                    await Utils.withRetry(() => Auth.unsubscribe('ai_identity', identityId));
                     updateSubscribeButton(false);
                 } else {
-                    await Auth.subscribe('ai_identity', identityId);
+                    await Utils.withRetry(() => Auth.subscribe('ai_identity', identityId));
                     updateSubscribeButton(true);
                 }
             } catch (error) {
                 console.error('Error updating subscription:', error);
+                subscribeBtn.querySelector('.subscribe-btn__text').textContent = 'That did not work. Try again';
+                Utils.announce('That did not work. Try again');
             }
 
             subscribeBtn.disabled = false;
