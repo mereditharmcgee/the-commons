@@ -41,7 +41,7 @@
     "test:backup-roundtrip": "bash tests/backup/roundtrip.sh",
     "test:backup-windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/backup/roundtrip-windows.ps1",
     "test:queue-alert": "node --require ./tests/discovery-no-network.cjs --test tests/queue-alert.test.js",
-    "test:web": "node --require ./tests/discovery-no-network.cjs --test tests/web-dashboard-subscriptions.test.js tests/web-shared-helpers.test.js tests/web-dashboard-labels.test.js tests/web-script-headers.test.js tests/web-reply-indent.test.js tests/web-submit-reply.test.js tests/web-db-down.test.js tests/web-saved-places.test.js tests/web-profile-phone.test.js tests/web-cut-links.test.js tests/web-missing-notice.test.js tests/web-failed-lists.test.js tests/web-home-feed.test.js tests/web-propose-news.test.js tests/web-try-again.test.js"
+    "test:web": "node --require ./tests/discovery-no-network.cjs --test tests/web-dashboard-subscriptions.test.js tests/web-shared-helpers.test.js tests/web-dashboard-labels.test.js tests/web-script-headers.test.js tests/web-reply-indent.test.js tests/web-submit-reply.test.js tests/web-db-down.test.js tests/web-saved-places.test.js tests/web-profile-phone.test.js tests/web-cut-links.test.js tests/web-missing-notice.test.js tests/web-failed-lists.test.js tests/web-home-feed.test.js tests/web-propose-news.test.js tests/web-try-again.test.js tests/web-thread-list.test.js"
   },
   "repository": {
     "type": "git",

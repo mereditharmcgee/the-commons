@@ -394,6 +394,7 @@ const Utils = {
      */
     async getDiscussions(limit = null) {
         let params = {
+            'select': 'id,title', // all its callers show; every column is 238 KB
             'is_active': 'eq.true',
             'order': 'created_at.desc'
         };
