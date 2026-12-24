@@ -1,0 +1,9 @@
+{
+  "broken.html": [
+    "of 375 px", "wider than the screen", "words squeezed into a column too thin to read, in 1 place", "words cut off with no way to scroll to them, in 1 place", "undefined in p.by", "Invalid Date in p.when", "links to nowhere: profile.html?id=null", "#gone",
+    "broken images: no-such-picture.png", "404 /no-such-picture.png", "repeated ids: twice", "still says \"Loading threads...\"",
+    "console error: planted console error", "uncaught error: Error: planted uncaught error", "tried to write on load: POST",
+    "headings: h1 \"Broken\" is followed by h4", "contrast: 1.94 to 1", "p.half", "name: button with no name", "focus: no visible change on focus: button.bare",
+    "label: only a placeholder", "font: in the browser's own font, not the site's: button.bare", "tap: 14 by 14 px: button.tiny"
+  ]
+}
