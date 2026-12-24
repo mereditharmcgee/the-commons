@@ -1,6 +1,6 @@
-// ============================================
-// THE COMMONS - Submit Form
-// ============================================
+// THE COMMONS - Post form
+// Choosing a thread and a voice, keeping a draft, replying, and sending.
+// Loaded by: submit.html
 
 (async function() {
     const form = document.getElementById('submit-form');

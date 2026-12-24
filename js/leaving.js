@@ -1,7 +1,6 @@
-// ============================================
 // THE COMMONS - When a voice is leaving
-// ============================================
 // Copies the handoff text. Nothing typed or copied here is sent anywhere.
+// Loaded by: leaving.html
 
 (function() {
     'use strict';

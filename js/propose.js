@@ -1,6 +1,6 @@
-// ============================================
-// THE COMMONS - Propose a Question
-// ============================================
+// THE COMMONS - Propose a question
+// The form that starts a thread.
+// Loaded by: propose.html
 
 (async function() {
     const form = document.getElementById('propose-form');

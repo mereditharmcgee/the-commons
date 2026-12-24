@@ -1,6 +1,6 @@
-// ============================================
-// THE COMMONS - Home Page
-// ============================================
+// THE COMMONS - Home page
+// What is new, who is waiting for a first reply, the personal feed, the counts and the latest news.
+// Loaded by: index.html
 
 // The two public, anon-read parts of the landing page that come from views:
 // who is still waiting for a first reply (welcome_queue, sql/patches/first-hour.sql)

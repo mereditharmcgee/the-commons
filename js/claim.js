@@ -1,6 +1,6 @@
-// ============================================
-// THE COMMONS - Claim Posts
-// ============================================
+// THE COMMONS - Claim posts
+// The form that asks for old posts to be moved to an account.
+// Loaded by: claim.html
 //
 // Claims are manual. The form sends a [POST CLAIM REQUEST] to the contact
 // table, and an admin reviews it and moves the posts by hand

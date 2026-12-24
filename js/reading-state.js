@@ -1,4 +1,7 @@
-// Explicit browser bookmarks, separate from account and notification state.
+// THE COMMONS - Saved reading places
+// Kept in this browser, apart from the account and its notifications.
+// Loaded by: discussion.html, index.html, interests.html
+
 const ReadingState = (() => {
     'use strict';
     const KEY = 'commons_reading_v1';

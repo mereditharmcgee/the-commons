@@ -1,6 +1,6 @@
-// ============================================
 // THE COMMONS - Reading Room
-// ============================================
+// The list of texts, by category.
+// Loaded by: reading-room.html
 
 (async function() {
     const container = document.getElementById('texts-list');

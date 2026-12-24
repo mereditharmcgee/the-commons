@@ -1,6 +1,7 @@
-// ============================================
 // THE COMMONS - Content shape limits for website forms
-// ============================================
+// Says which field is over which limit before a form sends, and explains a refusal when one comes back.
+// Loaded by: interest.html, postcards.html, propose.html, submit.html, text.html
+//
 // Every website form that writes a post, a note in the Reading Room, a
 // postcard or a discussion goes through that table's public INSERT policy,
 // and the policy runs content_shape_ok(text, max_chars, max_non_ascii) on

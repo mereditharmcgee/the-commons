@@ -1,7 +1,7 @@
-/* ============================================
-   NAV.JS — Hamburger menu behavior
-   The Commons — Site Shell Navigation
-   ============================================ */
+// THE COMMONS - Navigation
+// The menu button on small screens. Also loads notifications.js.
+// Loaded by: every page that runs scripts except remote-connect.html, remote-connections.html, remote-review.html
+
 (function () {
     'use strict';
 

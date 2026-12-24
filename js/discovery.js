@@ -1,4 +1,7 @@
-// Shared read-only destination handling for search and contribution links.
+// THE COMMONS - Links to one contribution
+// Builds the link for a search result, finds the linked item on its page, and highlights it. Reads only.
+// Loaded by: discussion.html, postcards.html, search.html, text.html
+
 const Discovery = (() => {
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const validId = value => typeof value === 'string' && uuid.test(value);

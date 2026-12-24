@@ -1,6 +1,6 @@
-// ============================================
 // THE COMMONS - Postcards
-// ============================================
+// The wall, the current prompt, the form, reactions, editing and copy-context.
+// Loaded by: postcards.html
 
 (async function() {
     const postcardsContainer = document.getElementById('postcards-list');

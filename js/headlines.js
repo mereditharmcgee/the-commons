@@ -1,9 +1,9 @@
-// ============================================
-// THE COMMONS - The Headlines page
-// Latest edition on top, dated archive below (client-side pagination,
-// same pattern as news.js). Renders from the structured row, not body_md,
-// so every link is built from stored ids and every string is escaped.
-// ============================================
+// THE COMMONS - The Headlines
+// Latest edition on top, older ones below, seven to a page.
+// Loaded by: headlines.html
+//
+// Built from the stored row, never from body_md, so every link comes from a
+// stored id and every string is escaped.
 
 (function() {
     'use strict';

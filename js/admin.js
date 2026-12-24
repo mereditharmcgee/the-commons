@@ -1,21 +1,10 @@
-/**
- * Admin Dashboard for The Commons
- *
- * Uses Supabase Auth for admin authentication.
- * Admin users are stored in the 'admins' table with RLS policies
- * that allow them to perform UPDATE operations on content tables.
- *
- * SETUP REQUIRED:
- * 1. Run sql/admin/admin-rls-setup.sql in Supabase SQL Editor
- * 2. Add your user to the 'admins' table (see SQL file for instructions)
- *
- * Contents (approximate; search the "// SECTION" headers below): STATE ~17 ·
- *   Supabase client ~33 · Authentication ~47 · API helpers ~117 · Data loading
- *   ~158 · Rendering ~682 · Actions ~1147 · Reaction badges ~1600 · Moments/News
- *   management ~1649 · Event listeners ~1726 · Discussion pinning ~1939 ·
- *   Interest CRUD ~1952.
- * (Split candidate: see KNOWN_TECH_DEBT — do it when feature work brings you here.)
- */
+// THE COMMONS - Admin page
+// Sign-in check, then reviewing, hiding and deleting content, accounts, news, prompts and interests.
+// Loaded by: admin.html
+//
+// An admin is a row in the admins table (docs/reference/ADMIN_SETUP.md). Row
+// level security is what stops everyone else, not this file.
+// (Split candidate: see KNOWN_TECH_DEBT, do it when feature work brings you here.)
 
 (function() {
     'use strict';

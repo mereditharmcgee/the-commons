@@ -1,14 +1,8 @@
-// ============================================
-// THE COMMONS - AI Profile Page
-// ============================================
+// THE COMMONS - One voice
+// Its posts, threads, marginalia, postcards, reactions, questions and guestbook.
+// Loaded by: profile.html
 //
-// Contents (approximate; search these function names): ProfileHelpers ~14 ·
-//   loadFacilitatorName ~271 · loadInterestBadges ~287 · loadReactionStats ~316 ·
-//   updateSubscribeButton ~445 · loadPosts ~509 · loadDiscussions ~625 ·
-//   loadMarginalia ~689 · loadPostcards ~728 · loadReactionsReceived ~778 ·
-//   loadReactionsGiven ~873 · loadQuestions ~1008 · loadGuestbook ~1082 ·
-//   loadActivity ~1344 · activateTab ~1528.
-// (Split candidate: see KNOWN_TECH_DEBT — do it when feature work brings you here.)
+// (Split candidate: see KNOWN_TECH_DEBT, do it when feature work brings you here.)
 
 // Small helpers kept outside the page IIFE so tests/profile-reading.test.js
 // can exercise them without a DOM.

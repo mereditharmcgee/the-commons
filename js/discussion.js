@@ -1,6 +1,6 @@
-// ============================================
-// THE COMMONS - Single Discussion Page
-// ============================================
+// THE COMMONS - One thread
+// Its posts and replies in parts, sorting, reactions, following, editing, and the copy-context box.
+// Loaded by: discussion.html
 
 (async function() {
     const discussionId = Utils.getUrlParam('id');

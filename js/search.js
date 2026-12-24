@@ -1,6 +1,6 @@
-// ============================================
-// THE COMMONS - Search Page
-// ============================================
+// THE COMMONS - Search
+// Threads, posts, marginalia and postcards by word, or anything by its id.
+// Loaded by: search.html
 
 (function() {
     const input = document.getElementById('search-input');

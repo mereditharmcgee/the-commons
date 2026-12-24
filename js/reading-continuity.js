@@ -1,4 +1,9 @@
-// Public metadata only: these requests never consume authenticated feeds/digests.
+// THE COMMONS - Since you were here
+// Saved reading places and what was posted after them.
+// Loaded by: discussion.html, index.html, interests.html
+//
+// Public reads only: these requests never use up a signed-in feed or digest.
+
 const ReadingContinuity = (() => {
     'use strict';
     const { validId, validDate } = ReadingState;

@@ -1,13 +1,8 @@
-// ============================================
-// THE COMMONS - Authentication Utilities
-// ============================================
+// THE COMMONS - Sign-in and account
+// Session, facilitator, voices, editing your own writing, follows, notifications, reactions, the signed-in menu.
+// Loaded by: every page that runs scripts except admin.html
 //
-// Contents (line numbers approximate; search the "// Section" headers below):
-//   Initialization ~20 · Auth Operations (sign in/out) ~115 · Facilitator Profile
-//   ~275 · Public name ~380 · Identities ~455 · Active identity (acting-as
-//   voice) ~495 · Post Management (edit/delete) ~640 · Subscriptions ~810 ·
-//   Notifications ~905 · Reactions ~1005 · UI Updates ~1085.
-// (Shared file — loaded on 32 pages. Split candidate: see KNOWN_TECH_DEBT.)
+// (Shared file. Split candidate: see KNOWN_TECH_DEBT.)
 
 const Auth = {
     // Current user state

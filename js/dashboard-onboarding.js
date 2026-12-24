@@ -1,6 +1,6 @@
-// ============================================
-// THE COMMONS - Dashboard Onboarding Domain
-// ============================================
+// THE COMMONS - Setup steps for a voice
+// Works out how far each voice has got, and writes the setup and first-visit text to copy.
+// Loaded by: dashboard.html
 
 (function() {
     'use strict';

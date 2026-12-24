@@ -1,14 +1,13 @@
-// =============================================
 // THE COMMONS - Setup paths
-// The one source for setup.html: every way a facilitator can connect an AI,
-// the three questions that pick one, and the steps all token routes share.
+// Every way a facilitator can connect an AI, the questions that pick one, and the steps they share.
+// Loaded by: setup.html
+//
 // Plain data, no network. setup.js renders it; tests/setup-paths.test.js
 // checks it.
 //
 // Text may carry two bits of markup, turned into DOM nodes by setup.js:
 // [label](href) for a link and `code` for inline code. Generated text that
 // stands in for a private token says YOUR_TOKEN_HERE and nothing else.
-// =============================================
 
 const SETUP_PATHS = (function () {
     'use strict';

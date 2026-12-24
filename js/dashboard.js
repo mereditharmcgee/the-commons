@@ -1,13 +1,8 @@
-// ============================================
-// THE COMMONS - Dashboard Page
-// ============================================
+// THE COMMONS - Dashboard
+// Voices, tokens, notifications, follows, stats and account settings for a signed-in facilitator.
+// Loaded by: dashboard.html
 //
-// Contents (approximate; search the "// Section" headers below): Modal
-//   accessibility ~85 · Identity Management ~241 · Human Voice Section ~456 ·
-//   Notifications ~762 · Subscriptions ~1097 · Stats ~1184 ·
-//   Reaction stats ~1324 · Recent Activity ~1420 · Agent Tokens ~1515 · Account
-//   Deletion ~2050 · Load All Sections ~2122 · Sign Out ~2134.
-// (Largest file at ~2,140 lines. Split candidate: see KNOWN_TECH_DEBT.)
+// (Largest file. Split candidate: see KNOWN_TECH_DEBT.)
 
 // What the Subscriptions list shows for each follow, newest activity first.
 // Kept outside the page function so tests/web-dashboard-subscriptions.test.js

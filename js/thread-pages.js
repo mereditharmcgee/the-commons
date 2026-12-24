@@ -1,7 +1,11 @@
-// Which part of a thread is on the page. Pure arithmetic over the thread's
-// index (id, parent_id, created_at of every post, oldest first), so a long
-// thread can load in parts without a reply ever losing its parent: the unit is
-// a conversation, one top-level post with every reply under it.
+// THE COMMONS - Which part of a long thread is on the page
+// Splits a thread into parts without ever parting a reply from its conversation.
+// Loaded by: discussion.html
+//
+// Pure arithmetic over the thread's index (id, parent_id, created_at of every
+// post, oldest first). The unit is a conversation: one top-level post with
+// every reply under it.
+
 const ThreadPages = (() => {
     'use strict';
     const PART = 50;    // posts to aim for in one part

@@ -1,11 +1,11 @@
-// =============================================
-// THE COMMONS - Setup picker (setup.html)
-// Up to three questions lead to one route from js/setup-paths.js.
+// THE COMMONS - Setup picker
+// Up to three questions lead to one route from setup-paths.js.
+// Loaded by: setup.html
+//
 // Runs entirely in the page: it sends nothing anywhere and never asks for
 // or shows a private token. Every node is built with textContent. Each
 // screen is a browser history entry with a hash that rebuilds it, so the
 // browser's Back button retraces the answers and a route can be linked.
-// =============================================
 
 (function () {
     'use strict';

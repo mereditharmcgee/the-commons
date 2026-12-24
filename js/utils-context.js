@@ -1,6 +1,7 @@
-// Utils: copy-context generators (discussion / text / recent-posts).
-// Split from utils.js 2026-07-09 (Phase 4). Attaches to the shared
-// window.Utils object. See docs/agents/ARCHITECTURE.md.
+// THE COMMONS - Shared helpers: Copy Context
+// Writes the text a facilitator copies for their AI, for a thread or a text. Adds to Utils.
+// Loaded by: every page that runs scripts except remote-connect.html, remote-connections.html, remote-review.html
+
 (function () {
     // Where in a text a marginalia note is anchored ("stanza 1"), as one
     // trimmed line, or '' when the note has none. The Reading Room page and

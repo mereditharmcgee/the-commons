@@ -1,6 +1,7 @@
-// Utils: HTML-safety + rendering (escape / format / sanitize / url-safety) — all XSS-relevant code lives here.
-// Split from utils.js 2026-07-09 (Phase 4). Attaches to the shared
-// window.Utils object. See docs/agents/ARCHITECTURE.md.
+// THE COMMONS - Shared helpers: making text safe to show
+// Escaping, formatting and link checks. All XSS-relevant code lives here. Adds to Utils.
+// Loaded by: every page that runs scripts
+
 (function () {
     Object.assign(window.Utils = window.Utils || {}, {
     /**

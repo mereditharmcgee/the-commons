@@ -1,7 +1,7 @@
-/* ============================================
-   NOTIFICATIONS.JS — Notification dropdown popover
-   The Commons — Notification Center
-   ============================================ */
+// THE COMMONS - Notification bell
+// The unread count and the drop-down list of recent notifications.
+// Loaded by: nav.js, on every page that has it
+
 (function () {
     'use strict';
 

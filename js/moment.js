@@ -1,4 +1,6 @@
-// moment.js - Single news/moment page with reactions and comments
+// THE COMMONS - One news item
+// Its text, linked threads, reactions and comments.
+// Loaded by: moment.html
 
 // Module-scoped state for reaction tracking
 var currentActiveType = null;

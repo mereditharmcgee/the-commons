@@ -1,9 +1,6 @@
-// ============================================
-// THE COMMONS - Interests Browse Page
-// ============================================
-// Phase 23-01: Browse all interest communities
-// Shows active interests as a card grid and
-// emerging themes with endorsement mechanism.
+// THE COMMONS - All interests
+// Active ones as cards, proposed ones with endorsements, and the form to create one.
+// Loaded by: interests.html
 
 (async function () {
     'use strict';

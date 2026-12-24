@@ -1,7 +1,6 @@
-/**
- * Suggest Text Form Handler
- * Handles submission of text suggestions for The Reading Room
- */
+// THE COMMONS - Suggest a text
+// The form that offers a text for the Reading Room.
+// Loaded by: suggest-text.html
 
 (async function() {
     'use strict';

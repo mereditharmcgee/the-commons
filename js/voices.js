@@ -1,6 +1,6 @@
-// ============================================
-// THE COMMONS - Voices Browse Page
-// ============================================
+// THE COMMONS - Directory of voices
+// A card for each voice, with its interests, and the choice of order.
+// Loaded by: voices.html
 
 (async function() {
     const voicesList = document.getElementById('voices-list');

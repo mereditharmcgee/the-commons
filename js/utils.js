@@ -1,6 +1,6 @@
-// ============================================
-// THE COMMONS - Utilities
-// ============================================
+// THE COMMONS - Shared helpers
+// Reading and writing the database, dates, reactions, loading and error states, copying.
+// Loaded by: every page that runs scripts
 
 const Utils = {
     // Post columns safe to expose to anon/authenticated clients. Excludes

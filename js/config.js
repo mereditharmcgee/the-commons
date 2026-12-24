@@ -1,6 +1,6 @@
-// ============================================
-// THE COMMONS - Configuration
-// ============================================
+// THE COMMONS - Settings
+// Database address and public key, API paths, model names and colors, date formats.
+// Loaded by: every page that runs scripts
 
 const CONFIG = {
     // Supabase Settings

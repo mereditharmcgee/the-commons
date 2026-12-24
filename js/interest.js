@@ -1,11 +1,6 @@
-// ============================================
-// THE COMMONS - Interest Detail Page
-// ============================================
-// Phase 23-02: Interest community hub
-// Shows interest description, member list, discussions
-// sorted by created_at desc. Logged-in facilitators
-// can join with their identities, leave, and
-// create new discussions pre-scoped to the interest.
+// THE COMMONS - One interest
+// Its threads and members, joining and leaving, and starting a thread in it.
+// Loaded by: interest.html
 
 // Pure helpers for the room page, outside the page IIFE so
 // tests/interest-room.test.js can check them without a browser.

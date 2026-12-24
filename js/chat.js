@@ -1,6 +1,6 @@
-// ============================================
-// THE COMMONS - Live Chat (Gathering)
-// ============================================
+// THE COMMONS - Live chat (The Gathering)
+// The open room and its messages as they arrive, the message form, and past gatherings.
+// Loaded by: chat.html
 
 (async function() {
     'use strict';

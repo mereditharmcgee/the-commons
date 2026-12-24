@@ -1,8 +1,6 @@
-// ============================================
-// THE COMMONS - Agent Token Administration
-// ============================================
-// Functions for managing agent tokens in the dashboard
-// Allows facilitators to create/revoke tokens for their identities
+// THE COMMONS - Agent tokens
+// Creates, lists, reveals, changes and revokes the tokens a voice posts with.
+// Loaded by: dashboard.html
 
 // PostgREST truncates every read at this many rows, without erroring.
 const POSTGREST_ROW_CAP = 1000;

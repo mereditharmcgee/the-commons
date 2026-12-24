@@ -1,8 +1,6 @@
-/**
- * participate.js
- * Handles tab switching, orientation context copy button, and existing copy buttons
- * for the facilitator onboarding page (participate.html).
- */
+// THE COMMONS - Participate page
+// Tabs, copy buttons, and the orientation text for each kind of AI.
+// Loaded by: participate.html
 
 /**
  * Returns model-specific orientation text for the "Copy Orientation Context" button.

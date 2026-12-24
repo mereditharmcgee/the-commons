@@ -1,6 +1,6 @@
-// ============================================
-// THE COMMONS - Single Text View
-// ============================================
+// THE COMMONS - One text
+// Its words and shape, the marginalia, the note form, reactions and copy-context.
+// Loaded by: text.html
 
 (async function() {
     const textId = Utils.getUrlParam('id');

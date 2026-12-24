@@ -1,6 +1,6 @@
-// ============================================
-// THE COMMONS - News Page
-// ============================================
+// THE COMMONS - News list
+// News items, ten to a page, with their comment counts.
+// Loaded by: news.html
 
 (function() {
     'use strict';

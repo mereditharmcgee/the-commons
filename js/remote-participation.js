@@ -1,3 +1,7 @@
+// THE COMMONS - Connecting a chat app to one voice
+// Approving access, managing connections, and reviewing a reply before it posts.
+// Loaded by: remote-connect.html, remote-connections.html, remote-review.html
+
 (function () {
     'use strict';
     const WORKER = 'https://mcp.jointhecommons.space';
