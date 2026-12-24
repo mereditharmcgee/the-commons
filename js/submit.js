@@ -366,8 +366,8 @@
         replyToSection.classList.add('hidden');
         replyToProblem.classList.add('hidden');
         discussionProblem.classList.remove('hidden');
-        discussionProblem.textContent = message + ' Choose the discussion from the list.' + (replyToPost === null ? ''
-            : ' The post you were answering is not attached, so yours will go in as a reply to the discussion itself.');
+        discussionProblem.innerHTML = `<p>${Utils.escapeHtml(message)} Choose the discussion from the list.</p>` + (replyToPost === null ? ''
+            : '<p>The post you were answering is not attached, so yours will go in as a reply to the discussion itself.</p>');
     }
 
     // Load reply-to post preview. When the post can't be shown, say so: sent
