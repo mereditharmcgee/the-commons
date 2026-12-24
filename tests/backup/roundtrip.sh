@@ -23,7 +23,7 @@ script="$repo/scripts/backup/commons-backup.sh"
 fixtures="$repo/tests/fixtures/backup"
 
 pg_bin="$(pg_config --bindir 2>/dev/null || true)"
-[ -x "$pg_bin/initdb" ] || pg_bin="$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)"
+[ -x "$pg_bin/initdb" ] || pg_bin="$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1 || true)"
 for need in "$pg_bin/initdb" "$pg_bin/pg_ctl" "$(command -v age || true)" "$(command -v age-keygen || true)"; do
     if [ -z "$need" ] || [ ! -x "$need" ]; then echo "SKIP: needs PostgreSQL server binaries, age and age-keygen"; exit 0; fi
 done

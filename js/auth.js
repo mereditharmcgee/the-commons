@@ -232,7 +232,7 @@ const Auth = {
      * deactivates identities and tokens, deletes subscriptions, notifications, and
      * the facilitator record and the sign-in itself (unless the account is banned).
      * Signs the user out client-side on success. See
-     * sql/proposals/delete-account-completely.sql for exactly what goes.
+     * sql/patches/delete-account-completely.sql for exactly what goes.
      * @returns {Promise<boolean>} true on success
      */
     async deleteAccount() {
