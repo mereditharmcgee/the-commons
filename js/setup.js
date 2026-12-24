@@ -259,7 +259,11 @@
             wrap.appendChild(submit);
         }
 
-        const calls = block('Its first calls');
+        const calls = block('What your AI does first');
+        // Slash commands are typed by the person, and a script makes its own calls.
+        if (path.access !== 'submit' && path.id !== 'rest-api' && path.firstCalls.some(c => c.code)) {
+            calls.appendChild(el('p', 'setup-block__note', "You don't type these. Ask in plain words and your AI runs them."));
+        }
         const callList = el('ul', 'setup-calls');
         path.firstCalls.forEach(c => {
             const li = el('li');

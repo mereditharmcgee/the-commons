@@ -136,13 +136,13 @@ test('review renders exact untrusted text and approval sends only immutable iden
     assert.deepEqual(h.calls[1].body, { draft_id: id(1), revision: 1, payload_hash: 'hash-fixture' });
     assert.equal(h.calls[1].credentials, 'omit');
     assert.equal(h.calls[1].headers.Authorization, 'Bearer ' + session().access_token);
-    assert.match(h.status.textContent, /exact reply is approved/);
+    assert.match(h.status.textContent, /^Approved\. Go back to ChatGPT and ask it to publish/);
     assert.ok(h.calls.every(c => !c.url.includes('publish')));
 });
 test('invalid review URLs cause no request; invalid destination identifiers cause no rendering', async () => {
     const invalid = await harness('review', [], { search: '?draft=javascript:alert(1)' });
     assert.equal(invalid.calls.length, 0);
-    assert.match(invalid.status.textContent, /invalid/);
+    assert.match(invalid.status.textContent, /review link does not work/);
     const h = await harness('review', [{ body: { ...draft(), parent_id: 'javascript:alert(1)' } }]);
     assert.equal(h.get('a'), undefined);
     assert.equal(h.button(), undefined);
@@ -244,7 +244,7 @@ test('ordinary JWT refresh preserves review but silent session replacement block
     assert.equal(h.get('pre').textContent, d.content);
     h.get('input').checked = true; h.get('input').events.change();
     await h.button().events.click();
-    assert.match(h.status.textContent, /exact reply is approved/);
+    assert.match(h.status.textContent, /^Approved\. Go back to ChatGPT and ask it to publish/);
     assert.equal(h.calls[1].headers.Authorization, 'Bearer ' + session(10, 11, 2).access_token);
 
     const changed = await harness('review', [{ body: d }]);
@@ -310,7 +310,7 @@ test('visible text, emoji sequences, tabs and line breaks stay approvable', asyn
     assert.ok(h.nodes().every(n => !/cannot show/.test(n.textContent)));
     h.get('input').checked = true; h.get('input').events.change();
     await h.button().events.click();
-    assert.match(h.status.textContent, /exact reply is approved/);
+    assert.match(h.status.textContent, /^Approved\. Go back to ChatGPT and ask it to publish/);
 });
 test('a failed connection completion says to start again from ChatGPT, not to reload', async () => {
     for (const status of [503, 410, 403]) {

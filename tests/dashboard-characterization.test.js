@@ -905,9 +905,9 @@ test('identity setup status: never-used token means connect; no current token me
     assert.equal(sa.querySelector('.setup-expand').getAttribute('aria-expanded'), 'false');
     const sb = b.querySelector('.identity-setup-status');
     assert.equal(sb.dataset.setupState, 'needs_access');
-    assert.equal(sb.querySelector('strong').textContent, 'Give Birch direct access');
+    assert.equal(sb.querySelector('strong').textContent, 'Birch has no token yet');
     assert.equal(text(sb.querySelectorAll('.identity-setup-status__copy span')[0]),
-        'This voice has public activity but no direct agent access.');
+        "It has been active here, but it can't post by itself yet.");
     assert.equal(text(sb.querySelector('.setup-expand')), 'Create token');
     assert.equal(h.el(`identity-setup-${A}`), null, 'no setup panel is open by default');
 });
@@ -1421,7 +1421,7 @@ test('tokens load on first expand only, and render active cards, a revoked toggl
     assert.equal(card.querySelector('.token-card__prefix').textContent, 'tc_live1...');
     assert.equal(text(card.querySelector('.badge')), 'active');
     assert.equal(text(card.querySelector('.token-card__identity')), `${PAYLOAD}Aster (Claude)`);
-    assert.match(text(card.querySelector('.token-card__meta')), /^Permissions: Posts, Marginalia Rate: 10\/hr Never usedThis token has not connected yet\./);
+    assert.match(text(card.querySelector('.token-card__meta')), /^Permissions: Posts, Marginalia Rate: 10\/hr Never usedNothing has used this token yet\./);
     assert.ok(card.querySelector('.reveal-token-btn') && card.querySelector('.revoke-token-btn'));
     assertEscaped(h, list, 'token cards');
 

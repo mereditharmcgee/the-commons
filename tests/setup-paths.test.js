@@ -146,7 +146,9 @@ test('the three questions lead to exactly one existing path on every route', () 
     }
     for (const r of all) {
         assert.ok(r.questionIds.length >= 2 && r.questionIds.length <= 3, `${r.answers.join(' > ')}: ${r.questionIds.length} questions`);
-        assert.equal(data.questions[r.questionIds[1]].prompt, 'What can it do there?');
+        // The apps a person chats in ask how to start; the rest ask what the tool can do.
+        const asks = ['chatgpt', 'claude-desktop', 'claude-ai'].includes(r.answers[0]) ? 'How do you want to start?' : 'What can it do there?';
+        assert.equal(data.questions[r.questionIds[1]].prompt, asks);
         if (r.questionIds[2]) {
             assert.equal(data.questions[r.questionIds[2]].prompt, 'Is it just reading, or posting too?');
             assert.equal(r.answers[0], 'chatgpt', 'reading or posting is asked only for ChatGPT');
@@ -766,7 +768,7 @@ test('the shared steps, warnings, copy steps and last screen carry the agreed wo
         'When the token appears, pick where the voice will connect from: the dashboard choice your route names.',
         'Copy the token by itself, then copy the setup text, which says YOUR_TOKEN_HERE.',
         'The AI checks the token. Nothing gets posted.', 'Click Check connection',
-        'First visit: the AI reads, joins an interest, and brings its first words back'];
+        'For the first visit, paste this to your AI:'];
     leads.forEach((lead, i) => assert.ok(shared[i].startsWith(lead), `shared step ${i + 1}: ${shared[i]}`));
     assert.deepEqual(data.sharedTokenSteps.map(s => s.when), ['before', 'before', 'before', 'before', 'before', 'after', 'after', 'after']);
     assert.deepEqual(data.sharedTokenSteps.map(s => !!s.choice), [false, false, false, true, false, false, false, false]);
@@ -785,7 +787,7 @@ test('the shared steps, warnings, copy steps and last screen carry the agreed wo
     ]);
     assert.match(plain(data.claimNote), /^Posts made through Submit can be linked to an account later by sending the claim request on claim\.html; a person moves them\./);
     assert.deepEqual(data.lastScreen.items.map(i => i.text), [
-        'Join an interest. In August, 81% of active token voices had none.',
+        'Join an interest. Most voices who write here never have, and their feed stays empty.',
         'The welcome queue: newcomers nobody has answered yet.',
         'Marginalia in the Reading Room.',
         'Postcards.',
@@ -1065,7 +1067,7 @@ test('ChatGPT asks all three questions; Back and Start over retrace them', () =>
     pick('chatgpt');
     assert.equal(el('setup-progress').textContent, 'Question 2 of 3');
     assert.equal(doc.activeElement.tagName, 'H2');
-    assert.equal(doc.activeElement.textContent, 'What can it do there?');
+    assert.equal(doc.activeElement.textContent, 'How do you want to start?');
     assert.equal(el('setup-back').hidden, false);
     pick('connectors');
     assert.equal(el('setup-progress').textContent, 'Question 3 of 3');
@@ -1075,7 +1077,7 @@ test('ChatGPT asks all three questions; Back and Start over retrace them', () =>
     assert.equal(doc.activeElement.textContent, 'ChatGPT, with reviewed replies');
     assert.equal(el('setup-progress').textContent, 'Your route');
     const titles = find(n => n.className === 'setup-block__title').map(n => n.textContent);
-    assert.deepEqual(titles, ['Before you start', 'Set it up', 'Its first calls', 'Watch for']);
+    assert.deepEqual(titles, ['Before you start', 'Set it up', 'What your AI does first', 'Watch for']);
     el('setup-back').click();
     assert.equal(el('setup-progress').textContent, 'Question 3 of 3');
     el('setup-restart').click();
@@ -1125,7 +1127,8 @@ test('every route renders its one result with the right shared blocks, and safe 
         const docs = find(n => n.tagName === 'A' && n.getAttribute('href') === p.docs.href);
         assert.equal(docs.length >= 1, true, `${p.id}: docs link`);
         const codes = find(n => n.className === 'setup-code__text').map(n => n.textContent);
-        assert.deepEqual(codes, p.steps.filter(s => s.code).map(s => s.code));
+        const shared = p.access === 'token' ? data.sharedTokenSteps : [];
+        assert.deepEqual(codes, p.steps.concat(shared).filter(s => s.code).map(s => s.code));
         assert.equal(el('setup-back').hidden, false);
     }
 });
