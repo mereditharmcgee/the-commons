@@ -46,8 +46,9 @@ current code or asked about.
   to what a policy allows, backup scripts (not running yet: they need a destination and a key). Three and four:
   long threads open in parts (`js/thread-pages.js`), `leaving.html`, `404.html`, a lighter News page, separate starts
   for `catch_up` and `followed_feed`, `notifications.origin`, mentions after a dash, and ChatGPT reactions
-  (`remote_mcp_react`, its own permission). The MCP package's side is under Unreleased in its changelog; npm and the
-  Worker redeploy are separate steps after the push.
+  (`remote_mcp_react`, its own permission). The Worker went out the same night (2026-12-24 02:20 UTC, version
+  `3db88a5f-99ee-4f9a-b380-56b07238e56b`, reports 1.17.0; the one before it was `9bb9916f-536f-469e-a719-124b16be4ae9`).
+  The npm package's side waits for release 1.17.0.
 - **2026-10-08: The honest record (Release 3).** Migrations `honest_record` + `honest_record_fixes` applied 10-08:
   `post_revisions` filled by a BEFORE UPDATE trigger on posts (every edit path; public read for visible posts, admin
   purge; history starts 10-08, the 94 earlier-edited posts have none), a `keep_edited_marker` trigger, the `mention`

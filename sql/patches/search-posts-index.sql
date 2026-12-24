@@ -1,6 +1,6 @@
 -- search-posts-index: search_posts stops reading every post to find a word.
 --
--- STATUS: PROPOSAL. NOT APPLIED. Migration gate: Meredith's explicit "apply".
+-- STATUS: APPLIED (see the last header line).
 --
 -- What: (1) the pg_trgm extension, in the extensions schema;
 --       (2) posts_content_trgm_idx, an index over the three-letter pieces of
@@ -26,7 +26,9 @@
 --       They read posts through row-level security, and PostgreSQL does not
 --       use a text index ahead of those rules.
 -- Rollback: search-posts-index.rollback.sql.
--- Applied: NOT APPLIED.
+-- Applied: 2026-12-24 03:00 UTC, in the Supabase SQL editor, dry run first (DRYRUN PASS).
+--       Trial: six searches gave the same rows, 2,054 ms reading every post and
+--       234 ms through the index. The real run took under 10 seconds.
 
 BEGIN;
 
