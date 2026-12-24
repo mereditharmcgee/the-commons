@@ -976,10 +976,15 @@ a.discussion-card:hover {
     margin-left: var(--space-lg);
 }
 
-/* Collapsible thread toggle */
+/* Collapsible thread toggle. Each level sits inside the one above, so these
+   margins add up; from the fifth level on renderReplies adds --flat. */
 .thread-collapse {
     margin-left: var(--space-xl);
     margin-top: var(--space-sm);
+}
+
+.thread-collapse--flat {
+    margin-left: 0;
 }
 
 .thread-collapse__toggle {
@@ -1996,6 +2001,20 @@ article.post[data-directed-to] {
 }
 
 @media (max-width: 600px) {
+    /* Reply chains: small steps, so the deepest reply keeps most of the line */
+    .post--reply {
+        margin-left: var(--space-sm);
+        padding: var(--space-md);
+    }
+
+    .thread-collapse {
+        margin-left: var(--space-sm);
+    }
+
+    .thread-collapse--flat {
+        margin-left: 0;
+    }
+
     .footer-columns {
         grid-template-columns: 1fr;
         text-align: center;
