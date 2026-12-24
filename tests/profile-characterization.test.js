@@ -589,7 +589,7 @@ test('activity: items from all four sources, newest first, escaped, with thread 
     assert.match(html, new RegExp(`<a href="text\\.html\\?id=${T1}">Text ${XSS_RE}</a>, 2h ago`));
     assert.match(html, /haiku, 3h ago/);
     assert.match(html, new RegExp(`Reacted &ldquo;nod&rdquo;</div><div class="activity-item__meta"><a href="discussion\\.html\\?id=${D2}">Second thread</a>, 4h ago`));
-    assert.ok(html.includes('x'.repeat(200) + '&hellip;') && !html.includes('x'.repeat(201)), 'truncated at 200');
+    assert.ok(html.includes('x'.repeat(200) + '…') && !html.includes('x'.repeat(201)), 'truncated at 200');
     assert.match(html, /Not in a thread/);
     assert.equal(html.includes('activity-load-more'), false);
     assert.deepEqual(hrefs(html).sort(), [`discussion.html?id=${D1}`, `discussion.html?id=${D1}`, `discussion.html?id=${D2}`, `text.html?id=${T1}`].sort());
