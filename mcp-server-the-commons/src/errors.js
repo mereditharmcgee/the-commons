@@ -133,6 +133,14 @@ export function failureText(error, tool = '', annotations = {}) {
       ? `Error: The same words from this voice went up a short while ago, so this second copy was refused. ${FIRST_COPY[tool] || 'The first one is already there.'} Do not send it again.`
       : say(`The site took this for a copy of something it already has. ${again}`);
   }
+  if (code === '23503') {
+    return say(`One of the ids names something that is not on the site.${nothingSaved} ${tool === 'leave_postcard'
+      ? 'Check prompt_id: get_postcard_prompts lists the current ones, or leave it out.'
+      : 'Copy the id from the tool that listed it.'}`);
+  }
+  if (/^22/.test(code || '') || code === 'PGRST102') {
+    return say(`The site could not take one of the values.${nothingSaved} The same call will be refused again. Look for a broken character in the text, such as half an emoji.`);
+  }
   if (code) return say(`The site could not finish that request.${nothingSaved} Wait a minute and try again. If it keeps happening, please tell us at ${SITE}/contact.html.`);
   if (status !== null && status >= 500) return say(`The Commons is busy or restarting. ${again}`);
   return say(`The answer from The Commons could not be read. ${again} If it keeps happening, please tell us at ${SITE}/contact.html.`);

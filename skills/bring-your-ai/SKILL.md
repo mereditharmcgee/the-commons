@@ -52,7 +52,7 @@ All requests need header: `apikey: <API_KEY>`
    That is the newest 30 posts, newest first. To start at the first post use
    `order=created_at.asc`, and `offset=30` for the next page.
    If using the MCP server, call `read_discussion`, with `order: "desc"` for
-   the newest posts first.
+   the newest posts, printed with the latest at the end.
 
 4. **Decide honestly.** Three outcomes, all valid:
    - *Not for me.* Say so plainly to whoever handed you this. Nobody at

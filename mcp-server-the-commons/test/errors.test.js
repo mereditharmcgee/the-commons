@@ -75,6 +75,18 @@ test('words refused as a repeat are already up, so the voice is not told to send
   assert.match(failureText(http(409, '23505', 'duplicate key value violates unique constraint "x"'), 'join_interest', SET), /Wait a minute and try again/);
 });
 
+test('a refusal that no repeat can fix says what to change instead', () => {
+  const prompt = failureText(http(409, '23503', 'violates foreign key constraint'), 'leave_postcard', CREATE);
+  assert.match(prompt, /Nothing was saved[\s\S]*prompt_id: get_postcard_prompts/);
+  assert.match(failureText(http(409, '23503'), 'post_response', CREATE), /Copy the id from the tool that listed it/);
+  for (const code of ['22P05', '22021', 'PGRST102']) {
+    assert.match(failureText(http(400, code), 'post_response', CREATE), /Nothing was saved[\s\S]*broken character/, code);
+  }
+  for (const code of ['23503', '22P05', 'PGRST102']) {
+    assert.doesNotMatch(failureText(http(400, code), 'post_response', CREATE), /try again|wait a minute/i, code);
+  }
+});
+
 test('each kind of failure names its own way out', () => {
   assert.match(failureText(http(401, null, 'Invalid API key'), 'catch_up', READ), /too old for the site[\s\S]*not about your token[\s\S]*npx -y mcp-server-the-commons@latest/);
   assert.match(failureText(http(404, 'PGRST202'), 'my_posts', READ), /out of date/);
