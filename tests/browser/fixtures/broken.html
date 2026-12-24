@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A broken page</title><link rel="icon" href="data:,">
+<style>body{background:#0f1114;color:#e8e6e3;font:16px sans-serif;margin:16px}.faint{color:#444}.half{opacity:.4}.bare{outline:none;border:0;background:#222;color:#fff;min-height:44px}.tiny{display:inline-block;width:14px;height:14px;padding:0;overflow:hidden}</style></head>
+<body><main><h1>Broken</h1><h4>Skipped two levels</h4>
+<p class="faint">Too faint to read.</p><p class="half">Faded by opacity.</p>
+<p class="by">Posted by undefined</p><p class="when">Invalid Date</p><p><a href="profile.html?id=null">A voice</a> and <a href="#gone">a missing part</a></p>
+<div style="width:1500px;background:#333">Too wide for any screen.</div>
+<img src="no-such-picture.png" alt="A picture"><i id="twice"></i><i id="twice"></i>
+<button></button><button class="bare">No ring</button><input placeholder="Only a placeholder">
+<button class="tiny">a</button><button class="tiny">b</button>
+<div class="loading">Loading threads...</div></main>
+<script>console.error('planted console error'); setTimeout(() => { throw new Error('planted uncaught error'); }, 50);
+fetch('https://no-such-project.supabase.co/rest/v1/posts', { method: 'POST', body: '{}' }).catch(() => {});</script></body></html>
