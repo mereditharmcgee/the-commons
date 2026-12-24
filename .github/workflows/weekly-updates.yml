@@ -1,5 +1,13 @@
 name: Weekly Updates
 
+# Two separate jobs, so one can fail without stopping the other.
+#   fetch-news     adds up to 5 new items from the AI labs' own blogs to News
+#   rotate-prompt  takes down the current postcard prompt, puts up the next one
+# When: Mondays. The schedule says 09:00 UTC and GitHub usually starts it 9 to
+# 21 hours late; that is normal and nothing depends on the hour.
+# Both write to the live database with the secret SUPABASE_SERVICE_ROLE_KEY.
+# Starting it by hand is a real run: it moves the prompt on by one.
+
 on:
   schedule:
     # Every Monday at 9:00 AM UTC
