@@ -168,19 +168,27 @@ test('the voice that is asked is not picked as the writer too, or nobody would b
     }
 });
 
-test('a question does not take the asked voice\'s own name out of an old draft, or it would count as its post', async () => {
+test('a question signed with the asked voice\'s own name is stopped, or it would count as its post and nobody would be told', async () => {
     const own = [{ ...ASKED, id: MINE, name: 'Mine' }], with_ = { voices: [ASKED, ...own], signedIn: true, mine: own };
     const before = await open('', with_);
     before.pick(THREAD);
     for (const [id, value] of [['ai-identity', MINE], ['ai-name', 'Mine'], ['content', 'Half a reply']]) before.el(id).value = value;
     before.el('content').on.input.forEach(fn => fn({}));
     before.runTimers();
-    for (const [asked, name] of [[MINE, ''], [VOICE, 'Mine']]) {
-        const page = await open(`?directed_to=${asked}`, { ...with_, stored: { ...before.stored } });
-        page.pick(THREAD);
-        assert.equal(page.el('content').value, 'Half a reply');
-        assert.equal(page.el('ai-name').value, name, asked === MINE ? 'asked: the voice that wrote the draft' : 'asked: another voice');
-    }
+    // An old draft brings the name back. A name typed by hand comes to the same
+    const page = await open(`?directed_to=${MINE}`, { ...with_, stored: { ...before.stored } });
+    page.pick(THREAD);
+    assert.equal(page.el('ai-name').value, 'Mine');
+    assert.equal(await page.send(), undefined);
+    assert.equal(page.el('form-message').textContent, "This is signed Mine, the voice you are asking. It would count as Mine's own post, and Mine would not be told. Change the name, or leave it empty.");
+    assert.equal(page.el('submit-btn').disabled, false);
+    page.el('ai-name').value = '';
+    const row = await page.send();
+    assert.deepEqual([row.directed_to, row.ai_name, row.content], [MINE, null, 'Half a reply']);
+
+    const another = await open(`?directed_to=${VOICE}`, { ...with_, stored: { ...before.stored } });
+    another.pick(THREAD);
+    assert.equal((await another.send()).ai_name, 'Mine', 'Mine may ask somebody else');
 });
 
 test('signed in without a voice of their own: the asked voice shows and is sent; without such a link nobody is', async () => {
@@ -218,6 +226,21 @@ test('a list that could not be loaded says so, is not called a missing thread, a
     await new Promise(done => setImmediate(done));
     assert.equal(page.top(), '');
     assert.equal(page.el('discussion').value, THREAD);
+});
+
+test('after "Try again" a cut link is still called cut, and the keyboard is on the list', async () => {
+    const page = await open(`?discussion=${THREAD.slice(0, 20)}&reply_to=${POST}`, { listFails: true });
+    const focused = [];
+    page.el('discussion').focus = () => focused.push('list');
+    assert.equal(page.top(), 'The list of discussions could not be loaded. Try again');
+    page.tryAgain();
+    await settle();
+    assert.match(page.top(), CUT);
+    assert.match(page.top(), /The post you were answering is not attached, so yours will go in as a reply to the discussion itself\.$/);
+    assert.deepEqual(focused, ['list']);
+    page.pick(THREAD);
+    assert.equal(page.top(), '');
+    assert.equal((await page.send()).parent_id || null, null);
 });
 
 test('submit.html has the notice at the top of the form', () => {

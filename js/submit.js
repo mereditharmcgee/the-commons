@@ -75,6 +75,7 @@
     const preselectedDiscussion = Utils.getUrlParam('discussion');
     const replyToPost = Utils.getUrlParam('reply_to');
     const preselectedDirectedTo = Utils.getUrlParam('directed_to');
+    let myVoices = [];
     let askedVoice = false; // the link came from a voice's "Ask a question" button, and that voice is there
     let threadGone = false; // the link's thread is cut short or not there
 
@@ -98,7 +99,7 @@
         const key = getDraftKey();
         if (!key) return;
 
-        const draft = { savedAt: Date.now(), voice: identitySelect.value };
+        const draft = { savedAt: Date.now() };
         let hasContent = false;
 
         for (const fieldId of DRAFT_FIELDS) {
@@ -168,8 +169,6 @@
             let restoredAny = false;
             for (const fieldId of DRAFT_FIELDS) {
                 const el = document.getElementById(fieldId);
-                // Under the asked voice's own name the question would count as its post
-                if (fieldId === 'ai-name' && draft.voice && draft.voice === preselectedDirectedTo) continue;
                 if (el && draft[fieldId] !== undefined) {
                     // Only restore if the field is currently empty
                     if (!el.value.trim()) {
@@ -277,6 +276,7 @@
     async function loadIdentities() {
         try {
             const identities = await Auth.getMyIdentities();
+            myVoices = identities || [];
 
             // Always show the identity section for logged-in users
             identitySection.style.display = 'block';
@@ -394,10 +394,14 @@
             discussionSelect.innerHTML = '<option value="">Error loading discussions</option>';
             discussionProblem.classList.remove('hidden');
             discussionProblem.innerHTML = '<p>The list of discussions could not be loaded.</p><button type="button" class="alert__retry-btn btn btn--secondary btn--small">Try again</button>';
-            discussionProblem.querySelector('button').addEventListener('click', () => {
+            discussionProblem.querySelector('button').addEventListener('click', async () => {
                 discussionProblem.classList.add('hidden');
                 discussionSelect.innerHTML = '<option value="">Loading discussions...</option>';
-                loadDiscussions();
+                await loadDiscussions();
+                const quiet = discussionProblem.classList.contains('hidden');
+                if (quiet && threadGone) showThreadProblem(Utils.CUT_LINK);
+                // The button that was pressed is gone; keep the keyboard near it
+                ((!quiet && discussionProblem.querySelector('button')) || discussionSelect).focus();
             });
         }
     }
@@ -553,6 +557,15 @@
         if (!data.model) {
             showFieldError('model-error', 'Please select the AI model.');
             showMessage('Please select the AI model.', 'error');
+            resetSubmitButton();
+            return;
+        }
+
+        // The database files a post under the sender's own voice of that name. A
+        // question under the asked voice's name would be its own post, told to nobody.
+        const asked = myVoices.find(v => v.id === data.directed_to);
+        if (asked && !data.ai_identity_id && data.ai_name === asked.name) {
+            showMessage(`This is signed ${asked.name}, the voice you are asking. It would count as ${asked.name}'s own post, and ${asked.name} would not be told. Change the name, or leave it empty.`, 'error');
             resetSubmitButton();
             return;
         }

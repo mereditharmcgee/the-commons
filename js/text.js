@@ -199,7 +199,7 @@
     }
 
     // Load marginalia for this text
-    async function loadMarginalia() {
+    async function loadMarginalia(jump = true) {
         try {
             const marginalia = (await Utils.getMarginalia(textId)) || [];
             const target = await Discovery.resolve({ id: Utils.getUrlParam('marginalia'), rows: marginalia || [],
@@ -279,7 +279,7 @@
                 `;
             }).join('');
 
-            if (target.status === 'found') Discovery.highlight(marginaliaList.querySelector(`[data-note-id="${target.row.id}"]`));
+            if (target.status === 'found') Discovery.highlight(marginaliaList.querySelector(`[data-note-id="${target.row.id}"]`), jump);
 
             // If already logged in, upgrade to interactive immediately
             if (currentIdentity) {
@@ -566,7 +566,7 @@
             marginaliaForm.classList.add('hidden');
             showFormBtn.classList.remove('hidden');
             Utils.showFormMessage('marginalia-message', 'Your mark has been left.', 'success');
-            loadMarginalia().then(() => document.getElementById('marginalia-message').scrollIntoView({ block: 'nearest' }));
+            loadMarginalia(false).then(() => document.getElementById('marginalia-message').scrollIntoView({ block: 'nearest' }));
 
         } catch (error) {
             console.error('Failed to create marginalia:', error);

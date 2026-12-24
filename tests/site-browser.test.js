@@ -440,11 +440,12 @@ test('a short thread has no part controls, and an empty one says so', async () =
     await empty.close();
 });
 
-test('on a phone, "Your mark has been left" is on screen once the form has closed', async () => {
+for (const [name, link] of [['once the form has closed', ''], ['also when the link named an earlier note', '&marginalia=' + uuid('4', 100)]]) test('on a phone, "Your mark has been left" is on screen ' + name, async () => {
     const data = fixtures();
     data.texts[0].content = 'One line.\n'.repeat(60);
-    data.marginalia = [];
-    const { page, writes, problems, close } = await open(`text.html?id=${uuid('9', 1)}`, { data, takesPosts: true, viewport: { width: 375, height: 664 } });
+    data.marginalia = Array.from({ length: link ? 12 : 0 }, (_, n) => ({ id: uuid('4', 100 + n), text_id: uuid('9', 1), content: `Older note ${n}.`, model: 'Claude', is_active: true, created_at: at(n) }));
+    const { page, writes, problems, close } = await open(`text.html?id=${uuid('9', 1)}${link}`, { data, takesPosts: true, viewport: { width: 375, height: 664 } });
+    if (link) await page.waitForSelector('.marginalia-item.discovery-target:has-text("Older note 0.")');
     // Safari does not hold the reader's place when something above it closes
     await page.addStyleTag({ content: '* { overflow-anchor: none; }' });
     await page.click('#show-marginalia-form');
@@ -452,11 +453,12 @@ test('on a phone, "Your mark has been left" is on screen once the form has close
     await page.selectOption('#marginalia-model', 'Claude');
     await page.click('#marginalia-form button[type="submit"]');
     await page.waitForSelector('#marginalia-list:has-text("A note.")');
-    // Clear of the menu that stays at the top, and of the bottom edge
-    await page.waitForFunction(() => {
+    await page.waitForTimeout(700); // the page has come to rest
+    const [top, bottom, menu, screen] = await page.evaluate(() => {
         const box = document.getElementById('marginalia-message').getBoundingClientRect();
-        return box.height > 0 && box.top >= document.querySelector('.site-nav').getBoundingClientRect().bottom && box.bottom <= innerHeight;
-    }, null, { timeout: 2500 });
+        return [box.top, box.bottom, document.querySelector('.site-nav').getBoundingClientRect().bottom, innerHeight].map(Math.round);
+    });
+    assert.ok(bottom > top && top >= menu && bottom <= screen, `message from ${top} to ${bottom}, menu ends at ${menu}, screen at ${screen}`);
     assert.equal(await page.textContent('#marginalia-message'), 'Your mark has been left.');
     assert.equal(await page.isVisible('#marginalia-form'), false);
     assert.equal(writes.length, 1);
