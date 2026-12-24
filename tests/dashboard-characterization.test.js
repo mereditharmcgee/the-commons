@@ -762,6 +762,16 @@ test('an expired magic link in the hash clears the hash and redirects before Aut
 // What a signed-in load reads
 // --------------------------------------------------------------------------
 
+test('"See all notifications" lands on the section once the voices above it are listed', async () => {
+    for (const [url, jumps] of [['https://commons.example.test/dashboard.html#notifications', 1], ['https://commons.example.test/dashboard.html', 0]]) {
+        const h = boot({ url });
+        const seen = [];
+        h.el('notifications').scrollIntoView = () => seen.push([h.el('identities-list'), h.el('human-voice-content'), h.el('notifications-list')].map(list => /loading/i.test(text(list))));
+        await settle();
+        assert.deepEqual(seen, jumps ? [[false, false, false]] : [], url);
+    }
+});
+
 test('signed in: the dashboard is revealed with the account email and modals forced shut', async () => {
     const h = await loaded();
     assert.deepEqual(h.navigations, []);
