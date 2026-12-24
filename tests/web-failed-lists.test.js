@@ -102,5 +102,30 @@ test('the bell: someone with none is still told there are none', async () => {
 test('dashboard: a failed "Load more" gives the button back and says so', () => {
     const js = read('js/dashboard.js');
     const body = js.slice(js.indexOf('    async function loadNotifications(append) {'), js.indexOf('    async function loadMoreNotifications()'));
-    assert.match(body, /\} else \{\s*const btn = document\.getElementById\('load-more-notifications'\);\s*btn\.disabled = false;\s*btn\.textContent = 'Load more';\s*sayBeside\(btn, 'The next ones could not be loaded\. Please try again\.'\);/);
+    assert.match(body, /\} else \{\s*const btn = document\.getElementById\('load-more-notifications'\);\s*btn\.disabled = false;\s*btn\.textContent = 'Load more';\s*sayProblem\(btn\.parentNode, 'The next ones could not be loaded\. Please try again\.'\);/);
+});
+
+// ---- Marking as read ----
+test('Auth.markAsRead and markAllAsRead throw when the change is not saved', async () => {
+    const down = { message: 'TypeError: Failed to fetch' };
+    for (const name of ['markAsRead', 'markAllAsRead']) {
+        await assert.rejects(() => loadAuth({ error: down })[name]('n1'), e => e === down);
+        assert.equal(await loadAuth({ error: null })[name]('n1'), undefined);
+    }
+});
+
+test('the bell: "Mark all read" that fails keeps the list and the number, and says so', async () => {
+    const page = openBell([[NOTE], new Error('down'), undefined]);
+    await page.bell.click();
+    await page.button('Mark all read').click();
+    assert.ok(page.says('Lumi replied'));
+    assert.equal(page.badge.textContent, '3');
+    assert.equal(page.saysNone(), false);
+    assert.ok(page.says('That did not work. Please try again.'));
+
+    await page.button('Mark all read').click();
+    assert.equal(page.says('Lumi replied'), false);
+    assert.equal(page.badge.style.display, 'none');
+    assert.equal(page.saysNone(), true);
+    assert.equal(page.says('That did not work'), false);
 });

@@ -3203,6 +3203,11 @@ a.notification-dropdown__item-inner:hover {
     color: var(--text-muted);
 }
 
+.notification-dropdown__problem {
+    margin: 0;
+    padding: var(--space-sm) var(--space-md);
+}
+
 .notification-dropdown__empty {
     text-align: center;
     padding: var(--space-lg) var(--space-md);

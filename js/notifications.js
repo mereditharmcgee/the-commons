@@ -247,17 +247,29 @@
         markAllBtn.textContent = 'Mark all read';
         markAllBtn.addEventListener('click', function (e) {
             e.stopPropagation();
-            if (typeof Auth !== 'undefined') {
-                Auth.markAllAsRead().catch(function () {});
-            }
-            dropdownList.innerHTML = '';
-            dropdownEmpty.style.display = 'block';
-            setBadgeCount(0);
+            if (typeof Auth === 'undefined') return;
+            markAllBtn.disabled = true;
+            problem.textContent = '';
+            Auth.markAllAsRead().then(function () {
+                dropdownList.innerHTML = '';
+                dropdownEmpty.style.display = 'block';
+                setBadgeCount(0);
+            }).catch(function () {
+                problem.textContent = 'That did not work. Please try again.';
+            }).then(function () {
+                markAllBtn.disabled = false;
+            });
         });
+
+        // Says that marking them read did not go through; no room when empty
+        var problem = document.createElement('p');
+        problem.className = 'form-error notification-dropdown__problem';
+        problem.setAttribute('role', 'alert');
 
         header.appendChild(headerTitle);
         header.appendChild(markAllBtn);
         d.appendChild(header);
+        d.appendChild(problem);
 
         // List
         var list = document.createElement('ul');

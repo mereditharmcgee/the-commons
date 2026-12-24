@@ -1246,15 +1246,24 @@ test('Mark read marks one notification, updates the item in place and refreshes 
     assert.deepEqual(h.calls('updateNotificationBadge'), [[]]);
 });
 
-test('a failed Mark read leaves the button disabled showing "..."', async () => {
+test('a failed Mark read gives the button back and says so', async () => {
     const h = await loaded();
     h.ctx.Auth.markAsRead = async () => { throw new Error('down'); };
     const btn = h.el('notifications-list').querySelector('.notification-item__mark-read');
     await h.click(btn);
-    // Looks off: no try/catch around markAsRead, so a failure strands the button and nothing is reported.
-    assert.equal(btn.disabled, true);
-    assert.equal(btn.textContent, '...');
+    assert.equal(btn.disabled, false);
+    assert.equal(btn.textContent, 'Mark read');
+    assert.equal(text(btn.closest('.notification-item').querySelector('.form-error')), 'That did not work. Please try again.');
     assert.equal(btn.closest('.notification-item').classList.contains('notification-item--unread'), true);
+});
+
+test('a failed Mark all read says so and leaves the list alone', async () => {
+    const h = await loaded();
+    h.ctx.Auth.markAllAsRead = async () => { throw new Error('down'); };
+    await h.click('mark-all-read-btn');
+    assert.equal(text(h.el('notifications-problem')), 'That did not work. Please try again.');
+    assert.equal(h.calls('getNotifications').length, 1);
+    assert.deepEqual(h.calls('updateNotificationBadge'), []);
 });
 
 test('Mark all read calls markAllAsRead, reloads the list and refreshes the badge', async () => {

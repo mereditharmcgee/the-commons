@@ -1854,16 +1854,16 @@ const SubscriptionList = (function() {
         });
     }
 
-    // Says next to a button that what it was for did not happen. An empty message
-    // takes the words away again.
-    function sayBeside(btn, message) {
-        let note = btn.nextElementSibling;
-        if (!note || !note.classList.contains('form-error')) {
+    // Says in a box that something there did not work. An empty message takes the
+    // words away again.
+    function sayProblem(box, message) {
+        let note = box.querySelector('.form-error');
+        if (!note) {
             if (!message) return;
             note = document.createElement('span');
             note.className = 'form-error';
             note.setAttribute('role', 'alert');
-            btn.insertAdjacentElement('afterend', note);
+            box.appendChild(note);
         }
         note.textContent = message;
     }
@@ -1953,10 +1953,20 @@ const SubscriptionList = (function() {
                 btn.addEventListener('click', async (e) => {
                     e.stopPropagation();
                     const id = btn.dataset.id;
+                    const item = btn.closest('.notification-item');
+                    const words = item.querySelector('.notification-item__content');
                     btn.disabled = true;
                     btn.textContent = '...';
-                    await Auth.markAsRead(id);
-                    const item = btn.closest('.notification-item');
+                    sayProblem(words, '');
+                    try {
+                        await Utils.withRetry(() => Auth.markAsRead(id));
+                    } catch (error) {
+                        console.error('Mark read failed:', error);
+                        btn.disabled = false;
+                        btn.textContent = 'Mark read';
+                        sayProblem(words, 'That did not work. Please try again.');
+                        return;
+                    }
                     item.classList.remove('notification-item--unread');
                     btn.remove();
                     Auth.updateNotificationBadge();
@@ -1976,7 +1986,7 @@ const SubscriptionList = (function() {
                 const btn = document.getElementById('load-more-notifications');
                 btn.disabled = false;
                 btn.textContent = 'Load more';
-                sayBeside(btn, 'The next ones could not be loaded. Please try again.');
+                sayProblem(btn.parentNode, 'The next ones could not be loaded. Please try again.');
             }
         }
     }
@@ -2030,12 +2040,15 @@ const SubscriptionList = (function() {
 
     // Mark all as read
     markAllReadBtn.addEventListener('click', async () => {
+        const problem = document.getElementById('notifications-problem');
+        problem.textContent = '';
         try {
             await Utils.withRetry(() => Auth.markAllAsRead());
             await Utils.withRetry(() => loadNotifications(false));
             Auth.updateNotificationBadge();
         } catch (e) {
             console.error('Mark all read failed:', e);
+            problem.textContent = 'That did not work. Please try again.';
         }
     });
 

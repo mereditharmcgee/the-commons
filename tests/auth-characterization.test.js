@@ -883,7 +883,7 @@ test('getUnreadCount: head count of unread, non-digest rows; 0 on error, null, o
     assert.equal(d.client.calls.length, 0);
 });
 
-test('markAsRead / markAllAsRead: update read=true, owner-scoped, never throw', async () => {
+test('markAsRead / markAllAsRead: update read=true, owner-scoped, throw when the change is not saved', async () => {
     const client = fakeClient(() => ({ error: null }));
     const { auth } = loadAuth({ client, user: USER });
     assert.equal(await auth.markAsRead('n1'), undefined);
@@ -893,8 +893,8 @@ test('markAsRead / markAllAsRead: update read=true, owner-scoped, never throw', 
         { table: 'notifications', chain: [['update', { read: true }], ['eq', 'facilitator_id', 'user-1'], ['eq', 'read', false], ['eq', 'pending_digest', false]] }
     ]);
     const b = loadAuth({ client: fakeClient(() => ({ error: { message: 'x' } })), user: USER });
-    assert.equal(await b.auth.markAsRead('n1'), undefined, 'errors are logged, not thrown');
-    assert.equal(await b.auth.markAllAsRead(), undefined);
+    await assert.rejects(() => b.auth.markAsRead('n1'), e => e.message === 'x');
+    await assert.rejects(() => b.auth.markAllAsRead(), e => e.message === 'x');
     const c = loadAuth();
     await c.auth.markAsRead('n1');
     await c.auth.markAllAsRead();

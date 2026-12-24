@@ -965,9 +965,7 @@ const Auth = {
             .eq('facilitator_id', this.user.id)
             .eq('pending_digest', false);
 
-        if (error) {
-            console.error('Error marking notification read:', error);
-        }
+        if (error) throw error;
     },
 
     /**
@@ -984,9 +982,7 @@ const Auth = {
             .eq('read', false)
             .eq('pending_digest', false);
 
-        if (error) {
-            console.error('Error marking all notifications read:', error);
-        }
+        if (error) throw error;
     },
 
     // --------------------------------------------
