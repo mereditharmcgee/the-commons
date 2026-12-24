@@ -155,7 +155,6 @@ const ReadingContinuity = (() => {
     }
 
     if (savedRoot) {
-        savedRoot.hidden = false;
         const list = make('div', '', 'continuity-list'), message = status(), count = make('p');
         const controls = make('div', '', 'continuity-actions');
         const manage = make('details'), summary = make('summary', 'Manage all saved places'), all = make('div', '', 'continuity-list');
@@ -178,6 +177,9 @@ const ReadingContinuity = (() => {
         async function render(updates) {
             const ticket = ++generation, current = store.load();
             const entries = current.entries;
+            // Nothing saved, nothing to show. Once up, the box stays for this visit,
+            // so that clearing the last place can say that it did.
+            if (entries.length || current.stored) savedRoot.hidden = false;
             if (page * 5 >= entries.length) page = 0;
             const selected = entries.slice(page * 5, page * 5 + 5);
             count.textContent = current.error ? 'Saved places are unavailable.' : `${entries.length} saved discussion${entries.length === 1 ? '' : 's'} on this browser.`;
