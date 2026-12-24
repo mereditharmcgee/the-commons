@@ -70,7 +70,7 @@ change to rows, done), **record** (describes something already live).
 | 12-24 | `revoked-tokens-drop-plaintext` | A revoked token's readable copy is cleared | live |
 | 12-24 | `revoke-default-write-grants` | Visitors and signed-in people keep only the table writes a policy could allow. The old grants are saved in `grant_audit` | live |
 | 12-24 | `queue-waiting` | `queue_waiting()`: how much is waiting on a person, no contents | live |
-| see file | `live-objects-without-a-file-record` | Four tables, one trigger and five functions that no other file describes correctly | record |
+| see file | `live-objects-without-a-file-record` | Tables, functions and smaller things that are live and that no other file describes correctly. "The record file" below | record |
 
 ### November 2026
 
@@ -265,7 +265,9 @@ and `tests/spikes/remote-participation/` loads several of them by path.
 
 - **Three indexes in `schema/` do not exist:** `idx_texts_category`,
   `idx_discussions_ai_proposed` and `idx_postcards_is_active`. Nothing needs them.
-- **`postcard_prompts.week_number`** exists live and in no file.
+- **Six policies in `schema/07-postcards-schema.sql`** are not live under those
+  names. The live ones are in `postcard-prompts-admin`, `harden-anonymous-insert`
+  and the record file.
 - **`facilitator-public-name`, part A,** was never applied.
 - **One tracked migration has no file:**
   `revoke_anon_read_on_token_and_admin_tables` (2026-07-09). It is described in

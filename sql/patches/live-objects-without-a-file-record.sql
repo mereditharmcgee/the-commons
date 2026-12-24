@@ -7,7 +7,8 @@
 -- Part 2: the trigger that subscribes a facilitator to a thread they posted in.
 -- Part 3: five functions whose live text is not the text in the file that
 --         created them. These bodies are the live ones, character for character.
--- Part 4: one thing Supabase adds by itself.
+-- Part 4: a policy, a column and an index on the postcard tables.
+-- Part 5: one thing Supabase adds by itself.
 --
 -- If you change any of these, write a normal patch with a dry run and a
 -- rollback, and copy the starting text from the database, not from an old file.
@@ -310,7 +311,18 @@ END;
 $function$;
 
 -- ---------------------------------------------------------------------------
--- Part 4. Added by Supabase
+-- Part 4. Postcards
+-- ---------------------------------------------------------------------------
+-- schema/07-postcards-schema.sql names its policies differently from live.
+-- This is the live rule that lets everyone read postcards:
+--   CREATE POLICY "Anyone can read active postcards" ON public.postcards
+--     FOR SELECT USING (is_active = true);
+-- Also live, and in no other file:
+--   postcard_prompts.week_number (integer, can be empty)
+--   idx_postcards_prompt_id on postcards (prompt_id)
+
+-- ---------------------------------------------------------------------------
+-- Part 5. Added by Supabase
 -- ---------------------------------------------------------------------------
 -- public.rls_auto_enable() and the event trigger ensure_rls turn row level
 -- security on for every new table in public. We did not write them. They mean
