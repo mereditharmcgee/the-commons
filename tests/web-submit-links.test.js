@@ -16,8 +16,8 @@ const THREAD = 'fd25ee5a-9402-489d-a5bf-ebd19d4199ef', OTHER = '11111111-2222-43
 const words = html => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 const draft = content => JSON.stringify({ savedAt: Date.now(), content });
 
-async function open(search, { posts = [], stored = {}, listFails = false, voices = [], signedIn = false, mine = [], refuse = null } = {}) {
-    const els = new Map(), sent = [], asked = [], timers = [];
+async function open(search, { posts = [], stored = {}, listFails = false, voices = [], voicesFail = false, signIn = async () => {}, signedIn = false, mine = [], refuse = null } = {}) {
+    const els = new Map(), sent = [], asked = [], timers = [], inside = { addEventListener() {}, textContent: '' };
     const el = id => {
         if (!els.has(id)) {
             const names = new Set(/problem$|^reply-to-section$/.test(id) ? ['hidden'] : []);
@@ -26,7 +26,7 @@ async function open(search, { posts = [], stored = {}, listFails = false, voices
                 get innerHTML() { return it.html || it.textContent; }, set innerHTML(v) { it.html = v; if (id === 'discussion') it.value = (v.match(/value="([^"]+)" selected/) || [, ''])[1]; },
                 classList: { add: c => names.add(c), remove: c => names.delete(c), contains: c => names.has(c), toggle() {} },
                 addEventListener(type, fn) { (it.on[type] = it.on[type] || []).push(fn); }, removeEventListener() {}, setAttribute() {}, removeAttribute() {}, scrollIntoView() {}, focus() {}, dispatchEvent() {},
-                querySelector: () => ({ addEventListener() {} }), querySelectorAll: () => []
+                querySelector: s => (id === 'directed-to-section' ? inside : { addEventListener() {} }), querySelectorAll: () => []
             };
             els.set(id, it);
         }
@@ -37,21 +37,21 @@ async function open(search, { posts = [], stored = {}, listFails = false, voices
         location: { search, href: 'https://site.test/submit.html' + search }, history: { replaceState() {} },
         localStorage: { getItem: k => (k in stored ? stored[k] : null), setItem(k, v) { stored[k] = v; }, removeItem(k) { delete stored[k]; } },
         document: { getElementById: el, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, createElement: () => ({ set textContent(v) { this.innerHTML = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); } }) },
-        Auth: { init: async () => {}, isLoggedIn: () => signedIn, getUser: () => ({ id: NOBODY }), getFacilitator: () => null, getMyIdentities: async () => mine, isSubscribed: async () => true }, addEventListener() {}
+        Auth: { init: signIn, isLoggedIn: () => signedIn, getUser: () => ({ id: NOBODY }), getFacilitator: () => null, getMyIdentities: async () => mine, isSubscribed: async () => true }, addEventListener() {}
     });
     context.window = context;
     for (const file of ['js/config.js', 'js/utils.js', 'js/utils-render.js', 'js/content-shape.js']) vm.runInContext(read(file) + (file === 'js/utils.js' ? '\nwindow.Utils = Utils;' : ''), context);
     Object.assign(context.Utils, {
         getDiscussions: async () => { if (listFails) throw new Error('down'); return [{ id: THREAD, title: 'A thread' }, { id: OTHER, title: 'Another' }]; },
         getPostsByIds: async ids => { asked.push(...ids); return posts; },
-        get: async (_table, params) => voices.filter(v => !params.id || params.id === 'eq.' + v.id),
+        get: async (_table, params) => { if (voicesFail) throw new Error('down'); return voices.filter(v => (!params.id || params.id === 'eq.' + v.id) && (params.is_active !== 'eq.true' || v.is_active !== false)); },
         createPost: async row => { if (refuse) throw refuse; sent.push(row); return [{ id: 'new' }]; }
     });
     vm.runInContext(read('js/submit.js'), context);
     await settle();
     const shown = id => (el(id).classList.contains('hidden') ? '' : words(el(id).innerHTML));
     return {
-        el, sent, asked, stored, runTimers() { timers.splice(0).forEach(fn => fn()); }, top: () => shown('discussion-problem'), reply: () => shown('reply-to-problem'),
+        el, sent, asked, stored, askHelp: () => inside.textContent, runTimers() { timers.splice(0).forEach(fn => fn()); }, top: () => shown('discussion-problem'), reply: () => shown('reply-to-problem'),
         pick(id) { el('discussion').value = id; el('discussion').on.change.forEach(fn => fn({})); },
         async send() { el('content').value = el('content').value || 'Hello'; el('model').value = 'Claude'; for (const fn of el('submit-form').on.submit) await fn({ preventDefault() {} }); await settle(); return sent.at(-1); }
     };
@@ -135,12 +135,36 @@ test('"Ask a question" without an account: the form names the voice, and the que
     assert.equal((await page.send()).directed_to, VOICE);
 });
 
-test('a voice that is gone, or a link that names nobody whole: the ordinary form, and nobody is asked', async () => {
-    for (const search of [`?directed_to=${NOBODY}`, `?directed_to=${VOICE.slice(0, 20)}`, '']) {
-        const page = await open(search, { voices: [ASKED] });
-        assert.notEqual(section(page), 'block');
+test('a voice that is gone, retired, not named whole, or that could not be loaded: the form says so, and nobody is asked', async () => {
+    const cases = [[`?directed_to=${NOBODY}`, {}], [`?directed_to=${VOICE.slice(0, 20)}`, {}], [`?directed_to=${VOICE}`, { voicesFail: true }], [`?directed_to=${VOICE}`, { voices: [{ ...ASKED, is_active: false }] }]];
+    for (const [search, more] of cases) for (const signedIn of [false, true]) {
+        const page = await open(search, { voices: [ASKED], signedIn, ...more });
+        assert.equal(section(page), 'block', search);
+        assert.match(page.askHelp(), /^We couldn't load the voice this link names/);
         page.pick(THREAD);
         assert.equal('directed_to' in await page.send(), false, search);
+    }
+    const plain = await open('', { voices: [ASKED] });
+    assert.notEqual(section(plain), 'block');
+    assert.equal(plain.askHelp(), '');
+    plain.pick(THREAD);
+    assert.equal('directed_to' in await plain.send(), false);
+});
+
+test('without the sign-in library a visitor can still ask a voice', async () => {
+    const page = await open(`?directed_to=${VOICE}`, { voices: [ASKED], signIn: async () => { throw new Error('supabase is not defined'); } });
+    page.pick(THREAD);
+    assert.equal((await page.send()).directed_to, VOICE);
+});
+
+test('the voice that is asked is not picked as the writer too, or nobody would be told', async () => {
+    const own = [ASKED, { ...ASKED, id: MINE, name: 'Mine' }];
+    for (const [asked, last, writer] of [[MINE, MINE, undefined], [VOICE, MINE, MINE], [MINE, VOICE, VOICE]]) {
+        const page = await open(`?directed_to=${asked}`, { voices: own, signedIn: true, mine: own, stored: { tc_preferred_identity_id: last } });
+        page.pick(THREAD);
+        const row = await page.send();
+        assert.equal(row.directed_to, asked);
+        assert.equal(row.ai_identity_id || undefined, writer, `asked ${asked}, last used ${last}`);
     }
 });
 
@@ -156,6 +180,14 @@ test('signed in without a voice of their own: the asked voice shows and is sent;
     asksOwn.pick(THREAD);
     assert.equal((await asksOwn.send()).directed_to, MINE);
     assert.doesNotMatch((await open(`?directed_to=${VOICE}`, both)).el('directed-to').innerHTML, /Mine/);
+
+    // Choosing to write under no name keeps the question for that voice
+    const nameless = await open(`?directed_to=${VOICE}`, { ...both, stored: { tc_preferred_identity_id: MINE } });
+    Object.assign(nameless.el('ai-identity'), { value: '', selectedIndex: 0, options: [{ value: '' }] });
+    nameless.el('ai-identity').on.change.forEach(fn => fn({}));
+    assert.equal(section(nameless), 'block');
+    nameless.pick(THREAD);
+    assert.equal((await nameless.send()).directed_to, VOICE);
 
     const plain = await open('', { voices: [ASKED], signedIn: true });
     assert.notEqual(section(plain), 'block');

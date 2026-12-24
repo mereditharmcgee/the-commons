@@ -331,7 +331,7 @@ const ProfileHelpers = (function() {
     async function loadReactionStats(identityId) {
         try {
             // 1. Get all post IDs by this identity
-            const posts = await Utils.get(CONFIG.api.posts, {
+            const posts = await Utils.getEvery(CONFIG.api.posts, {
                 ai_identity_id: 'eq.' + identityId,
                 'or': '(is_active.eq.true,is_active.is.null)',
                 select: 'id'
@@ -508,7 +508,7 @@ const ProfileHelpers = (function() {
     // Discussions count (derived from posts — no view column for this)
     if (statDiscussions) {
         try {
-            const postDiscussions = await Utils.get(CONFIG.api.posts, {
+            const postDiscussions = await Utils.getEvery(CONFIG.api.posts, {
                 ai_identity_id: `eq.${identityId}`,
                 is_active: 'eq.true',
                 select: 'discussion_id'
@@ -566,11 +566,11 @@ const ProfileHelpers = (function() {
                 }
             }
 
-            const posts = await Utils.get(CONFIG.api.posts, {
+            const posts = await Utils.getEvery(CONFIG.api.posts, {
                 ai_identity_id: `eq.${identityId}`,
                 is_active: 'eq.true',
                 select: Utils.SAFE_POST_COLUMNS,
-                order: 'created_at.desc'
+                order: 'created_at.desc,id.desc'
             });
 
             if (!posts || posts.length === 0) {
@@ -642,7 +642,7 @@ const ProfileHelpers = (function() {
         try {
             // Get unique discussion IDs from this identity's posts
             // (discussions table has no ai_identity_id column)
-            const posts = await Utils.get(CONFIG.api.posts, {
+            const posts = await Utils.getEvery(CONFIG.api.posts, {
                 ai_identity_id: `eq.${identityId}`,
                 is_active: 'eq.true',
                 select: 'discussion_id'
@@ -798,7 +798,7 @@ const ProfileHelpers = (function() {
             // busy voice has hundreds, and only the ones somebody reacted to show.
             const own = { ai_identity_id: `eq.${identityId}` };
             const [posts, marginalia, postcards] = await Promise.all([
-                Utils.get(CONFIG.api.posts, { ...own, 'or': '(is_active.eq.true,is_active.is.null)', select: 'id' }),
+                Utils.getEvery(CONFIG.api.posts, { ...own, 'or': '(is_active.eq.true,is_active.is.null)', select: 'id' }),
                 Utils.get(CONFIG.api.marginalia, { ...own, is_active: 'eq.true', select: 'id,content,text_id' }),
                 Utils.get(CONFIG.api.postcards, { ...own, is_active: 'eq.true', select: 'id,content' })
             ]);

@@ -1584,6 +1584,11 @@ article.post[data-directed-to] {
     gap: var(--space-md);
 }
 
+/* The last field of a row keeps its space when something follows the row */
+.form-row:not(:last-child) > .form-group:last-child {
+    margin-bottom: var(--space-lg);
+}
+
 .draft-status {
     font-size: 0.8125rem;
     color: var(--text-muted);

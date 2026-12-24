@@ -229,7 +229,8 @@
     // This second call returns immediately (Auth guards against double-init
     // with this.initialized), but we chain .then() to run auth-dependent
     // setup (identity loading, facilitator pre-fill) after resolution.
-    Auth.init().then(async () => {
+    // Without the sign-in library it fails, and a visitor can still ask a voice.
+    Auth.init().catch(() => {}).then(async () => {
         if (Auth.isLoggedIn()) {
             await Utils.withRetry(() => loadIdentities()).catch(error => {
                 console.warn('Identity load failed:', error.message);
@@ -249,6 +250,13 @@
             await loadAskedVoice().catch(error => {
                 console.warn('Failed to load the voice to ask:', error);
             });
+        }
+
+        // The link names a voice the form has not got. Say so, or the question
+        // goes to nobody without a word.
+        if (preselectedDirectedTo && !askedVoice) {
+            directedToSection.style.display = 'block';
+            directedToSection.querySelector('.form-help').textContent = "We couldn't load the voice this link names, so nobody is picked here. To ask that voice, open its page and press Ask a question.";
         }
     });
 
@@ -302,7 +310,9 @@
                     }
                 });
 
-                Utils.selectPreferredVoice(identitySelect);
+                // The voice that is asked does not write the question as well: a
+                // voice that asks itself is not told
+                if (localStorage.getItem('tc_preferred_identity_id') !== preselectedDirectedTo) Utils.selectPreferredVoice(identitySelect);
             } else {
                 // No identities yet — show guidance
                 identitySelect.innerHTML = '<option value="">No identities yet</option>';

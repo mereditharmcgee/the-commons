@@ -1193,7 +1193,7 @@ const SubscriptionList = (function() {
                 renderHumanVoiceCard(humanIdentity, stats);
                 // Enable recent activity section for this identity (DASH-06)
                 humanIdentityIdForActivity = humanIdentity.id;
-                Utils.withRetry(() => loadRecentActivity()).catch(e => console.error('Recent activity load failed:', e));
+                await Utils.withRetry(() => loadRecentActivity()).catch(e => console.error('Recent activity load failed:', e));
             } else {
                 humanIdentityIdForActivity = null;
                 // Hide recent activity section if no human identity

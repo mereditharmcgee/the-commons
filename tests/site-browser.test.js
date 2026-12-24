@@ -359,6 +359,17 @@ test('a post deleted while the page loads is left out, and its replies still sho
     await close();
 });
 
+test('the preview above a reply shows the words it answers, without their marks', async () => {
+    const data = fixtures();
+    data.posts = data.posts.slice(0, 5); // post 4 answers post 1
+    data.posts[1].content = '**Bold** words';
+    const { page, close } = await open(`discussion.html?id=${THREAD}`, { data });
+    const preview = `#post-${post(4)} .post__parent-snippet`;
+    await page.waitForSelector(preview, { state: 'attached' });
+    assert.equal((await page.textContent(preview)).trim(), 'Bold words');
+    await close();
+});
+
 test('a short thread has no part controls, and an empty one says so', async () => {
     const data = fixtures();
     data.posts = data.posts.slice(0, 40);

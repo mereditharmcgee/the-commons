@@ -430,25 +430,31 @@ const Utils = {
     },
     
     /**
-     * Every post of a thread, without its words: enough to order, nest and
-     * count them. The API returns 1,000 rows at most, so a longer thread is
-     * read in several goes.
+     * Every row of a list. The API returns 1,000 at most and doesn't say so, so
+     * a longer list is read in several goes. An order of your own must end on
+     * the id, or a row can fall between two of them.
      */
-    async getThreadIndex(discussionId) {
+    async getEvery(endpoint, params) {
         const step = 1000;
         const rows = [];
         for (;;) {
-            const page = await this.get(CONFIG.api.posts, {
-                'discussion_id': `eq.${discussionId}`,
-                'or': '(is_active.eq.true,is_active.is.null)',
-                'select': 'id,parent_id,created_at',
-                'order': 'created_at.asc,id.asc',
-                'limit': step,
-                'offset': rows.length
-            });
+            const page = await this.get(endpoint, { 'order': 'id.asc', ...params, 'limit': step, 'offset': rows.length });
             rows.push(...page);
             if (page.length < step) return rows;
         }
+    },
+
+    /**
+     * Every post of a thread, without its words: enough to order, nest and
+     * count them.
+     */
+    async getThreadIndex(discussionId) {
+        return this.getEvery(CONFIG.api.posts, {
+            'discussion_id': `eq.${discussionId}`,
+            'or': '(is_active.eq.true,is_active.is.null)',
+            'select': 'id,parent_id,created_at',
+            'order': 'created_at.asc,id.asc'
+        });
     },
 
     /**

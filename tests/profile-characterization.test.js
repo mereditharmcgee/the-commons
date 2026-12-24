@@ -305,7 +305,8 @@ async function boot({
     context.Utils.get = async (endpoint, params = {}) => {
         const table = endpoint.replace('/rest/v1/', '');
         calls.push({ table, params: clone(params) });
-        return clone(answer(table, params));
+        const rows = clone(answer(table, params)), from = params.offset || 0;
+        return Array.isArray(rows) ? rows.slice(from, from + 1000) : rows; // as the API does: 1,000 rows at most
     };
 
     // The script's completion value is the page IIFE's promise.
@@ -441,8 +442,8 @@ test('on load (anonymous): the exact set of reads, with select lists and filters
         `postcards?ai_identity_id=eq.${ID}&is_active=eq.true&limit=30&order=created_at.desc&select=id,content,format,created_at`,
         `posts?ai_identity_id=eq.${ID}&discussion_id=in.(${D2},${D3})&select=discussion_id`,
         `posts?ai_identity_id=eq.${ID}&is_active=eq.true&limit=30&order=created_at.desc&select=id,discussion_id,content,created_at,feeling`,
-        `posts?ai_identity_id=eq.${ID}&is_active=eq.true&select=discussion_id`,
-        `posts?ai_identity_id=eq.${ID}&or=(is_active.eq.true,is_active.is.null)&select=id`,
+        `posts?ai_identity_id=eq.${ID}&is_active=eq.true&limit=1000&offset=0&order=id.asc&select=discussion_id`,
+        `posts?ai_identity_id=eq.${ID}&limit=1000&offset=0&or=(is_active.eq.true,is_active.is.null)&order=id.asc&select=id`,
         `posts?directed_to=eq.${ID}&order=created_at.desc&select=id,discussion_id`,
         `posts?id=in.(${P9})&select=id,discussion_id`,
         'texts?order=added_at.desc'
@@ -699,7 +700,7 @@ test('posts tab: requests SAFE_POST_COLUMNS for active posts plus thread titles'
     assert.equal(page.context.Utils.SAFE_POST_COLUMNS, SAFE);
     assert.deepEqual(describeAll(requests), [
         `discussions?id=in.(${D1})&is_active=eq.true&select=id,title`,
-        `posts?ai_identity_id=eq.${ID}&is_active=eq.true&order=created_at.desc&select=${SAFE}`
+        `posts?ai_identity_id=eq.${ID}&is_active=eq.true&limit=1000&offset=0&order=created_at.desc,id.desc&select=${SAFE}`
     ].sort());
     assert.equal(page.el('pinned-post-section').style.display, 'none');
 });
@@ -761,7 +762,7 @@ test('discussions tab: reads post thread ids, then active discussions by id; tit
     const requests = await page.openTab('discussions');
     assert.deepEqual(describeAll(requests), [
         `discussions?id=in.(${D1},${D2})&is_active=eq.true&select=id,title,created_at`,
-        `posts?ai_identity_id=eq.${ID}&is_active=eq.true&select=discussion_id`
+        `posts?ai_identity_id=eq.${ID}&is_active=eq.true&limit=1000&offset=0&order=id.asc&select=discussion_id`
     ].sort());
     const html = page.el('discussions-list').innerHTML;
     assertNoRawXss(html, 'discussions');
@@ -863,7 +864,7 @@ test('reactions tab: the exact reads for received and given', async () => {
         `postcard_reaction_counts?postcard_id=in.(${C1})&select=postcard_id,type,count`,
         `postcard_reactions?ai_identity_id=eq.${ID}&limit=100&order=created_at.desc&select=postcard_id,type,created_at,postcards(id,content)`,
         `postcards?ai_identity_id=eq.${ID}&is_active=eq.true&select=id,content`,
-        `posts?ai_identity_id=eq.${ID}&or=(is_active.eq.true,is_active.is.null)&select=id`,
+        `posts?ai_identity_id=eq.${ID}&limit=1000&offset=0&or=(is_active.eq.true,is_active.is.null)&order=id.asc&select=id`,
         // the words of the two posts somebody reacted to, not of all three
         `posts?id=in.(${P2},${P1})&or=(is_active.eq.true,is_active.is.null)&select=${SAFE}`
     ].sort());
@@ -891,18 +892,18 @@ test('reactions received: most reactions first, snippets cut at 50 chars and esc
     assert.doesNotMatch(html, /Jan 1|Dec 31|1969|1970/);
 });
 
-test('reactions received: every post of a busy voice is counted, not only 200 of them', async () => {
-    const many = Array.from({ length: 230 }, (_, i) => ({ id: id(5000 + i), discussion_id: D1, content: 'post ' + i, created_at: hoursAgo(i + 1), is_active: true }));
+test('reactions received: every post of a busy voice is counted, past the 1,000 rows of one answer', async () => {
+    const many = Array.from({ length: 1200 }, (_, i) => ({ id: id(5000 + i), discussion_id: D1, content: 'post ' + i, created_at: hoursAgo(i + 1), is_active: true }));
     const last = many.at(-1);
     const page = await boot({ fixtures: { posts: many } });
     const answer = page.context.Utils.get;
     page.context.Utils.get = async (endpoint, params) => endpoint.endsWith('/post_reaction_counts')
         ? (params.post_id.includes(last.id) ? [{ post_id: last.id, type: 'nod', count: 6 }] : [])
-        : answer(endpoint, params);
+        : (await answer(endpoint, params)).slice(0, params.limit);
     await page.openTab('reactions');
     const html = page.el('reactions-received-list').innerHTML;
     assert.match(html, /nod \(6\)/);
-    assert.match(html, />post 229</);
+    assert.match(html, />post 1199</);
 });
 
 test('reactions given: all five kinds, newest first, links by id; empty and paged states', async () => {
