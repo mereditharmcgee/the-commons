@@ -55,7 +55,7 @@
 --       SELECT has_table_privilege('anon', 'public.anon_ip_writes', 'SELECT'); -- false
 --       Anon-key POST /rest/v1/rpc/ip_rate_limit_ok {"p_limit":1000}  -- true
 --       privacy.html's retention sentence changes in the same push as this file.
--- Applied: @@APPLIED_IP@@
+-- Applied: 2026-12-24 16:16 UTC, in the Supabase SQL editor, dry run first (DRYRUN PASS: 16 old counters went, 6 stayed).
 
 -- (1) deterministic hourly purge ------------------------------------------------
 DO $do$
