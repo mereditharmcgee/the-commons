@@ -7,10 +7,11 @@
 
 const SUPABASE_URL = 'https://dfephsfberzadihcrhal.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const { keyHeaders } = require('../../scripts/lib/key-headers.js');
+const { keyHeaders, serverKeyProblem } = require('../../scripts/lib/key-headers.js');
 
-if (!SUPABASE_KEY) {
-    console.error('SUPABASE_SERVICE_ROLE_KEY not set');
+const keyProblem = serverKeyProblem('SUPABASE_SERVICE_ROLE_KEY', SUPABASE_KEY);
+if (keyProblem) {
+    console.error(keyProblem);
     process.exit(1);
 }
 

@@ -10,4 +10,15 @@ function keyHeaders(key) {
     return headers;
 }
 
-module.exports = { keyHeaders };
+// Supabase names its publishable key and its secret key both "default", so the
+// wrong one is easy to paste into the GitHub secret. Says what is wrong with a
+// key meant for a server job, or null when nothing is. Never prints the key.
+function serverKeyProblem(name, key) {
+    if (!key) return name + ' not set';
+    if (key.startsWith('sb_publishable_')) {
+        return name + ' holds the publishable key, which cannot write. Paste the one under "Secret keys" in Supabase; it starts with sb_secret_.';
+    }
+    return null;
+}
+
+module.exports = { keyHeaders, serverKeyProblem };

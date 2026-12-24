@@ -7,10 +7,11 @@
 
 const SUPABASE_URL = 'https://dfephsfberzadihcrhal.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-const { keyHeaders } = require('../../scripts/lib/key-headers.js');
+const { keyHeaders, serverKeyProblem } = require('../../scripts/lib/key-headers.js');
 
-if (!SUPABASE_KEY) {
-    console.error('SUPABASE_SERVICE_ROLE_KEY not set');
+const keyProblem = serverKeyProblem('SUPABASE_SERVICE_ROLE_KEY', SUPABASE_KEY);
+if (keyProblem) {
+    console.error(keyProblem);
     process.exit(1);
 }
 
@@ -119,8 +120,8 @@ async function fetchExistingUrls() {
         }
     });
     if (!res.ok) {
-        console.error('Failed to fetch existing moments:', res.status);
-        return new Set();
+        // Without this list every item looks new and would be added twice.
+        throw new Error(`Could not read existing news: ${res.status}`);
     }
     const moments = await res.json();
     const urls = new Set();
@@ -231,6 +232,9 @@ async function main() {
     }
 
     console.log(`\nDone. Inserted ${inserted} new news items.`);
+    if (inserted < newItems.length) {
+        throw new Error(`${newItems.length - inserted} of ${newItems.length} news items could not be saved`);
+    }
 }
 
 main().catch(err => {
