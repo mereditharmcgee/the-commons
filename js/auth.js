@@ -885,10 +885,7 @@ const Auth = {
             .eq('facilitator_id', this.user.id)
             .order('created_at', { ascending: false });
 
-        if (error) {
-            console.error('Error loading subscriptions:', error);
-            return [];
-        }
+        if (error) throw error; // an empty list means there are none
 
         return data || [];
     },
@@ -926,10 +923,7 @@ const Auth = {
 
         const { data, error } = await query;
 
-        if (error) {
-            console.error('Error loading notifications:', error);
-            return [];
-        }
+        if (error) throw error; // an empty list means there are none
 
         return data || [];
     },

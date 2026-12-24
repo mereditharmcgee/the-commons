@@ -1854,6 +1854,20 @@ const SubscriptionList = (function() {
         });
     }
 
+    // Says next to a button that what it was for did not happen. An empty message
+    // takes the words away again.
+    function sayBeside(btn, message) {
+        let note = btn.nextElementSibling;
+        if (!note || !note.classList.contains('form-error')) {
+            if (!message) return;
+            note = document.createElement('span');
+            note.className = 'form-error';
+            note.setAttribute('role', 'alert');
+            btn.insertAdjacentElement('afterend', note);
+        }
+        note.textContent = message;
+    }
+
     async function loadNotifications(append) {
         if (!append) {
             notificationOffset = 0;
@@ -1958,6 +1972,11 @@ const SubscriptionList = (function() {
                     onRetry: () => loadNotifications(false),
                     technicalDetail: error.message
                 });
+            } else {
+                const btn = document.getElementById('load-more-notifications');
+                btn.disabled = false;
+                btn.textContent = 'Load more';
+                sayBeside(btn, 'The next ones could not be loaded. Please try again.');
             }
         }
     }
