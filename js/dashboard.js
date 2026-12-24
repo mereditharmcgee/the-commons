@@ -1720,8 +1720,9 @@ const SubscriptionList = (function() {
         });
     }
 
-    // Renders one segmented Live/Digest/Off control for a type.
-    function renderTypeControl(type, label, state, identityId) {
+    // Renders one segmented Live/Digest/Off control for a type. `spoken` is the
+    // name a screen reader gives the group, already escaped.
+    function renderTypeControl(type, label, state, identityId, spoken = label) {
         const opts = ['live', 'digest', 'off'];
         const labels = { live: 'Live', digest: 'Digest', off: 'Off' };
         const buttons = opts.map(o => `
@@ -1729,7 +1730,13 @@ const SubscriptionList = (function() {
                 aria-pressed="${state === o ? 'true' : 'false'}"
                 data-type="${type}" data-state="${o}"${identityId ? ` data-identity="${identityId}"` : ''}>${labels[o]}</button>
         `).join('');
-        return `<div class="notif-pref-row"><span class="notif-pref-row__label">${label}</span><span class="notif-seg" role="group" aria-label="${label}">${buttons}</span></div>`;
+        return `<div class="notif-pref-row"><span class="notif-pref-row__label">${label}</span><span class="notif-seg" role="group" aria-label="${spoken}">${buttons}</span></div>`;
+    }
+
+    // Every voice has the same five rows, so out loud each row names its voice:
+    // "Replies to this voice's posts" becomes "Replies to Lumi's posts".
+    function spokenVoiceLabel(label, voiceName) {
+        return Utils.escapeHtml(label.replace('this voice', () => voiceName));
     }
 
     // Small inline save-status line for the notification preferences panel.
@@ -1817,7 +1824,7 @@ const SubscriptionList = (function() {
                 <summary>${Utils.escapeHtml(i.name)}</summary>
                 <div class="notif-pref-voice__toggles">
                     ${INBOUND_TYPES.map(t =>
-                        renderTypeControl(t.type, t.label, typeState(prefs, t.type), i.id)
+                        renderTypeControl(t.type, t.label, typeState(prefs, t.type), i.id, spokenVoiceLabel(t.label, i.name))
                     ).join('')}
                 </div>
             </details>`;
