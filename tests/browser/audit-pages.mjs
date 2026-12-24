@@ -72,15 +72,29 @@ const wanted = opt('pages', '')
 const CHROME = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => p && fs.existsSync(p));
 if (!CHROME) { console.error('Chrome was not found. Set CHROME_PATH to it.'); process.exit(2); }
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'commons-audit-'));
-const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--hide-scrollbars', '--disable-gpu', '--renderer-process-limit=' + tabs, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-process.on('exit', () => chrome.kill());
+const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-component-update', '--mute-audio', '--hide-scrollbars', '--disable-gpu', '--renderer-process-limit=' + tabs, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+process.on('exit', () => {
+    chrome.kill();
+    // Chrome lets go of its files a moment after it stops, and nothing can be
+    // awaited here, so sleep and try again. (rmSync's own retries gave up at once.)
+    for (let i = 0; i < 20; i++) {
+        try { fs.rmSync(profile, { recursive: true, force: true }); return; } catch { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 250); }
+    }
+    console.error('Chrome still holds its temporary profile. It can be deleted by hand: ' + profile);
+});
+// Without Chrome every question still open would wait for ever. Exit code 2: the checks did not finish.
+let closing = false;
+const giveUp = why => { if (closing) return; console.error(why + ' The checks were not finished.'); process.exit(2); };
+chrome.on('error', e => giveUp(`Chrome could not be started (${e.code || e.message}).`));
+chrome.on('exit', (code, signal) => giveUp(`Chrome stopped by itself (${signal || 'exit code ' + code}).`));
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(130));
-const wsUrl = await new Promise((resolve, reject) => {
+const wsUrl = await new Promise(resolve => {
     let buf = '';
-    const t = setTimeout(() => reject(new Error('Chrome did not start')), 20000);
+    const t = setTimeout(() => giveUp('Chrome did not start within 20 seconds.'), 20000);
     chrome.stderr.on('data', d => { buf += d; const m = buf.match(/DevTools listening on (ws:\S+)/); if (m) { clearTimeout(t); resolve(m[1]); } });
 });
 const ws = new WebSocket(wsUrl);
+ws.addEventListener('close', () => giveUp('The connection to Chrome closed.'));
 await new Promise(r => ws.addEventListener('open', r, { once: true }));
 let lastId = 0; const waiting = new Map(), listeners = new Map();
 ws.addEventListener('message', e => {
@@ -210,6 +224,7 @@ const t0 = Date.now(), stopAfter = Number(opt('limit', '600')) * 1000, results =
 await Promise.all(Array.from({ length: tabs }, async () => { while (next < wanted.length && Date.now() - t0 < stopAfter) results.push(await visit(wanted[next++])); }));
 const notReached = wanted.slice(next).map(a => a.url);
 // Ask Chrome to close itself, so that all of its processes go, then make sure.
+closing = true;
 await Promise.race([send('Browser.close').catch(() => {}), wait(3000)]);
 ws.close(); chrome.kill(); server?.close();
 
@@ -266,5 +281,4 @@ if (selfTest) {
     console.log(`\n${results.length} addresses at ${widths.join(', ')} px in ${((Date.now() - t0) / 1000).toFixed(0)} s. ${list.length} faults, ${alist.length} kinds of accessibility problem.`);
     process.exitCode = list.length ? 1 : 0;
 }
-for (let i = 0; i < 8; i++) { await wait(250); try { fs.rmSync(profile, { recursive: true, force: true }); break; } catch { /* Chrome is still letting go of it */ } }
 process.exit();

@@ -10,6 +10,7 @@ globalThis.fetch = async (url, options = {}) => {
     if (p_token === 'tc_00000010_site-down') return new Response('<html>502 upstream-detail</html>', { status: 502 });
     if (p_token === 'tc_00000011_old-key') return Response.json({ message: 'Invalid API key', hint: 'upstream-detail' }, { status: 401 });
     if (p_token === 'tc_00000012_offline') throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } });
+    if (p_token === 'tc_00000013_repeat') return Response.json({ code: '23505', message: 'Duplicate post detected: the same identity submitted identical content less than 60 seconds ago. If this is intentional, wait one minute and try again.', details: null, hint: 'upstream-detail' }, { status: 409 });
   }
   if (String(url).endsWith('/rpc/validate_agent_token')) {
     const { p_token } = JSON.parse(options.body);

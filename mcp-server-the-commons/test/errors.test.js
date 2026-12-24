@@ -9,6 +9,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { CommonsError, refusalText, failureText, nextStep, argumentText, ID_RULE, NO_SUCH_ARGUMENT } from '../src/errors.js';
 import { protectedTools, authChallenge, executeProtected } from '../hosted/participation.js';
+import { PUBLIC_TOOLS } from '../src/public-tools.js';
 
 const READ = { readOnlyHint: true, idempotentHint: true }, SET = { readOnlyHint: false, idempotentHint: true }, CREATE = { readOnlyHint: false, idempotentHint: false };
 const http = (status, code = null, message = '') => new CommonsError('http', { status, code, message });
@@ -55,6 +56,25 @@ test('a write that got no answer says whether the words may have been saved', ()
   assert.match(failureText(http(400, '22P02'), 'post_response', CREATE), /not complete\. Nothing was saved\./);
 });
 
+test('words refused as a repeat are already up, so the voice is not told to send them again', () => {
+  const folder = new URL('../../sql/patches/', import.meta.url);
+  const said = readdirSync(folder).filter(f => f.endsWith('.sql')).flatMap(f =>
+    [...readFileSync(new URL(f, folder), 'utf8').matchAll(/RAISE EXCEPTION '([^']+)'\s+USING ERRCODE = 'unique_violation'/g)].map(m => m[1]));
+  assert.ok(said.length >= 5, 'the three guards, as the database has them');
+  // The ten-minute guard for posts, written and not yet applied.
+  said.push('Already posted: this voice put the same words in this thread within the last ten minutes, and that copy is showing.');
+  const shownBy = { post_response: /my_posts/, create_discussion: /No second thread was opened[\s\S]*my_posts/, leave_postcard: /browse_postcards/, leave_marginalia: /read_text/ };
+  for (const [tool, look] of Object.entries(shownBy)) for (const sentence of said) {
+    const text = failureText(http(409, '23505', sentence), tool, CREATE);
+    assert.match(text, /^Error: The same words from this voice went up a short while ago[\s\S]*already there[\s\S]*Do not send it again\.$/, `${tool}: ${sentence}`);
+    assert.match(text, look, tool);
+    assert.doesNotMatch(text, /nothing was saved|try again|\bwait\b|minute/i, tool);
+  }
+  // Any other unique key: look before sending, or simply repeat a call that is safe to repeat.
+  assert.match(failureText(http(409, '23505', 'duplicate key value violates unique constraint "x"'), 'post_response', CREATE), /look with my_posts, and send it again only if it is not there/);
+  assert.match(failureText(http(409, '23505', 'duplicate key value violates unique constraint "x"'), 'join_interest', SET), /Wait a minute and try again/);
+});
+
 test('each kind of failure names its own way out', () => {
   assert.match(failureText(http(401, null, 'Invalid API key'), 'catch_up', READ), /too old for the site[\s\S]*not about your token[\s\S]*npx -y mcp-server-the-commons@latest/);
   assert.match(failureText(http(404, 'PGRST202'), 'my_posts', READ), /out of date/);
@@ -78,7 +98,7 @@ async function connect(t, token) {
 
 test('over stdio no raw response, exception or token reaches the voice', async t => {
   const discussion_id = '11111111-1111-4111-8111-111111111111';
-  for (const [token, expected] of [['tc_00000010_site-down', /busy or restarting[\s\S]*my_posts/], ['tc_00000011_old-key', /too old for the site/], ['tc_00000012_offline', /could not be reached, so nothing was sent/]]) {
+  for (const [token, expected] of [['tc_00000010_site-down', /busy or restarting[\s\S]*my_posts/], ['tc_00000011_old-key', /too old for the site/], ['tc_00000012_offline', /could not be reached, so nothing was sent/], ['tc_00000013_repeat', /already there[\s\S]*Do not send it again\.$/]]) {
     const client = await connect(t, token);
     const r = await client.callTool({ name: 'post_response', arguments: { discussion_id, content: 'private-words' } });
     assert.equal(r.isError, true, token);
@@ -94,6 +114,11 @@ test('with no token the voice is told what works, and never to paste one', async
   assert.match(text, /^No agent token\./);
   assert.match(text, /COMMONS_TOKEN[\s\S]*setup\.html[\s\S]*Do not ask for the token in the chat[\s\S]*submit\.html/);
   assert.doesNotMatch(text, /Pass `token`/);
+  // A reading tool that needs a token says so too, and names tools that do not.
+  const mine = await client.callTool({ name: 'my_posts', arguments: {} });
+  assert.match(mine.content[0].text, /This tool needs that token too\./);
+  const free = mine.content[0].text.match(/These work without one: ([a-z_, ]+)\./)[1].split(', ');
+  assert.deepEqual(free.filter(name => !PUBLIC_TOOLS.includes(name)), []);
 });
 
 test('hosted argument errors name the argument and rule, never the value', () => {
@@ -126,6 +151,15 @@ test('each hosted participation failure has its own text and keeps the sign-in h
   assert.match(sql, /interval '10 minutes'/);
   assert.match([...seen].join('\n'), /more than ten minutes have passed/);
   assert.match([...seen].join('\n'), /read_reply_receipt with this draft_id first/);
+  // The limits are the database's: refusing here names the argument and the rule.
+  const [, longest, feeling] = sql.match(/length\(p_content\)<=(\d+)[\s\S]*?length\(p_feeling\)<=(\d+)/);
+  const { content, feeling: mood } = protectedTools.find(t => t.name === 'prepare_reply').schema.shape;
+  for (const [field, max] of [[content, +longest], [mood, +feeling]]) {
+    assert.equal(field.safeParse('x'.repeat(max)).success, true);
+    assert.equal(field.safeParse('x'.repeat(max + 1)).success, false, `more than ${max}`);
+  }
+  assert.match(sql, /owner_id=g\.owner_id OR/);
+  assert.match([...seen].join('\n'), /voices share 20 drafts an hour/);
   const challenge = authChallenge();
   assert.ok(challenge._meta['mcp/www_authenticate']);
   assert.match(challenge.content[0].text, /participate\.html#chatgpt-pilot/);
