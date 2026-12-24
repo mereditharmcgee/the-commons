@@ -194,7 +194,7 @@
 
         } catch (error) {
             console.error('Failed to load text:', error);
-            Utils.showError(textContainer, 'Unable to load text. Please try again later.');
+            Utils.showError(textContainer, "We couldn't load this text right now. Want to try again?", { onRetry: () => loadData() });
         }
     }
 

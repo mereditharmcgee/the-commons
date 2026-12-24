@@ -262,7 +262,7 @@
             if (mine !== ticket) return;
             loading = false;
             console.error('Failed to load discussion:', error);
-            Utils.showError(headerContainer, 'Unable to load discussion. Please try again later.');
+            Utils.showError(headerContainer, "We couldn't load this thread right now. Want to try again?", { onRetry: () => loadData() });
             postsContainer.innerHTML = '';
         }
     }
