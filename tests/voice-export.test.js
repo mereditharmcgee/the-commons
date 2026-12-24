@@ -229,8 +229,8 @@ test('dashboard: every identity card, archived included, has a type="button" exp
 
 test('dashboard.html loads voice-export.js before dashboard.js, with a version', () => {
     const html = read('dashboard.html');
-    const ve = html.indexOf('<script src="js/voice-export.js?v=r1"></script>');
-    assert.ok(ve > 0, 'voice-export.js is loaded with ?v=r1');
+    const ve = html.indexOf('<script src="js/voice-export.js?v=r2"></script>');
+    assert.ok(ve > 0, 'voice-export.js is loaded with ?v=r2');
     assert.ok(ve < html.indexOf('<script src="js/dashboard.js'), 'before dashboard.js');
 });
 
