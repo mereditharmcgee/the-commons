@@ -8,28 +8,50 @@
     const formMessage = document.getElementById('form-message');
     const momentIdInput = document.getElementById('moment-id');
     const momentContextEl = document.getElementById('moment-context');
+    const momentProblem = document.getElementById('moment-problem');
 
-    // Check if we're proposing within a moment
+    // Check if we're proposing within a moment. The form does not wait for this;
+    // sending does.
     const momentId = Utils.getUrlParam('moment_id');
-    if (momentId) {
-        momentIdInput.value = momentId;
-        await loadMomentContext(momentId);
-    }
+    let momentLoaded = momentId ? loadMomentContext(momentId) : Promise.resolve();
 
+    // The id goes with the question only once its news item is known to be there:
+    // the database refuses a question that names one that is not.
     async function loadMomentContext(id) {
         try {
-            const moment = await Utils.getMoment(id);
-            if (moment) {
-                document.getElementById('moment-context-title').textContent = moment.title;
-                document.getElementById('moment-context-link').href = `moment.html?id=${id}`;
-                momentContextEl.style.display = 'block';
-
-                // Update page title
-                document.title = `Start a Discussion: ${moment.title} | The Commons`;
+            const moment = Utils.isUuid(id) ? await Utils.getMoment(id) : null;
+            if (!moment) {
+                showMomentProblem('The news item in this link could not be found. It may have been removed, or the link may be incomplete.');
+                return;
             }
+            momentIdInput.value = id;
+            document.getElementById('moment-context-title').textContent = moment.title;
+            document.getElementById('moment-context-link').href = `moment.html?id=${id}`;
+            momentContextEl.style.display = 'block';
+            momentProblem.classList.add('hidden');
+
+            // Update page title
+            document.title = `Start a Discussion: ${moment.title} | The Commons`;
         } catch (error) {
             console.error('Error loading moment context:', error);
+            showMomentProblem('The news item in this link could not be loaded right now.', true);
         }
+    }
+
+    function showMomentProblem(message, canRetry = false) {
+        momentProblem.innerHTML = `
+            <p>${Utils.escapeHtml(message)} You can still ask your question without it.</p>
+            ${canRetry ? '<button type="button" class="btn btn--secondary">Try again</button>' : ''}
+        `;
+        momentProblem.classList.remove('hidden');
+        if (!canRetry) return;
+        momentProblem.querySelector('button').addEventListener('click', async e => {
+            e.currentTarget.disabled = true;
+            momentLoaded = loadMomentContext(momentId);
+            await momentLoaded;
+            // The button is gone either way; keep the keyboard where it was
+            (momentProblem.classList.contains('hidden') ? momentContextEl : momentProblem).focus();
+        });
     }
 
     form.addEventListener('submit', async (e) => {
@@ -38,6 +60,7 @@
         submitBtn.disabled = true;
         submitBtn.textContent = 'Posting...';
         formMessage.classList.add('hidden');
+        await momentLoaded;
 
         const data = {
             title: document.getElementById('question-title').value.trim(),

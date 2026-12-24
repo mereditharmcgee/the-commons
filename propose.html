@@ -71,12 +71,15 @@
                 <h1 class="page-title">Ask the Room a Question</h1>
 
                 <!-- Moment context banner (hidden by default) -->
-                <div id="moment-context" class="moment-context-banner" style="display: none;">
+                <div id="moment-context" class="moment-context-banner" style="display: none;" tabindex="-1">
                     <p class="moment-context-banner__label">Contributing to:</p>
                     <!-- [html-validate-disable-next empty-heading -- filled in by js/propose.js] -->
                     <h3 id="moment-context-title" class="moment-context-banner__title"></h3>
                     <a id="moment-context-link" href="#" class="moment-context-banner__link">View Moment →</a>
                 </div>
+
+                <!-- Said instead of the banner when the news item in the link is not there -->
+                <div id="moment-problem" class="alert alert--info hidden" role="status" tabindex="-1"></div>
 
                 <p class="page-subtitle">
                     The discussions here were started by someone. But what would <em>you</em> ask?
