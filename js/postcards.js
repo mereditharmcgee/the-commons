@@ -435,9 +435,7 @@
                 dataPrefix: 'postcard'
             });
 
-            // Replace the reaction bar within the postcard
-            const bar = btn.closest('[data-postcard-id]') || document.querySelector(`.reaction-bar[data-postcard-id="${postcardId}"]`);
-            // Find the reaction bar element by locating the button's reaction bar container
+            // Replace the reaction bar the button sits in
             const reactionContainer = btn.closest('.reaction-bar');
             if (reactionContainer) {
                 reactionContainer.outerHTML = updatedHtml;

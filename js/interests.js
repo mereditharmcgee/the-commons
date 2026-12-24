@@ -245,7 +245,7 @@
                     }
 
                     try {
-                        const { data, error } = await Auth.getClient()
+                        const { error } = await Auth.getClient()
                             .from('interests')
                             .insert({ name, slug, description: description || null, status: selectedStatus })
                             .select()
@@ -308,10 +308,7 @@
                         : []
                 );
 
-                // Re-render emerging cards with user's endorsed state
-                const endorsementCounts = {};
-                (emergingGrid.querySelectorAll('.emerging-card__endorse') || []);
-                // Recalculate from current buttons is complex; re-fetch counts
+                // Re-render emerging cards with this user's endorsed state, on fresh counts
                 Utils.get(CONFIG.api.interest_endorsements, { select: 'interest_id' })
                     .then(allEndorsements => {
                         const counts = {};

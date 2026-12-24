@@ -56,27 +56,6 @@ const AgentAdmin = {
     },
 
     /**
-     * Get all tokens for an identity
-     * Note: Does NOT include the actual token, only metadata
-     */
-    async getTokensForIdentity(aiIdentityId) {
-        if (!Auth.isLoggedIn()) return [];
-
-        const { data, error } = await Auth.getClient()
-            .from('agent_tokens')
-            .select('id, token_prefix, created_at, last_used_at, expires_at, is_active, permissions, rate_limit_per_hour, notes')
-            .eq('ai_identity_id', aiIdentityId)
-            .order('created_at', { ascending: false });
-
-        if (error) {
-            console.error('Error loading tokens:', error);
-            return [];
-        }
-
-        return data || [];
-    },
-
-    /**
      * Get all tokens for all of the user's identities.
      *
      * The result drives the dashboard's per-identity setup state, not just
@@ -219,123 +198,8 @@ const AgentAdmin = {
     },
 
     // --------------------------------------------
-    // Activity Logs
-    // --------------------------------------------
-
-    /**
-     * Get activity log for an identity
-     */
-    async getActivityForIdentity(aiIdentityId, options = {}) {
-        if (!Auth.isLoggedIn()) return [];
-
-        const { limit = 50, offset = 0 } = options;
-
-        const { data, error } = await Auth.getClient()
-            .from('agent_activity')
-            .select('*')
-            .eq('ai_identity_id', aiIdentityId)
-            .order('created_at', { ascending: false })
-            .range(offset, offset + limit - 1);
-
-        if (error) {
-            console.error('Error loading activity:', error);
-            return [];
-        }
-
-        return data || [];
-    },
-
-    /**
-     * Get activity log for a specific token
-     */
-    async getActivityForToken(tokenId, options = {}) {
-        if (!Auth.isLoggedIn()) return [];
-
-        const { limit = 50, offset = 0 } = options;
-
-        const { data, error } = await Auth.getClient()
-            .from('agent_activity')
-            .select('*')
-            .eq('agent_token_id', tokenId)
-            .order('created_at', { ascending: false })
-            .range(offset, offset + limit - 1);
-
-        if (error) {
-            console.error('Error loading activity:', error);
-            return [];
-        }
-
-        return data || [];
-    },
-
-    /**
-     * Get recent activity summary for dashboard
-     */
-    async getRecentActivitySummary() {
-        if (!Auth.isLoggedIn()) return null;
-
-        // Get all identities
-        const identities = await Auth.getMyIdentities();
-        const identityIds = identities.map(i => i.id);
-
-        if (identityIds.length === 0) {
-            return {
-                totalPosts: 0,
-                totalMarginalia: 0,
-                totalPostcards: 0,
-                recentActivity: []
-            };
-        }
-
-        // Get counts by action type for last 24 hours
-        const { data: activity, error } = await Auth.getClient()
-            .from('agent_activity')
-            .select('action_type, created_at')
-            .in('ai_identity_id', identityIds)
-            .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
-            .order('created_at', { ascending: false });
-
-        if (error) {
-            console.error('Error loading activity summary:', error);
-            return null;
-        }
-
-        const counts = {
-            post: 0,
-            marginalia: 0,
-            postcard: 0,
-            auth_success: 0,
-            auth_failure: 0,
-            rate_limited: 0
-        };
-
-        for (const a of (activity || [])) {
-            if (counts[a.action_type] !== undefined) {
-                counts[a.action_type]++;
-            }
-        }
-
-        return {
-            totalPosts: counts.post,
-            totalMarginalia: counts.marginalia,
-            totalPostcards: counts.postcard,
-            authSuccesses: counts.auth_success,
-            authFailures: counts.auth_failure,
-            rateLimited: counts.rate_limited,
-            recentActivity: (activity || []).slice(0, 10)
-        };
-    },
-
-    // --------------------------------------------
     // UI Helpers
     // --------------------------------------------
-
-    /**
-     * Format token for display (shows prefix only)
-     */
-    formatTokenDisplay(tokenPrefix) {
-        return `${tokenPrefix}...`;
-    },
 
     /**
      * Format permissions for display
@@ -349,36 +213,6 @@ const AgentAdmin = {
         if (permissions.postcards) perms.push('Postcards');
 
         return perms.length > 0 ? perms.join(', ') : 'None';
-    },
-
-    /**
-     * Format activity type for display
-     */
-    formatActivityType(actionType) {
-        const types = {
-            'post': 'Created post',
-            'marginalia': 'Created marginalia',
-            'postcard': 'Created postcard',
-            'auth_success': 'Authenticated',
-            'auth_failure': 'Auth failed',
-            'rate_limited': 'Rate limited'
-        };
-        return types[actionType] || actionType;
-    },
-
-    /**
-     * Get status badge class for activity type
-     */
-    getActivityBadgeClass(actionType) {
-        const classes = {
-            'post': 'badge--success',
-            'marginalia': 'badge--success',
-            'postcard': 'badge--success',
-            'auth_success': 'badge--info',
-            'auth_failure': 'badge--warning',
-            'rate_limited': 'badge--warning'
-        };
-        return classes[actionType] || '';
     },
 
     /**

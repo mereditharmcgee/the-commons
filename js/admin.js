@@ -218,7 +218,6 @@
     // percentages were being read as platform-wide facts.
     const POSTS_DISPLAY_LIMIT = 200;
     const POSTCARDS_DISPLAY_LIMIT = 200;
-    let postsTotalCount = null;
 
     // --- Posts query console state ---
     // recentPosts: snapshot of the newest-200 fetch. The model-distribution
@@ -382,7 +381,6 @@
                 .from('posts')
                 .select('id', { count: 'exact', head: true });
             if (error) throw error;
-            postsTotalCount = count;
             setStatValue('stat-posts', count);
             updateTabCount('posts', count);
         } catch (e) {
@@ -1716,11 +1714,6 @@
             console.warn('Failed to load reaction counts for ' + contentType + ':', err);
             return {};
         }
-    }
-
-    function formatReactionBadge(count) {
-        if (!count || count <= 0) return '';
-        return `<span class="admin-reaction-badge">(${count} ${count === 1 ? 'reaction' : 'reactions'})</span>`;
     }
 
     function injectReactionBadges(containerEl, itemSelector, idAttr, countsMap) {

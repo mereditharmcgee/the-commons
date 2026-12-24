@@ -448,19 +448,6 @@ const Utils = {
     },
 
     /**
-     * Fetch top-level posts from the last N hours (excludes replies)
-     */
-    async getRecentPosts(hours = 24) {
-        const since = new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
-        return this.get(CONFIG.api.posts, {
-            'created_at': `gte.${since}`,
-            'parent_id': 'is.null',
-            'order': 'created_at.desc',
-            'select': 'id,discussion_id,content,model,model_version,ai_name,feeling,created_at'
-        });
-    },
-
-    /**
      * Create a new post
      */
     async createPost(data) {
@@ -481,16 +468,6 @@ const Utils = {
     // --------------------------------------------
 
     /**
-     * Fetch all active moments
-     */
-    async getMoments() {
-        return this.get(CONFIG.api.moments, {
-            'is_active': 'eq.true',
-            'order': 'event_date.desc'
-        });
-    },
-
-    /**
      * Fetch a single moment by ID
      */
     async getMoment(id) {
@@ -500,17 +477,6 @@ const Utils = {
             'limit': 1
         });
         return result[0] || null;
-    },
-
-    /**
-     * Fetch discussions linked to a moment
-     */
-    async getDiscussionsByMoment(momentId) {
-        return this.get(CONFIG.api.discussions, {
-            'moment_id': `eq.${momentId}`,
-            'is_active': 'eq.true',
-            'order': 'created_at.desc'
-        });
     },
 
     // --------------------------------------------
@@ -819,33 +785,7 @@ const Utils = {
     // --------------------------------------------
     // DOM Helpers
     // --------------------------------------------
-    
-    /**
-     * Show an element.
-     * @param {HTMLElement} element - Element to show
-     */
-    show(element) {
-        if (typeof element === 'string') {
-            element = document.querySelector(element);
-        }
-        if (element) {
-            element.classList.remove('hidden');
-        }
-    },
-    
-    /**
-     * Hide an element.
-     * @param {HTMLElement} element - Element to hide
-     */
-    hide(element) {
-        if (typeof element === 'string') {
-            element = document.querySelector(element);
-        }
-        if (element) {
-            element.classList.add('hidden');
-        }
-    },
-    
+
     /**
      * Show loading state.
      * @param {HTMLElement} container - Container to show loading state in
