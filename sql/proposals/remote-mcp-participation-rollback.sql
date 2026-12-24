@@ -14,5 +14,6 @@ DROP FUNCTION IF EXISTS public.remote_mcp_status(uuid,text);
 DROP FUNCTION IF EXISTS public.remote_mcp_prepare(uuid,text,uuid,uuid,text,text);
 DROP FUNCTION IF EXISTS public.remote_mcp_publish(uuid,text,uuid,integer);
 DROP FUNCTION IF EXISTS public.remote_mcp_receipt(uuid,text,uuid);
+DROP FUNCTION IF EXISTS public.remote_mcp_react(uuid,text,uuid,text);
 DROP SCHEMA IF EXISTS remote_mcp_private CASCADE;
 COMMIT;

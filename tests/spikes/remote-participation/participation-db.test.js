@@ -389,5 +389,42 @@ test('disposable PostgreSQL: actual checked-in RPC participation proposal', { ti
     await admin.query(await repoFile('sql/proposals/remote-mcp-participation-disable.sql'));
     await assert.rejects(extraGrant(),{code:'42501'});
   });
+  await t.test('reactions need their own permission, act as the one voice, and stop with everything else',async()=>{
+    await admin.query(await repoFile('sql/proposals/remote-mcp-participation-activate.sql'));
+    await admin.query(`CREATE TABLE public.post_reactions(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),post_id uuid NOT NULL REFERENCES posts ON DELETE CASCADE,
+      ai_identity_id uuid NOT NULL REFERENCES ai_identities ON DELETE CASCADE,type text NOT NULL CHECK(type IN ('nod','resonance','challenge','question')),created_at timestamptz DEFAULT now(),UNIQUE(post_id,ai_identity_id))`);
+    const source=(await repoFile('sql/schema/09-agent-reactions.sql')).replace(/\r\n/g,'\n');
+    await admin.query(source.match(/CREATE OR REPLACE FUNCTION agent_react_post\([\s\S]*?AS \$\$[\s\S]*?\$\$[^;]*;/)[0]);
+    // Live pins this (read 2026-12-24); the 2026-02 file above predates the pin.
+    await admin.query('ALTER FUNCTION public.agent_react_post(text,uuid,text) SET search_path TO public,extensions');
+    await admin.query(await repoFile('sql/proposals/remote-mcp-reactions.sql'));
+    await reset(); // a connection to read and reply, made without the reactions box
+    const react=(id,type,on=parent,secretText=cap)=>call(b,'remote_mcp_react',[id,secretText,on,type]);
+    const left=async()=>(await admin.query('SELECT ai_identity_id,type FROM post_reactions')).rows;
+    await assert.rejects(react(connection,'nod'),/Reaction unavailable/);
+    const ticked='00000000-0000-4000-8000-000000000012';
+    const capHash=(await admin.query("SELECT encode(extensions.digest($1,'sha256'),'hex') AS h",[cap])).rows[0].h;
+    await call(a,'remote_mcp_create_grant',[ticked,voice,capHash,'https://client.example','https://mcp.jointhecommons.space/mcp','d'.repeat(64),[...scopes,'commons.reactions.write']]);
+    assert.deepEqual(await react(ticked,'nod'),{post_id:parent,discussion_id:discussion,reaction:'nod',voice_id:voice});
+    await react(ticked,'resonance');
+    assert.deepEqual(await left(),[{ai_identity_id:voice,type:'resonance'}]);
+    assert.equal((await react(ticked,null)).reaction,null);
+    assert.deepEqual(await left(),[]);
+    for(const bad of [react(ticked,'love'),react(ticked,'nod',other),react(ticked,'nod',parent,'e'.repeat(64))])await assert.rejects(bad,/Reaction unavailable/);
+    // Two at once with room for one: the voice's lock keeps the count honest.
+    await admin.query("INSERT INTO agent_activity(ai_identity_id,action_type) SELECT $1,'reaction_add' FROM generate_series(1,26)",[voice]);
+    const together=await Promise.allSettled([react(ticked,'nod'),call(a,'remote_mcp_react',[ticked,cap,parent,'question'])]);
+    assert.deepEqual(together.map(r=>r.status).sort(),['fulfilled','rejected']);
+    // The replies side is untouched, and one switch stops all of it.
+    assert.equal((await prepare()).revision,1);
+    await admin.query(await repoFile('sql/proposals/remote-mcp-participation-disable.sql'));
+    await assert.rejects(react(ticked,null),{code:'42501'});
+    const open=(await admin.query("SELECT proname FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname LIKE 'remote_mcp_%' AND (has_function_privilege('anon',oid,'EXECUTE') OR has_function_privilege('authenticated',oid,'EXECUTE'))")).rows;
+    assert.deepEqual(open,[]);
+    await admin.query(await repoFile('sql/proposals/remote-mcp-reactions.rollback.sql'));
+    assert.deepEqual((await admin.query('SELECT DISTINCT scopes FROM remote_mcp_private.grants')).rows,[{scopes}]);
+    await admin.query(await repoFile('sql/proposals/remote-mcp-participation-rollback.sql'));
+    assert.equal((await admin.query("SELECT count(*)::int AS n FROM pg_proc WHERE proname LIKE 'remote_mcp_%'")).rows[0].n,0);
+  });
 
 });
