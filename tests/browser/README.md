@@ -42,6 +42,7 @@ The second command prints only new faults. It exits with 1 if there are any.
 - **Faults** are listed once, with the addresses that share them.
 - **Accessibility** is grouped by element, with the number of pages it appears on. Fix the first few and
   most of the list goes.
+- "Font" lines are not about accessibility. They are buttons that miss the site's typeface.
 - Contrast counts opacity and stacked backgrounds. Text over a picture or gradient is skipped, and the
   count is in the JSON as `unsureContrast`. A person has to look at those.
 - Tap targets leave out links inside a sentence. "With another control within 12 px" marks the ones that

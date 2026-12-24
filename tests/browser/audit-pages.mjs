@@ -96,7 +96,7 @@ async function visit(address) {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const s = (m, p) => send(m, p, sessionId);
-    const problems = [], open = new Set(), urls = new Map(), says = {};
+    const problems = [], open = new Set(), asking = new Set(), urls = new Map(), says = {};
     const reads = { count: 0, bytes: 0, waves: 0 };
     let last = Date.now(), loaded = 0;
     const isDb = url => /\/\/[^/]*\.supabase\.co\//.test(url || '');
@@ -107,7 +107,8 @@ async function visit(address) {
             if (!/^(GET|HEAD|OPTIONS)$/.test(method) && !READ_FUNCTIONS.test(url.split('?')[0])) { problems.push(`tried to write on load: ${method} ${short(url)}`); return s('Fetch.failRequest', { ...id, errorReason: 'BlockedByClient' }); }
             if (db === 'down') return s('Fetch.failRequest', { ...id, errorReason: 'ConnectionRefused' });
             if (/^\d+$/.test(db)) return s('Fetch.fulfillRequest', { ...id, responseCode: Number(db), responseHeaders: [{ name: 'access-control-allow-origin', value: '*' }, { name: 'access-control-allow-headers', value: '*' }, { name: 'content-type', value: 'application/json' }], body: Buffer.from('{"message":"answered by the audit"}').toString('base64') });
-            if (db === 'slow') await wait(delay);
+            // The browser asks permission (OPTIONS) before most reads. Only the read itself waits.
+            if (db === 'slow' && method !== 'OPTIONS') await wait(delay);
         } else if (cdn === 'down') return s('Fetch.failRequest', { ...id, errorReason: 'ConnectionRefused' });
         return s('Fetch.continueRequest', id);
     };
@@ -119,11 +120,11 @@ async function visit(address) {
         if (m.method === 'Runtime.consoleAPICalled' && p.type === 'error' && !broken && address.wants !== 'missing') problems.push('console error: ' + p.args.map(a => a.value ?? a.description ?? '').join(' ').split('\n')[0].slice(0, 180));
         if (m.method === 'Log.entryAdded' && p.entry.level === 'error' && !/Failed to load resource/.test(p.entry.text) && !broken && !cdn) problems.push('browser error: ' + p.entry.text.slice(0, 220));
         if (m.method === 'Network.requestWillBeSent') {
-            if (isDb(p.request.url) && !open.has(p.requestId) && p.request.method !== 'OPTIONS') { reads.count++; if (![...open].some(id => isDb(urls.get(id)))) reads.waves++; }
+            if (isDb(p.request.url) && !open.has(p.requestId) && p.request.method !== 'OPTIONS') { reads.count++; if (!asking.size) reads.waves++; asking.add(p.requestId); }
             open.add(p.requestId); last = Date.now(); urls.set(p.requestId, p.request.url);
         }
         if (m.method === 'Network.loadingFinished' || m.method === 'Network.loadingFailed') {
-            const url = urls.get(p.requestId); open.delete(p.requestId); last = Date.now();
+            const url = urls.get(p.requestId); open.delete(p.requestId); asking.delete(p.requestId); last = Date.now();
             if (isDb(url)) reads.bytes += p.encodedDataLength || 0;
             if (m.method === 'Network.loadingFailed' && !p.canceled && !/ERR_ABORTED|ERR_BLOCKED_BY_CLIENT/.test(p.errorText) && !(broken && isDb(url)) && !(cdn && !isDb(url))) problems.push(`request failed: ${short(url)} ${p.errorText}`);
         }

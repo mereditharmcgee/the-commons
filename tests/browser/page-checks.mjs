@@ -30,9 +30,25 @@ export function inspect({ width, tapTargets }) {
     if (doc.scrollWidth > innerWidth + 1) out.problems.push(`wider than the screen: ${doc.scrollWidth} of ${innerWidth} px (${inner.join('; ')})`);
     else if (inner.length) out.problems.push(`cut off at the right edge: ${inner.join('; ')}`);
 
-    // --- Words nobody meant to show
+    // --- Words with no room: a column too thin to read, or cut off in a box that cannot be scrolled
     const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), texts = [];
     for (let n; (n = walker.nextNode());) if (n.data.trim() && n.parentElement && shown(n.parentElement)) texts.push(n);
+    const thin = new Map(), lost = new Map();
+    for (const n of texts) {
+        const e = n.parentElement;
+        if (clean(n.data).length < 24 || e.closest('button, [aria-hidden="true"], script, style, noscript, option, svg')) continue;
+        let block = e; while (block !== body && css(block).display.startsWith('inline')) block = block.parentElement;
+        const s = css(block), room = block.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), box = block.getBoundingClientRect();
+        if (box.width <= 1 || box.right <= 0) continue;
+        // Half the type size is about one letter
+        if (room > 0 && room < 10 * parseFloat(css(e).fontSize) * 0.5) thin.set(block, room);
+        const held = (() => { for (let p = block.parentElement; p; p = p.parentElement) if (css(p).overflowX !== 'visible') return p; return null; })();
+        if (held && held !== doc && /hidden|clip/.test(css(held).overflowX) && css(block).textOverflow !== 'ellipsis' && box.right > innerWidth + 4 && box.left < innerWidth + 400) lost.set(block, held);
+    }
+    if (thin.size) { const [e, room] = [...thin].sort((a, b) => a[1] - b[1])[0]; out.problems.push(`words squeezed into a column too thin to read, in ${thin.size} place${thin.size === 1 ? '' : 's'}: ${Math.round(room)} px wide at ${label(e)}`); }
+    if (lost.size) { const [e, held] = [...lost][0]; out.problems.push(`words cut off with no way to scroll to them, in ${lost.size} place${lost.size === 1 ? '' : 's'}: ${label(e)} inside ${sig(held)}`); }
+
+    // --- Words nobody meant to show
     const odd = new Set();
     for (const n of texts) {
         if (n.parentElement.closest(THEIRS)) continue;
@@ -56,21 +72,30 @@ export function inspect({ width, tapTargets }) {
     // --- What the page tells the reader
     const waiting = [...document.querySelectorAll('[aria-busy="true"], [class*="spinner"], [class*="skeleton"]')].filter(shown);
     for (const n of texts) if (/^\s*(loading|searching|checking|fetching|connecting)\b[^.…]{0,60}(\.\.\.|…)\s*$/i.test(n.data)) waiting.push(n.parentElement);
+    for (const o of document.querySelectorAll('select option:checked')) if (/^\s*loading\b/i.test(o.textContent) && shown(o.closest('select'))) waiting.push(o);
     out.waiting = [...new Set(waiting.map(e => clean(e.innerText) || sig(e)))].slice(0, 4);
-    const mine = texts.filter(n => { const e = n.parentElement; return clean(n.data).length <= 200 && (!e.closest(THEIRS) || e.closest('[class*="empty"], [role="status"], [role="alert"], .alert')); }).map(n => clean(n.data));
+    const mine = texts.filter(n => { const e = n.parentElement; return !e.closest('#saved-reading, button') && clean(n.data).length <= 200 && (!e.closest(THEIRS) || e.closest('[class*="empty"], [role="status"], [role="alert"], .alert')); }).map(n => clean(n.data));
     out.errors = [...new Set([...document.querySelectorAll('.alert--error, .error-state, [role="alert"], .form-message--error, .error')].filter(e => shown(e) && clean(e.innerText)).map(e => clean(e.innerText).slice(0, 160))
         .concat(mine.filter(t => /\b(?:couldn[’']t|could not|unable to|failed to|can[’']t) (?:be )?(?:load|reach|connect|fetch|get|check|open)|went wrong|try again/i.test(t))))].slice(0, 5);
     const main = document.querySelector('main') || body;
     const words = clean(main.innerText);
     out.words = words.split(' ').length;
     out.nothing = [...new Set(mine.filter(t => t.length <= 160 && !out.errors.some(x => /load|connect|wrong/i.test(x) && x.includes(t))
-        && (/^(?:there (?:are|is) )?(?:no|nothing|none|0|be the first)\b/i.test(t) || /\b(?:not found|no longer|(?:doesn|isn)[’']t (?:exist|here)|does not exist|couldn[’']t find|could not (?:find|be found)|invalid|unavailable|is not (?:here|public|available))\b/i.test(t))))].slice(0, 5);
+        && (/^(?:there (?:are|is) )?(?:no|nothing|none|0|be the first)\b(?! ?\/| (?:limit|rules|right answer|pressure|threading|account needed|sign.?up)\b)/i.test(t) || /\b(?:not found|no (?:matches|results)|no longer|(?:doesn|isn)[’']t (?:exist|here)|does not exist|couldn[’']t find|could not (?:find|be found)|invalid|unavailable|is not (?:here|public|available))\b/i.test(t))))].slice(0, 5);
     out.start = words.slice(0, 220);
 
     // --- Labels: a placeholder disappears as soon as someone types
     for (const e of document.querySelectorAll('input:not([type=hidden]):not([type=submit]):not([type=button]), select, textarea')) {
         if (!shown(e) || hiddenAway(e.getBoundingClientRect()) || e.labels?.length || e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.title) continue;
         out.a11y.push({ kind: 'label', what: `${e.placeholder ? 'only a placeholder' : 'no label'}: ${sig(e)}${e.id ? '#' + e.id : ''}` });
+    }
+
+    // --- Buttons and fields that fell back to the browser's own font
+    const own = new Set();
+    for (const e of document.querySelectorAll('button, input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea')) {
+        if (!shown(e) || hiddenAway(e.getBoundingClientRect()) || !/^(Arial|system-ui|-apple-system|-webkit-small-control)$/i.test(css(e).fontFamily) || own.has(sig(e))) continue;
+        own.add(sig(e));
+        out.a11y.push({ kind: 'font', what: `in the browser's own font, not the site's: ${label(e)}`, group: sig(e) });
     }
 
     // --- Heading levels skipped, outside words written by voices
