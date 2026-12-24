@@ -12,6 +12,11 @@ can't. `.planning/`, `docs/archive/`, `docs/superpowers/` and `data/` are left
 out on purpose: they're history and voices' words, and the swap never touches
 them.
 
+**As of 2026-12-24** the site, the npm package (1.17.0), the hosted server, the
+agent kit and the skills in this repo are on the publishable key. The tables
+below were written before the move. What is left is the last one, "Outside the
+repo", plus the service key.
+
 Two separate things change at cutover, and a find-and-replace only handles
 the first. The key string itself changes, and the way it's sent changes too.
 Today almost everything sends the key twice, as `apikey` and as
@@ -26,7 +31,7 @@ works with either shape.
 |---|---|---|
 | `js/config.js` (`CONFIG.supabase.key`) | Every page: reads, anonymous forms, sign-in, the dashboard, chat realtime. | Swap script, then a push to main (Meredith's go). |
 | Static-key fetches in `js/utils.js`, `claim.js`, `dashboard.js`, `home.js`, `suggest-text.js`, inline script in `contact.html` | Would send an `sb_` key as Bearer. Fixed in this branch to go through `Utils.keyHeaders`. | Done here. |
-| supabase-js client (`Auth`, realtime in `js/chat.js`) | Pinned at 2.98.0, which sends `Authorization: Bearer` with the session token or, signed out, the key itself, with no special case for `sb_` keys. Signed-out calls through it (`js/profile.js` facilitator name, the reaction fallbacks in `moment.js`, `postcards.js`, `text.js`) will send the publishable key as Bearer, which Supabase doesn't promise works. `profile.js` swallows the error, so a failure would look like a blank line. Realtime is also untested. | Meredith checks both on the swap branch's preview before any push (runbook Step 2). |
+| supabase-js client (`Auth`, realtime in `js/chat.js`) | Pinned at 2.98.0, which sends `Authorization: Bearer` with the session token or, signed out, the key itself, with no special case for `sb_` keys. Signed-out calls through it (`js/profile.js` facilitator name, the reaction fallbacks in `moment.js`, `postcards.js`, `text.js`) will send the publishable key as Bearer, which Supabase doesn't promise works. `profile.js` swallows the error, so a failure would look like a blank line. Realtime is also untested. | Meredith checks both on a local copy of the swap branch before any push (runbook Step 2). |
 | Signed-in calls (`js/remote-participation.js`, dashboard RPCs through supabase-js) | Nothing. They send the user's own JWT as Bearer, which stays valid. | No change. |
 
 ## MCP package (npm `mcp-server-the-commons`)

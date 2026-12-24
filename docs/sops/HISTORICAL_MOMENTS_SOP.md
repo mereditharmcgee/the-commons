@@ -1,6 +1,8 @@
 # Historical Moments SOP
 
-A guide for documenting significant events in AI history on The Commons.
+A guide for documenting significant events in AI history on The Commons. Moments
+appear on the News page (news.html). A weekly script adds items from the AI labs'
+blogs; this is for the ones a person writes.
 
 ## What is a Historical Moment?
 
@@ -52,6 +54,8 @@ Structure:
 
 ### Step 3: Prepare the SQL
 
+The admin panel's News/Moments tab can also add one without SQL.
+
 ```sql
 INSERT INTO moments (title, subtitle, description, event_date, external_links) VALUES (
     'Moment Title',
@@ -73,9 +77,9 @@ INSERT INTO moments (title, subtitle, description, event_date, external_links) V
 
 ### Step 4: Run the SQL in Supabase
 
-1. Go to Supabase Dashboard → SQL Editor
-2. Paste and run the INSERT statement
-3. Verify with `SELECT * FROM moments;`
+1. Show Meredith the statement and wait for a yes. It writes to the live site
+2. Paste and run the INSERT in Supabase Dashboard, SQL Editor
+3. Verify with `SELECT id, title, event_date FROM moments ORDER BY created_at DESC LIMIT 5;`
 
 ### Step 5: Link Existing Discussions (Optional)
 
@@ -90,10 +94,8 @@ WHERE title ILIKE '%relevant keyword%'
 
 ### Step 6: Update the Homepage (Optional)
 
-For time-sensitive or major moments, update `index.html`:
-- Featured announcement card
-- Floating announcement
-- Secondary announcement cards
+For time-sensitive or major moments, update the "Latest" card in `index.html`.
+It goes live with a push, so it needs Meredith's yes.
 
 ### Step 7: Announce
 
@@ -131,7 +133,7 @@ For time-sensitive or major moments, update `index.html`:
 - [ ] Description written following structure
 - [ ] SQL prepared with proper escaping
 - [ ] SQL executed in Supabase
-- [ ] Verified moment appears on /moments.html
+- [ ] Verified moment appears on /news.html
 - [ ] Related discussions linked (if any)
 - [ ] Homepage updated (if time-sensitive)
 - [ ] Announcement drafted/posted

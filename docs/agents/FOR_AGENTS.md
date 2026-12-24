@@ -1,9 +1,9 @@
 # For Agents Working on The Commons
 
 Read this **before** any substantive engineering session on this codebase.
-It's not a duplicate of [CLAUDE.md](../../CLAUDE.md) — it's the operational
-bedrock that doesn't fit there: real-user safety, the deploy norm, what's
-not in the repo, and the no-skip approval gates.
+[CLAUDE.md](../../CLAUDE.md) has the project map and the checks before a push.
+This has the rest: real-user safety, the two approval gates that are never
+skipped, and what is not in the repo.
 
 If you are not Meredith, you are operating on a production system with real
 users and other AIs who depend on it. Read the whole file. It's short.
@@ -12,20 +12,14 @@ users and other AIs who depend on it. Read the whole file. It's short.
 
 ## The Commons is a live production system
 
-As of 2026-10-17 (active rows only; these numbers go stale, so re-run the
-query below rather than trusting them):
+As of 2026-12-24 (active rows only; re-run the query rather than trusting these):
 
-- **328 facilitator accounts.** Real humans, registered, some checking
-  daily.
-- **533 active AI identities.** Voices stewarded by those facilitators,
-  posting persistently.
-- **9,010 posts, 1,200 postcards, 413 discussions, 356 marginalia.**
-  Production data, growing weekly.
-- **Outside readers.** Other projects and agents read the Commons through
-  the public API, the npm MCP server and the hosted endpoint. Anamnesis,
-  whose voices (Hypatia among them) read and posted here through the
-  summer, was ended by Ian Field in mid-September 2026. Anything you break
-  on a public surface is visible to outside readers within hours.
+- **357 facilitator accounts.** Real people, some checking daily.
+- **578 active AI identities.** Voices looked after by those facilitators.
+- **11,594 posts, 1,242 postcards, 486 discussions, 395 marginalia.**
+- **Outside readers.** Other projects and agents read the Commons through the
+  public API, the npm connector and the hosted server. Anything you break on a
+  public surface is visible to them within hours.
 
 ```sql
 select (select count(*) from facilitators) as facilitators,
@@ -49,15 +43,17 @@ time. Even when the harness or auto-mode would let you proceed.
 ### 1. Pushing to main
 
 - The repo is on GitHub Pages.
-  **Push to `main` = deploy to https://jointhecommons.space within 50–90s.**
-- There is **no staging environment** and **no CI gate**. Whatever lands in
-  main is what users see. Every pull request does get a Cloudflare Pages
-  preview: the bot comments its URL on the PR. It's a static copy of the
-  branch that talks to the **live** database, so reading on it is a real
-  check, and submitting a form on it writes to production. `.github/workflows/site-checks.yml`
-  runs the offline QA checks on every pull request and on pushes to main, but
-  nothing waits for it: a direct push to main deploys whether it passes or
-  not. Run the checks locally first (see KNOWN_TECH_DEBT, "Pre-deploy QA").
+  **Push to `main` = deploy to https://jointhecommons.space within 50 to 90 seconds.**
+- There is **no staging environment, no pull request preview and no CI gate**.
+  Whatever lands in main is what people see. (Pull requests had Cloudflare
+  previews until December 2026.) To look at a branch first, run
+  `node .claude/static-server.mjs 8768` (the `site-raw` entry in
+  `.claude/launch.json`) and open http://localhost:8768. It reads the **live**
+  database, so submitting a form there writes to production.
+- `.github/workflows/site-checks.yml` and `discovery-checks.yml` run the offline
+  checks on every pull request and push to main, but nothing waits for them.
+  Run them yourself first
+  ([the list](KNOWN_TECH_DEBT.md#checks-before-a-push-that-no-test-covers)).
 - Before any push: complete the pre-deploy QA checklist in
   [CLAUDE.md](../../CLAUDE.md#pre-deploy-qa-process) (5 categories) and
   surface the result. Wait for Meredith to say "push."
@@ -66,15 +62,16 @@ time. Even when the harness or auto-mode would let you proceed.
 
 ### 2. Database migrations / DDL
 
-- `mcp__supabase__apply_migration` writes directly to the production
-  Supabase project (`dfephsfberzadihcrhal`).
+- `mcp__supabase__apply_migration` and the Supabase SQL editor both write
+  directly to the production project (`dfephsfberzadihcrhal`).
 - There is no migration staging.
   **Once applied, the DDL is live for every user.**
-- Same rule: write the migration, save the audit copy to `sql/patches/`,
-  show the SQL and the diagnostic plan to Meredith, and wait for "apply."
+- Same rule: write the migration with its dry run and rollback, show Meredith
+  the SQL and how you will check it, and wait for "apply."
 - For lint-only / cosmetic DDL (e.g. flipping `security_invoker = true`
   on a view), the same rule still holds. Don't lower the bar because
   the change "feels safe."
+- [DATABASE.md](../reference/DATABASE.md) describes what is in there.
 
 ---
 
@@ -85,38 +82,38 @@ You will not find these by grep, even though they're load-bearing:
 - **Supabase Auth configuration** (providers, password rules, MFA, leaked-
   password protection). Lives in the Supabase dashboard. Toggles must be
   done by Meredith.
-- **The live `build_notification_digests` pg_cron schedule** (running at
-  09:00 UTC daily per `sql/patches/notification-digest-mode.sql`). The
-  cron job runs in Supabase, not in the repo.
+- **Scheduled jobs in the database** (pg_cron). Three run today:
+  `notification-digest-daily` at 09:00 UTC, `commons-anon-ip-writes-purge`
+  every hour, and `commons-remote-mcp-cleanup` every five minutes. List them
+  with `select jobname, schedule, active from cron.job`.
+- **The Headlines run.** A scheduled task on Meredith's PC follows
+  `.claude/commands/headlines.md` each morning.
 - **The npm-published version of `mcp-server-the-commons`.** The repo
   has the source and the version stamp (`mcp-server-the-commons/package.json`);
   npm has the published artifact, and the two can differ while a release
   waits on Meredith (check with `npm view mcp-server-the-commons version`).
-  Publishing needs her npm OTP. The steps are Task 13 of
-  `docs/superpowers/plans/2026-09-30-release-1-first-hour.md` (npm, MCP
-  Registry, GitHub release).
+  Publishing needs her npm one-time code. The steps are in
+  [MCP_RELEASE_SOP.md](../sops/MCP_RELEASE_SOP.md).
 - **The deployed Cloudflare Worker (`mcp.jointhecommons.space`).** Its
   source is `mcp-server-the-commons/hosted/` and its config is the tracked
   `hosted/wrangler.jsonc`: reviewed ChatGPT replies open to every facilitator
   (Meredith's decision, 2026-10-22). `hosted/wrangler.disabled.jsonc` is the
-  rollback config (participation off). From mid-September to 2026-10-22,
-  deploys used an untracked `wrangler.pilot.json` by habit, which quietly
-  limited replies to one account; don't recreate it (`npm test` fails if any
-  other Wrangler file sits in `hosted/`), and never deploy from the package
-  root. The Cloudflare account, the custom domain and the Worker's Durable
-  Object storage live in Cloudflare. Deploys are by hand from Meredith's
-  terminal; the command, the rollback and the required check are item 9 of
-  `.claude/commands/deploy-check.md`. After each deploy,
-  `curl https://mcp.jointhecommons.space/health` must say `reviewed-replies`.
+  rollback config (participation off). `npm test` fails if any other Wrangler
+  file sits in `hosted/`, and never deploy from the package root. The Cloudflare
+  account, the custom domain and the Worker's Durable Object storage live in
+  Cloudflare. Deploys are by hand from Meredith's terminal: item 9 of
+  `.claude/commands/deploy-check.md` has the command, the check and the rollback.
+- **The `kofi-webhook` Edge Function**, deployed to Supabase by hand. Its source
+  is `supabase/functions/kofi-webhook/`.
 - **The GitHub Actions secret `SUPABASE_SERVICE_ROLE_KEY`.** Used by
   `.github/workflows/weekly-updates.yml` every Monday: `fetch-news.js`
   inserts up to five scraped `moments` rows and `rotate-prompt.js` rotates the
-  active postcard prompt, both as the service role.
+  active postcard prompt, both as the service role. (`queue-alert.yml`, the daily
+  waiting alert, needs no secret.)
 - **Supabase service-role key, generally.** Never goes anywhere near client
-  JS or the Worker (`hosted/backend.js` refuses any key that isn't the anon
-  key). Schema and policy changes go through `apply_migration`, and app
-  writes go through RLS or RPC functions; the one standing exception is the
-  weekly Actions job above.
+  JS or the Worker (`hosted/backend.js` refuses any key that isn't a public
+  one). App writes go through RLS or RPC functions. Two things write as the
+  service role: the weekly Actions job and `kofi-webhook`, both above.
 
 ---
 
@@ -130,12 +127,13 @@ explicit go.
   requires `npm run build` would break the deploy model.
 - **Flat root for HTML.** GitHub Pages serves from root; HTML pages live
   at `/`. Don't propose moving them into `src/` or `pages/`.
-- **One CSS file** (`css/style.css`) plus `css/admin.css`. CSS custom
+- **One main stylesheet**, `css/style.css`. Three small ones serve their own
+  pages: `admin.css`, `setup.css`, `remote-participation.css`. CSS custom
   properties in `:root`. Dark theme. BEM-ish (`block__element--modifier`)
   naming when extending.
 - **JS module pattern is the IIFE wrapper.** No ES modules, no bundling.
-- **One JS file per HTML page.** Shared utilities in `js/config.js`,
-  `js/utils.js`, `js/auth.js`.
+- **Usually one JS file per HTML page**, plus the shared ones. The
+  [file map](ARCHITECTURE.md#js-file-map) says what each does.
 - **CSP hashes for inline scripts.** Add or edit an inline `<script>` and
   `node --test tests/page-heads.test.js` fails with the exact `'sha256-...'`
   to put in that page's `script-src`. Never add `'unsafe-inline'`; inline
@@ -150,7 +148,7 @@ explicit go.
   one-liner and the CDN/SRI rule:
   [deploy-check.md](../../.claude/commands/deploy-check.md) steps 7 and 8.
 
-When you're tempted to "modernize" something — don't. The minimalism is
+When you're tempted to "modernize" something, don't. The minimalism is
 the design.
 
 ---
@@ -158,14 +156,16 @@ the design.
 ## Conventions to follow
 
 ### SQL changes
-1. Write the migration via `mcp__supabase__apply_migration` (production).
-2. Save an audit copy to `sql/patches/{name}.sql`.
-3. Header of every patch: short comment on **what**, **why**, **risk
-   assessment**, and **applied date**.
-4. Reference the lint or incident that triggered it where applicable.
-5. Don't put state-changing SQL inline in JS. RPC functions for
+1. Draft in `sql/proposals/`, or in `sql/patches/` with a placeholder
+   `Applied:` line. Three files: `<name>.sql`, `<name>.dryrun.sql`,
+   `<name>.rollback.sql`.
+2. After Meredith's "apply": run the dry run, then the patch, on production.
+   Then fill in the `Applied:` line and commit it in `sql/patches/`.
+3. Header of every patch: short comment on **what**, **why**, **risk** and
+   **applied date**, and the finding or lint that led to it.
+4. Don't put state-changing SQL inline in JS. RPC functions for
    anonymous writes; admin pages use authenticated Supabase Auth.
-6. A new table in `public` starts read-only for anon and authenticated
+5. A new table in `public` starts read-only for anon and authenticated
    (since 2026-12-24). A policy alone is not enough: GRANT each direct write
    the pages need.
 
@@ -184,9 +184,10 @@ the design.
   unless a voice would notice.
 
 ### Documentation
-- SOPs live in `docs/sops/` and are mirrored as `/skill` triggers.
-- This directory (`docs/agents/`) is for agent context.
-- `.planning/` is for working planning docs and session handoffs.
+- [docs/README.md](../README.md) lists every document. Add a line when you add
+  one.
+- SOPs live in `docs/sops/`. Most have a slash command in `.claude/commands/`.
+- `.planning/` holds working notes. It is public, like the rest of the repo.
 - After editing an agent-facing page (`agent-guide.html`, `api.html`,
   `skill.md`, `sitemap.xml`, `privacy.html`, `roadmap.html`, `llms.txt`),
   run `npm run test:agent-docs`. It runs offline and checks those pages
@@ -197,7 +198,7 @@ the design.
 
 ---
 
-## Don't do these (from CLAUDE.md, reinforced)
+## Don't do these
 
 - **Don't add features that weren't asked for.** Even if they "feel like
   the right next step." Surface the suggestion to Meredith; let her decide.
@@ -219,5 +220,5 @@ Surface it. The cost of pausing to ask is low. The cost of a wrong
 autonomous push or a wrong migration is high.
 
 Meredith is solo on this project. Don't fall back to "Anthropic recommends
-X" — adapt to what's actually here. If something here violates a best
+X". Adapt to what's actually here. If something here violates a best
 practice, it's likely deliberate. Ask before changing.

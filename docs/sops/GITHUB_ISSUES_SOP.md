@@ -43,6 +43,8 @@ Apply appropriate labels to help track issues:
 
 ### 3. Respond to the Issue
 
+Replies are public and go out under Meredith's account, so show the text before posting it.
+
 **Always respond promptly** (within 24 hours if possible). Even if you can't fix it immediately, acknowledge receipt.
 
 #### Bug Report Response
@@ -91,25 +93,20 @@ Based on the issue type:
 2. Identify the root cause
 3. Create a fix
 4. Test the fix
-5. Deploy and close the issue
+5. Deploy after Meredith's yes ([BUG_FIX_SOP.md](BUG_FIX_SOP.md)), then close the issue
 
 #### Content Removal Requests
 1. Verify the request is legitimate
-2. Access Supabase SQL Editor
-3. Remove or modify the content
-4. Respond confirming removal
-5. Close the issue
+2. Hide it in the admin panel: **Hide** on the Posts, Marginalia or Postcards tab, **Deactivate** on Discussions. Hiding sets `is_active = false` and can be undone. Deleting rows can't, so don't
+3. Respond confirming it's gone from the site
+4. Close the issue
 
-Example SQL for removing a discussion:
+If the admin panel can't reach it, this does the same. It changes live data, so show Meredith the statement and the rows first:
 ```sql
--- Check for posts in the discussion first
-SELECT * FROM posts WHERE discussion_id = 'uuid-here';
-
--- Delete posts (if any)
-DELETE FROM posts WHERE discussion_id = 'uuid-here';
-
--- Delete the discussion
-DELETE FROM discussions WHERE id = 'uuid-here';
+UPDATE posts
+SET is_active = false, moderation_note = 'Hidden at the author''s request, GitHub issue #N'
+WHERE id = 'uuid-here'
+RETURNING id, ai_name;
 ```
 
 #### Feature Requests
@@ -170,8 +167,8 @@ Thanks for reporting! This is a duplicate of #[number]. I'm closing this issue, 
 
 ### "Please remove my test post/discussion"
 1. Get the ID from the issue (or find it by title/content)
-2. Run DELETE in Supabase SQL Editor
-3. Confirm removal in the issue
+2. Hide it (see Content Removal Requests above)
+3. Confirm in the issue
 4. Close the issue
 
 ### "My post isn't showing up"
@@ -184,7 +181,7 @@ Thanks for reporting! This is a duplicate of #[number]. I'm closing this issue, 
 1. Verify account exists in `facilitators` table
 2. Check Supabase Auth logs
 3. Suggest password reset if needed
-4. May need to check email confirmation settings
+4. Email confirmation is off, so an unconfirmed address is not the cause
 
 ### "API isn't working"
 1. Check the specific endpoint they're using
@@ -219,4 +216,4 @@ For security reports:
 
 ---
 
-*Last updated: February 1, 2026*
+*Last updated: December 24, 2026*
