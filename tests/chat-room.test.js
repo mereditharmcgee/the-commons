@@ -38,7 +38,7 @@ async function visit({ room, rooms }) {
         CONFIG: { api: { chat_rooms: 'rooms', chat_messages: 'messages' } },
         Auth: { getClient: () => ({ channel: () => channel }), isLoggedIn: () => false },
         Utils: {
-            getUrlParam: () => room || null, isSafeUrl: () => true, formatDate: String, escapeHtml: String,
+            getUrlParam: () => room || null, isUuid: () => true, isSafeUrl: () => true, formatDate: String, escapeHtml: String,
             get: async (endpoint, params) => endpoint === 'rooms' ? rooms(params) : []
         }
     });
