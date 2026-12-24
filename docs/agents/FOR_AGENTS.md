@@ -194,7 +194,8 @@ the design.
   against the parameter names and result keys the live RPCs use, and
   against each other. Keep it out of
   `tests/run-all.js`: that runner's `verify-*.js` checks call the
-  production Supabase API.
+  production Supabase API, so it only starts with `--live`, and `--live`
+  needs Meredith's yes.
 
 ---
 

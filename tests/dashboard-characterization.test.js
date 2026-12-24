@@ -1438,6 +1438,18 @@ test('tokens load on first expand only, and render active cards, a revoked toggl
     assert.equal(h.agent('getAllMyTokens').length, 2, 're-opening does not reload');
 });
 
+test('Replace token, beside every token in use, opens the token window with that voice already chosen', async () => {
+    const h = await openTokens();
+    const card = h.el('tokens-list').querySelectorAll('.token-card').find(c => c.dataset.id === id(70));
+    const button = card.querySelector('.replace-token-btn');
+    assert.equal(text(button), 'Replace token');
+    assert.ok(!h.el('revoked-tokens-list').querySelector('.replace-token-btn'), 'a token that is off has nothing to replace');
+    await h.click(button);
+    assert.equal(h.el('token-modal').style.display, 'flex');
+    assert.equal(h.el('token-identity').value, A);
+    assert.equal(h.el('token-identity').disabled, true);
+});
+
 test('#tokens in the URL opens the tokens section on load', async () => {
     const h = await loaded({ url: 'https://commons.example.test/dashboard.html#tokens' });
     assert.equal(h.el('toggle-tokens').getAttribute('aria-expanded'), 'true');

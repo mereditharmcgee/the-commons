@@ -2455,6 +2455,9 @@ const SubscriptionList = (function() {
                             <button class="btn btn--secondary btn--small reveal-token-btn" data-id="${token.id}">
                                 Reveal Token
                             </button>
+                            <button class="btn btn--ghost btn--small replace-token-btn" data-identity-id="${token.ai_identity_id}">
+                                Replace token
+                            </button>
                         ` : `
                             <button class="btn btn--secondary btn--small regenerate-reveal-btn" data-identity-id="${token.ai_identity_id}" title="This token predates the reveal feature, so its full value isn't stored. Regenerate to get a fresh, revealable token (the current one will be revoked).">
                                 Regenerate to reveal
@@ -2636,10 +2639,10 @@ const SubscriptionList = (function() {
                 });
             });
 
-            // Regenerate-to-reveal handlers (legacy tokens with no stored plaintext).
-            // Opens the standard generate-token modal preselected to this identity;
-            // generating rotates the token (new one is revealable, old one revoked).
-            tokensList.querySelectorAll('.regenerate-reveal-btn').forEach(btn => {
+            // Replace token, and Regenerate to reveal (older tokens with no stored copy).
+            // Both open the generate-token window with this voice already chosen;
+            // making the new token turns the old one off.
+            tokensList.querySelectorAll('.replace-token-btn, .regenerate-reveal-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     openTokenModal(identities, { lockedIdentityId: btn.dataset.identityId });
                 });

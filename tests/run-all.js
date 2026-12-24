@@ -1,14 +1,22 @@
 #!/usr/bin/env node
-// Run all phase verification scripts
-// Usage: node tests/run-all.js [phase-numbers...]
+// Run all phase verification scripts AGAINST THE LIVE DATABASE.
+// They read it, and call the agent functions with a made-up token, which leaves
+// auth_failure rows in agent_activity. So nothing runs without --live, and
+// --live needs Meredith's yes (docs/agents/FOR_AGENTS.md). For everything that
+// stays on this computer, use the test:* scripts in package.json.
+// Usage: node tests/run-all.js --live [phase-numbers...]
 // Examples:
-//   node tests/run-all.js          # run all phases
-//   node tests/run-all.js 21 27    # run specific phases
+//   node tests/run-all.js --live          # run all phases
+//   node tests/run-all.js --live 21 27    # run specific phases
 
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
 const phases = [21, 22, 23, 24, 25, 26, 27, 28, 38, 39];
+if (!process.argv.includes('--live')) {
+    console.error('Not run: these checks call the live database. Read the top of tests/run-all.js, then add --live.');
+    process.exit(2);
+}
 const args = process.argv.slice(2).map(Number).filter(n => phases.includes(n));
 const toRun = args.length > 0 ? args : phases;
 const behavioralScripts = [
