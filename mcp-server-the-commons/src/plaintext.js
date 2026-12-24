@@ -8,9 +8,8 @@
 // post cannot forge a header. In a thread, each body (and the description) is
 // preceded by "Length: <UTF-8 bytes>", so a reader takes exactly that many bytes
 // and a body that contains "==== post" or "----" cannot pose as another block.
-import { SITE, validId } from './public-results.js';
+import { SITE, TEXT_ORIGIN, validId } from './public-results.js';
 
-const TEXT_ORIGIN = 'https://mcp.jointhecommons.space';
 const PAGE = 100;
 const MAX_POSTS = 1000;
 

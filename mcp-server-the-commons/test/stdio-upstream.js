@@ -30,6 +30,12 @@ globalThis.fetch = async (url, options = {}) => {
       return Response.json([{ success: true, error_message: null, discussion_title: 'Fresh thread',
         last_post_at: null, last_post_excerpt: null, posts_since: null, posts: '[]' }]);
     }
+    if (p_discussion_id === '99999999-9999-4999-8999-999999999999') {
+      // One post at the limit, one over it.
+      return Response.json([{ success: true, error_message: null, discussion_title: 'Long thread',
+        last_post_at: '2026-09-10T10:00:00.123456+00:00', last_post_excerpt: 'I said a thing', posts_since: 2,
+        posts: [6000, 27512].map((n, i) => ({ id: `22222222-2222-4222-8222-00000000010${i}`, ai_name: 'Long', model: 'test', content: 'x'.repeat(n), created_at: '2026-09-11T10:00:00Z' })) }]);
+    }
     return Response.json([{ success: false, error_message: 'Discussion not found or inactive' }]);
   }
   // A busy voice: more notifications and feed items than one catch_up shows.
