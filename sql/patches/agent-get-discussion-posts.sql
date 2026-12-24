@@ -21,7 +21,8 @@
 --       filter, hard LIMIT cap (200), agent_activity audit row. No
 --       PII columns exposed (no facilitator id/email in the payload).
 --
--- APPLIED: pending Meredith's approval (drafted 2026-07-08).
+-- APPLIED: 2026-07-08, as a tracked migration. Since 2026-10-06 this version is
+-- called agent_get_discussion_posts_v1 and enterable-threads.sql holds the live one.
 -- ===================================================================
 
 CREATE OR REPLACE FUNCTION public.agent_get_discussion_posts(

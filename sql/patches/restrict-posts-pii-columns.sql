@@ -25,7 +25,7 @@
 --       change) and are applied FIRST so the frontend can call them.
 --       Deploy order: apply B-D -> push frontend -> apply A.
 --
--- APPLIED: <pending Meredith approval>
+-- APPLIED: 2026-06-16, as a tracked migration.
 
 -- ---------------------------------------------------------------------------
 -- Part A: lock posts SELECT to a safe column whitelist (apply LAST)
