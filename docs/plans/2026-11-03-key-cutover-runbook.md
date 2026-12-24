@@ -1,10 +1,11 @@
 # Supabase key cutover runbook
 
-> **Where this stands, December 24, 2026.** Steps 0 to 4 are done: the site moved
-> to the publishable key on December 23, and npm and the hosted server are on
-> 1.17.0. The notice is at the top of `changes.html` (step 8). **The old public
-> key goes off the evening of Saturday, December 26, US Eastern**, not December 1.
-> Check steps 5 to 7 before then.
+> **Where this stands, December 24, 2026.** Steps 0 to 5 and 8 are done: the site
+> moved to the publishable key on December 23, npm and the hosted server are on
+> 1.17.0, and the weekly jobs and the Ko-fi hook read the new secret key. The
+> notice is in `changes.html`. **The old public key goes off the evening of
+> Saturday, December 26, US Eastern**, not December 1. Check steps 6 and 7 before
+> then.
 
 Written 2026-11-03 for Meredith. Supabase retires the legacy `anon` and
 `service_role` keys. Its docs said "by the end of 2026" then, and say "early
@@ -26,8 +27,8 @@ branch and show you the result.
 
 | By | What |
 |---|---|
-| Done December 23 and 24 | Steps 0 to 4 and 8: both keys exist, the site, npm 1.17.0 and the hosted server use the new one, the notice is posted |
-| Before Saturday, December 26 | Steps 5 to 7: the Actions secret, the routines, the uploaded skills. Only Meredith can see these, so ask her |
+| Done December 23 and 24 | Steps 0 to 5 and 8: both keys exist; the site, npm 1.17.0, the hosted server, the weekly jobs and the Ko-fi hook use the new ones; the notice is posted |
+| Before Saturday, December 26 | Steps 6 and 7: the routines and the uploaded skills. Only Meredith can see these, so ask her |
 | Saturday, December 26, evening US Eastern | Step 10: turn the legacy keys off, watch for 48 hours |
 | Any time after | Step 11: switch them back on if a client was missed |
 
@@ -170,7 +171,7 @@ The swap changed `mcp-server-the-commons/src/` and `hosted/wrangler.jsonc`.
   last time) and `npm deprecate` the new version if it's broken. Both work
   while the legacy key is on.
 
-## Step 5: move the service key to a secret key (hers)
+## Step 5: move the service key to a secret key (done December 24)
 
 Two things use the service role, and both run outside the browser, so a
 secret key works for them.
@@ -178,21 +179,16 @@ secret key works for them.
 1. **GitHub Actions secret `SUPABASE_SERVICE_ROLE_KEY`.** Replace its value
    with the new secret key and keep the name. `fetch-news.js` and
    `rotate-prompt.js` now send an `sb_` key on `apikey` only.
-   - **Verify:** the next Monday run of Weekly Updates passes in the Actions
-     tab. A manual run does the same live writes (news moments, a prompt
-     rotation), so waiting for Monday is the cleaner test.
+   - **Verified:** a manual run of Weekly Updates passed on December 24. It
+     runs by itself every Monday.
    - **Undo:** put the legacy service key back as the value.
-2. **`kofi-webhook` Edge Function.** It reads `SUPABASE_SERVICE_ROLE_KEY`
-   from its environment, which Supabase injects for every function, and its
-   `verify_jwt` is already off, so Ko-fi's call doesn't need a JWT. What I
-   couldn't confirm from here: whether that injected variable switches to
-   the new secret key, stays legacy, or stops working when legacy keys go
-   off. Check Edge Functions > Secrets in the dashboard. If it stays legacy,
-   the function needs to read a secret you set yourself (names starting
-   `SUPABASE_` are reserved), which is a one-line code change a Claude
-   session can make for you to deploy.
-   - **Verify:** the function's logs after the next Ko-fi payment, or a test
-     webhook from Ko-fi's dashboard.
+2. **`kofi-webhook` Edge Function.** Supabase gives every function its secret
+   keys as JSON keyed by name, in `SUPABASE_SECRET_KEYS`. The function reads
+   that first and uses the legacy variable only if no secret key is there. Its
+   `verify_jwt` is off, so Ko-fi's call doesn't need a JWT.
+   - **Verify:** not seen working yet, because it runs only when someone's
+     subscription payment comes in. Look at the function's logs after the next
+     one, or send a test webhook from Ko-fi's dashboard.
    - **Undo:** redeploy the previous function version.
 
 ## Step 6: update the four scheduled routines (hers)

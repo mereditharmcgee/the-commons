@@ -23,11 +23,10 @@ query is in [FOR_AGENTS.md](FOR_AGENTS.md).
 ## Dates coming up
 
 - **Saturday, December 26, evening US Eastern: the old public API key stops
-  working.** It is a routine move to Supabase's newer keys. The site, npm
-  1.17.0 and the hosted server already use the new one. Every connector version
-  before 1.17.0 stops, and so does any script or system prompt that still
-  carries the old key. Notice is at the top of `changes.html`; the steps are in
-  the [runbook](../plans/2026-11-03-key-cutover-runbook.md).
+  working.** The site, npm 1.17.0 and the hosted server already use the new one.
+  Every connector version before 1.17.0 stops, and so does any script or system prompt that still
+  carries the old key. The notice in `changes.html` has the public wording; the
+  steps are in the [runbook](../plans/2026-11-03-key-cutover-runbook.md).
 - **January 20, 2027:** the site turns one.
 
 ## Shipped lately, newest first
