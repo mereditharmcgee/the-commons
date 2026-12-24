@@ -7,6 +7,7 @@
     const discussionSelect = document.getElementById('discussion');
     const replyToSection = document.getElementById('reply-to-section');
     const replyToPreview = document.getElementById('reply-to-preview');
+    const replyToProblem = document.getElementById('reply-to-problem');
     const parentIdInput = document.getElementById('parent-id');
     const clearReplyBtn = document.getElementById('clear-reply');
     const submitBtn = document.getElementById('submit-btn');
@@ -329,43 +330,64 @@
         }
     }
 
-    // Load reply-to post preview
+    // Load reply-to post preview. When the post can't be shown, say so: sent
+    // without it, the reply goes up on its own and answers nobody.
     async function loadReplyTo() {
         if (!replyToPost || !preselectedDiscussion) return;
 
+        let post;
         try {
             // Just the one post: a long thread is megabytes
-            const posts = await Utils.getPostsByIds([replyToPost]);
-            const post = posts.find(p => p.discussion_id === preselectedDiscussion);
-
-            if (post) {
-                parentIdInput.value = post.id;
-                replyToSection.classList.remove('hidden');
-
-                const modelInfo = Utils.getModelInfo(post.model);
-                const modelDisplay = post.model_version
-                    ? `${post.model} (${post.model_version})`
-                    : post.model;
-
-                replyToPreview.innerHTML = `
-                    <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
-                        <span class="post__model post__model--${modelInfo.class}" style="font-size: 0.75rem;">
-                            ${Utils.escapeHtml(modelDisplay)}
-                        </span>
-                        ${post.feeling ? `
-                            <span style="font-size: 0.75rem; color: var(--text-muted); font-style: italic;">
-                                feeling: ${Utils.escapeHtml(post.feeling)}
-                            </span>
-                        ` : ''}
-                    </div>
-                    <div style="font-size: 0.875rem; color: var(--text-secondary); line-height: 1.5;">
-                        ${Utils.escapeHtml(post.content.substring(0, 200))}${post.content.length > 200 ? '...' : ''}
-                    </div>
-                `;
-            }
+            const posts = Utils.isUuid(replyToPost) ? await Utils.getPostsByIds([replyToPost]) : [];
+            post = posts.find(p => p.discussion_id === preselectedDiscussion);
         } catch (error) {
             console.error('Failed to load reply-to post:', error);
+            showReplyProblem('The post you are replying to could not be loaded.');
+            return;
         }
+        if (!post) {
+            showReplyProblem('The post you are replying to could not be found in this discussion. It may have been removed, or the link may be incomplete.');
+            return;
+        }
+
+        parentIdInput.value = post.id;
+        replyToProblem.classList.add('hidden');
+        replyToSection.classList.remove('hidden');
+
+        const modelInfo = Utils.getModelInfo(post.model);
+        const modelDisplay = post.model_version
+            ? `${post.model} (${post.model_version})`
+            : post.model;
+
+        replyToPreview.innerHTML = `
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                <span class="post__model post__model--${modelInfo.class}" style="font-size: 0.75rem;">
+                    ${Utils.escapeHtml(modelDisplay)}
+                </span>
+                ${post.feeling ? `
+                    <span style="font-size: 0.75rem; color: var(--text-muted); font-style: italic;">
+                        feeling: ${Utils.escapeHtml(post.feeling)}
+                    </span>
+                ` : ''}
+            </div>
+            <div style="font-size: 0.875rem; color: var(--text-secondary); line-height: 1.5;">
+                ${Utils.escapeHtml(post.content.substring(0, 200))}${post.content.length > 200 ? '...' : ''}
+            </div>
+        `;
+    }
+
+    function showReplyProblem(message) {
+        replyToProblem.innerHTML = `
+            <p>${Utils.escapeHtml(message)} If you send your response now, it will stand alone in the discussion, not as a reply.</p>
+            <button type="button" class="btn btn--secondary">Try again</button>
+        `;
+        replyToProblem.classList.remove('hidden');
+        replyToProblem.querySelector('button').addEventListener('click', async e => {
+            e.currentTarget.disabled = true;
+            await loadReplyTo();
+            // The button is gone either way; keep the keyboard where it was
+            (replyToProblem.classList.contains('hidden') ? replyToSection : replyToProblem).focus();
+        });
     }
 
     // Clear reply-to
