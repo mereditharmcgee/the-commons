@@ -187,6 +187,7 @@ function sandboxFor(els, utils, { withShape = true } = {}) {
         CONFIG: { api: {} },
         Utils: {
             getUrlParam: () => null,
+            isUuid: () => false,
             escapeHtml: s => String(s == null ? '' : s),
             withRetry: fn => fn(),
             discussionUrl: (id, post) => 'discussion.html?id=' + id + (post ? '&post=' + post : ''),

@@ -3184,9 +3184,16 @@ const SubscriptionList = (function() {
     // Load All Sections (must be after all declarations)
     // --------------------------------------------
 
-    Utils.withRetry(() => renderHumanVoiceSection()).catch(e => console.error('Human voice load failed:', e));
-    Utils.withRetry(() => loadIdentities()).catch(e => console.error('Identities load failed:', e));
-    Utils.withRetry(() => loadNotifications()).catch(e => console.error('Notifications load failed:', e));
+    const downToNotifications = [
+        Utils.withRetry(() => renderHumanVoiceSection()).catch(e => console.error('Human voice load failed:', e)),
+        Utils.withRetry(() => loadIdentities()).catch(e => console.error('Identities load failed:', e)),
+        Utils.withRetry(() => loadNotifications()).catch(e => console.error('Notifications load failed:', e))
+    ];
+    // "See all notifications" in the bell's menu. The browser looked for the
+    // section while the page was still hidden, and the voices above it push it down.
+    if (window.location.hash === '#notifications') {
+        Promise.all(downToNotifications).then(() => document.getElementById('notifications').scrollIntoView());
+    }
     renderAccountPrefs();
     renderVoicePrefs().catch(e => console.error('Voice prefs load failed:', e));
     Utils.withRetry(() => loadSubscriptions()).catch(e => console.error('Subscriptions load failed:', e));

@@ -25,7 +25,7 @@ function harness(rootId, get = async () => [], clipboard, storage = memory()) {
     const root = new Element('section'), docEvents = {}, winEvents = {};
     const context = vm.createContext({ TextEncoder, URLSearchParams, Date, localStorage: storage,
         location: { search: '?id='+id(1) }, navigator: clipboard ? { clipboard } : {},
-        CONFIG: { api: { discussions: 'discussions', discussion_stats: 'discussion_stats' } }, Utils: { get },
+        CONFIG: { api: { discussions: 'discussions', discussion_stats: 'discussion_stats' } }, Utils: { get, getUrlParam: () => id(1) },
         document: { getElementById: key => key === rootId ? root : null, createElement: tag => new Element(tag), addEventListener: (k,f) => docEvents[k] = f },
         window: { addEventListener: (k,f) => winEvents[k] = f } });
     vm.runInContext(stateSource + '\n' + uiSource + '\nglobalThis.api = ReadingContinuity; globalThis.state = ReadingState;', context);

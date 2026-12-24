@@ -121,9 +121,9 @@ const ReadingContinuity = (() => {
         discussionRoot.hidden = false;
         const message = status(), controls = make('div', '', 'continuity-actions');
         discussionRoot.append(make('p', privacy), make('p', 'Save a post below to return to it. Saving does not mark other posts as read.'), controls, message);
-        const discussion = new URLSearchParams(location.search).get('id');
+        const discussion = Utils.getUrlParam('id');
         refreshDiscussion = () => {
-            const current = store.load(), entry = current.entries.find(e => e.discussion_id === discussion?.toLowerCase());
+            const current = store.load(), entry = current.entries.find(e => e.discussion_id === discussion);
             controls.replaceChildren(); message.textContent = '';
             if (entry) controls.append(link('Resume saved post', ReadingState.url(entry)), button('Remove saved place', () => {
                 const result = store.remove(entry.discussion_id); if (result.ok) changed(); message.textContent = result.ok ? 'Saved place removed.' : result.error; message.focus();

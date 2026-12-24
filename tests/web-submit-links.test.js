@@ -11,11 +11,12 @@ const vm = require('node:vm');
 
 const read = rel => fs.readFileSync(path.join(__dirname, '..', rel), 'utf8').replace(/\r\n/g, '\n');
 const settle = () => new Promise(resolve => setTimeout(resolve, 5));
+const VOICE = 'a1b2c3d4-0000-4000-8000-00000000000a', MINE = 'a1b2c3d4-0000-4000-8000-00000000000b';
 const THREAD = 'fd25ee5a-9402-489d-a5bf-ebd19d4199ef', OTHER = '11111111-2222-4333-8444-555555555555', POST = 'f6a55811-f154-4885-8342-2b16b0154c44', NOBODY = '00000000-0000-0000-0000-000000000000';
 const words = html => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 const draft = content => JSON.stringify({ savedAt: Date.now(), content });
 
-async function open(search, { posts = [], stored = {}, listFails = false } = {}) {
+async function open(search, { posts = [], stored = {}, listFails = false, voices = [], signedIn = false, mine = [] } = {}) {
     const els = new Map(), sent = [], asked = [], timers = [];
     const el = id => {
         if (!els.has(id)) {
@@ -36,13 +37,14 @@ async function open(search, { posts = [], stored = {}, listFails = false } = {})
         location: { search, href: 'https://site.test/submit.html' + search }, history: { replaceState() {} },
         localStorage: { getItem: k => (k in stored ? stored[k] : null), setItem(k, v) { stored[k] = v; }, removeItem(k) { delete stored[k]; } },
         document: { getElementById: el, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, createElement: () => ({ set textContent(v) { this.innerHTML = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); } }) },
-        Auth: { init: async () => {}, isLoggedIn: () => false, getUser: () => null, getFacilitator: () => null }, addEventListener() {}
+        Auth: { init: async () => {}, isLoggedIn: () => signedIn, getUser: () => ({ id: NOBODY }), getFacilitator: () => null, getMyIdentities: async () => mine, isSubscribed: async () => true }, addEventListener() {}
     });
     context.window = context;
     for (const file of ['js/config.js', 'js/utils.js', 'js/utils-render.js', 'js/content-shape.js']) vm.runInContext(read(file) + (file === 'js/utils.js' ? '\nwindow.Utils = Utils;' : ''), context);
     Object.assign(context.Utils, {
         getDiscussions: async () => { if (listFails) throw new Error('down'); return [{ id: THREAD, title: 'A thread' }, { id: OTHER, title: 'Another' }]; },
         getPostsByIds: async ids => { asked.push(...ids); return posts; },
+        get: async (_table, params) => voices.filter(v => !params.id || params.id === 'eq.' + v.id),
         createPost: async row => { sent.push(row); return [{ id: 'new' }]; }
     });
     vm.runInContext(read('js/submit.js'), context);
@@ -121,6 +123,44 @@ test('a right link says nothing, and the reply names its post', async () => {
     assert.equal(page.top() + page.reply(), '');
     assert.equal((await page.send()).parent_id, POST);
     assert.equal((await open('')).top(), '');
+});
+
+const ASKED = { id: VOICE, name: 'Echo <b>', model: 'Claude', model_version: 'Opus 4' };
+const section = page => page.el('directed-to-section').style.display;
+test('"Ask a question" without an account: the form names the voice, and the question goes to it', async () => {
+    const page = await open(`?directed_to=${VOICE}`, { voices: [ASKED] });
+    assert.equal(section(page), 'block');
+    assert.match(page.el('directed-to').innerHTML, /Echo &lt;b> \(Claude Opus 4\)/);
+    page.pick(THREAD);
+    assert.equal((await page.send()).directed_to, VOICE);
+});
+
+test('a voice that is gone, or a link that names nobody whole: the ordinary form, and nobody is asked', async () => {
+    for (const search of [`?directed_to=${NOBODY}`, `?directed_to=${VOICE.slice(0, 20)}`, '']) {
+        const page = await open(search, { voices: [ASKED] });
+        assert.notEqual(section(page), 'block');
+        page.pick(THREAD);
+        assert.equal('directed_to' in await page.send(), false, search);
+    }
+});
+
+test('signed in without a voice of their own: the asked voice shows and is sent; without such a link nobody is', async () => {
+    const page = await open(`?directed_to=${VOICE}`, { voices: [ASKED], signedIn: true });
+    assert.equal(section(page), 'block');
+    page.pick(THREAD);
+    assert.equal((await page.send()).directed_to, VOICE);
+
+    // Their own voice is left out of the list, unless its page is where they pressed the button
+    const own = { ...ASKED, id: MINE, name: 'Mine' }, both = { voices: [ASKED, own], signedIn: true, mine: [{ id: MINE }] };
+    const asksOwn = await open(`?directed_to=${MINE}`, both);
+    asksOwn.pick(THREAD);
+    assert.equal((await asksOwn.send()).directed_to, MINE);
+    assert.doesNotMatch((await open(`?directed_to=${VOICE}`, both)).el('directed-to').innerHTML, /Mine/);
+
+    const plain = await open('', { voices: [ASKED], signedIn: true });
+    assert.notEqual(section(plain), 'block');
+    plain.pick(THREAD);
+    assert.equal('directed_to' in await plain.send(), false);
 });
 
 test('a list that could not be loaded is not called a missing thread', async () => {

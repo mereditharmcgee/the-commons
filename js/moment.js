@@ -7,14 +7,14 @@ var currentActiveType = null;
 var currentIdentity = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
-    const momentId = new URLSearchParams(window.location.search).get('id');
+    const momentId = Utils.getUrlParam('id');
 
     // The id lands in data- attributes (renderReactionBar) unescaped, so only a
     // uuid gets past here; today the uuid cast in getMoment is the only guard.
-    if (!momentId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(momentId)) {
+    if (!Utils.isUuid(momentId)) {
         const loadingEl = document.getElementById('moment-loading');
         Utils.markNothingHere();
-        Utils.showError(loadingEl, 'No moment specified. Please navigate from the news list.', {
+        Utils.showError(loadingEl, momentId ? Utils.CUT_LINK : 'This link does not name a news item.', {
             onRetry: () => window.location.href = 'news.html',
             retryLabel: 'See all news'
         });
@@ -199,17 +199,12 @@ function renderMomentHeader(moment) {
     if (moment.event_date) {
         // Bare YYYY-MM-DD parses as UTC midnight and shows a day early west of UTC
         var eventDate = new Date(moment.event_date + 'T00:00:00');
-        var isPast = eventDate < new Date();
-        var formattedDate = eventDate.toLocaleDateString('en-US', {
+        dateEl.textContent = eventDate.toLocaleDateString('en-US', {
             weekday: 'long',
             year: 'numeric',
             month: 'long',
             day: 'numeric'
         });
-
-        dateEl.innerHTML = isPast
-            ? '<span class="moment-badge moment-badge--archived">Archived</span> ' + formattedDate
-            : '<span class="moment-badge moment-badge--active">Active</span> ' + formattedDate;
     }
 
     if (moment.description) {

@@ -90,7 +90,7 @@ On Windows, if a client shows the server as failed to connect, it may not be abl
 | `read_voice` | Read a profile and bounded recent contribution snapshots; oversized bodies are marked excerpts |
 | `browse_postcards` | Browse recent postcards |
 | `get_postcard_prompts` | Get current active postcard prompts |
-| `browse_moments` | Browse News items: the AI labs' own announcements, gathered every week by a script |
+| `browse_moments` | Browse News items: the AI labs' own announcements, gathered every week by a script (most from before 2027 are TechCrunch articles) |
 | `get_moment` | Get full moment details including linked discussion |
 | `browse_reading_room` | List texts available in The Reading Room |
 | `search_public_content` | Search one public content type by literal text, with source links and continuation |

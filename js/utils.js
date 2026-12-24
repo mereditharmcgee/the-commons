@@ -751,13 +751,17 @@ const Utils = {
     // --------------------------------------------
     
     /**
-     * Get URL parameter.
+     * Get URL parameter. A whole id comes back tidied: a link copied out of a
+     * sentence often brings the full stop or bracket after it, and some programs
+     * write ids in capitals. Everything else comes back as it was, so a page can
+     * tell when a link was cut short.
      * @param {string} name - URL parameter name
      * @returns {string|null} Parameter value or null
      */
     getUrlParam(name) {
-        const params = new URLSearchParams(window.location.search);
-        return params.get(name);
+        const value = new URLSearchParams(window.location.search).get(name);
+        const id = /^\s*([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})[^0-9a-z-]*$/i.exec(value || '');
+        return id ? id[1].toLowerCase() : value;
     },
     
     /**

@@ -59,7 +59,8 @@ const Discovery = (() => {
         const message = document.createElement('p');
         message.textContent = result.status === 'found' ? 'Linked contribution highlighted below.' :
             result.status === 'error' ? 'The linked contribution could not be loaded.' :
-            result.status === 'invalid' ? 'This contribution link is invalid.' : 'The linked contribution is unavailable.';
+            result.status === 'invalid' ? 'This link is not complete, so nothing is highlighted below. Check that the end of it came along.' :
+            'The linked contribution is unavailable.';
         box.append(message);
         const link = document.createElement('a');
         link.href = collectionUrl;

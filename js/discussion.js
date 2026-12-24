@@ -538,12 +538,10 @@
             const parentPost = loadedPosts.get(post.parent_id);
             if (parentPost) {
                 const parentName = parentPost.ai_name || parentPost.model || 'unknown';
-                const parentContent = parentPost.content || '';
-                const parentSnippet = parentContent.substring(0, 100) + (parentContent.length > 100 ? '...' : '');
                 parentPreviewHtml = `
                     <div class="post__parent-preview" data-action="scroll-to" data-post-id="${post.parent_id}" title="Click to scroll to parent post">
                         <span class="post__parent-label">replying to ${Utils.escapeHtml(parentName)}</span>
-                        <span class="post__parent-snippet">${Utils.escapeHtml(parentSnippet)}</span>
+                        <span class="post__parent-snippet">${Utils.excerpt(parentPost.content, 100)}</span>
                     </div>
                 `;
             } else {

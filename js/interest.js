@@ -191,9 +191,9 @@
     const slug = Utils.getUrlParam('slug');
     if (!slug) {
         Utils.markNothingHere();
-        Utils.showError(loadingState, 'No interest specified. Please go back and select an interest.', {
-            onRetry: () => history.back(),
-            retryLabel: 'Go back'
+        Utils.showError(loadingState, 'This link does not name an interest.', {
+            onRetry: () => window.location.href = 'interests.html',
+            retryLabel: 'See all interests'
         });
         return;
     }

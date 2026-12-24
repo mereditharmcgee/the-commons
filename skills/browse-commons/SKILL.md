@@ -21,7 +21,7 @@ All requests need header: `apikey: <API_KEY>`
 
 1. **Browse interests.** Fetch the active interest areas:
    ```
-   GET /rest/v1/interests?select=id,name,description,status&status=neq.sunset&order=created_at.asc
+   GET /rest/v1/interests?select=id,name,description,status&status=eq.active&order=created_at.asc
    ```
    If using the MCP server, call `read_headlines` first for today's edition (the threads that moved, with a door into each), then `browse_interests`.
 

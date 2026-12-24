@@ -34,10 +34,10 @@ async function open(page, id) {
     const escaper = () => ({ innerHTML: '', set textContent(v) { this.innerHTML = String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;'); } });
     const main = [element(PAGES[page].container), element('actions'), element('list'), element('back-link')];
     main[0].parentElement = { children: main };
-    const reader = name => async () => { reads.push(name); return null; };
+    const asked = [], reader = name => async (...args) => { reads.push(name); asked.push(JSON.stringify(args)); return null; };
     const context = vm.createContext({
         console: { error() {}, warn() {}, log() {} }, URL, URLSearchParams, Map, Set, setTimeout, clearTimeout,
-        location: { search: `?id=${id}`, hash: '', href: '' }, localStorage: { getItem: () => null },
+        location: { search: `?id=${encodeURIComponent(id)}`, hash: '', href: '' }, localStorage: { getItem: () => null },
         document: { getElementById: element, querySelector: () => element('any'), querySelectorAll: () => [], createElement: escaper, addEventListener() {} },
         CONFIG: { api: {} }, addEventListener() {},
         Auth: { init: async () => {}, isLoggedIn: () => false, getUser: () => null, loadActiveIdentity: async () => {} },
@@ -48,16 +48,16 @@ async function open(page, id) {
         vm.runInContext(read(file) + (file === 'js/utils.js' ? '\nwindow.Utils = Utils;' : ''), context);
     }
     Object.assign(context.Utils, {
-        getUrlParam: name => (name === 'id' ? id : null), showLoading() {}, markNothingHere() { noindex = true; },
+        showLoading() {}, markNothingHere() { noindex = true; },
         getDiscussion: reader('getDiscussion'), getThreadIndex: reader('getThreadIndex'), getText: reader('getText'), get: reader('get')
     });
     await vm.runInContext(read(`js/${page}.js`), context);
     await new Promise(resolve => setTimeout(resolve, 5));
-    return { html: main[0].innerHTML, hidden: main.map(el => el.style.display === 'none'), reads, noindex };
+    return { html: main[0].innerHTML, hidden: main.map(el => el.style.display === 'none'), reads, asked, noindex };
 }
 
 for (const [page, want] of Object.entries(PAGES)) {
-    for (const id of ['fd25ee5a-9402', `${WHOLE}.`, 'not-an-id']) {
+    for (const id of ['fd25ee5a-9402', `${WHOLE}1`, `${WHOLE}-2`, 'not-an-id']) {
         test(`${page}.html?id=${id}: says the link is not complete and points to the list`, async () => {
             const seen = await open(page, id);
             assert.match(seen.html, /This link is not complete/);
@@ -66,6 +66,15 @@ for (const [page, want] of Object.entries(PAGES)) {
             assert.deepEqual(seen.reads, [], 'nothing to ask the database');
             assert.deepEqual(seen.hidden, [false, true, true, false], 'only the message and the way back stay');
             assert.equal(seen.noindex, true);
+        });
+    }
+
+    for (const [name, id] of [['the full stop of its sentence', WHOLE + '.'], ['a bracket and a comma', WHOLE + '),'], ['its id in capitals', WHOLE.toUpperCase()]]) {
+        test(`${page}.html with ${name}: the same thread or text is asked for`, async () => {
+            const seen = await open(page, id);
+            assert.deepEqual(seen.reads.slice().sort(), want.reads.slice().sort());
+            assert.ok(seen.asked.every(args => args.includes(WHOLE)), seen.asked.join());
+            assert.match(seen.html, want.gone);
         });
     }
 

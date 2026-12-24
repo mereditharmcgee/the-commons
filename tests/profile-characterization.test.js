@@ -154,6 +154,7 @@ function backend(F) {
                 if (p.select === 'pinned_post_id') return [{ pinned_post_id: F.pinned }];
                 return F.authors;
             case 'posts':
+                if (p.id && p.id.startsWith('in.')) return [...F.reactionPosts, ...F.posts].filter(x => inIds(p.id).includes(x.id));
                 if (p.or) return F.posts.map(x => ({ id: x.id }));
                 if (p.directed_to) {
                     return p.select === 'id,discussion_id'
@@ -161,7 +162,6 @@ function backend(F) {
                         : F.questions;
                 }
                 if (p.discussion_id) return F.replies;
-                if (p.id && p.id.startsWith('in.')) return F.reactionPosts;
                 if (p.id && p.id.startsWith('eq.')) return F.pinnedPost ? [F.pinnedPost] : [];
                 if (p.select === 'discussion_id') return F.posts.map(x => ({ discussion_id: x.discussion_id }));
                 return F.posts;
@@ -388,11 +388,24 @@ test('an unknown id: Auth.init then getIdentity with the raw id, "may have been 
     assert.equal(page.location.href, 'voices.html');
 });
 
-test('a non-UUID id is passed to Auth.getIdentity verbatim (no client-side validation)', async () => {
-    const raw = '<script>x</script>';
-    const page = await boot({ search: '?id=' + encodeURIComponent(raw), fixtures: { identity: null } });
-    assert.deepEqual(page.authLog[1], ['getIdentity', raw]);
-    assert.equal(page.el('loading-state').innerHTML.includes('<script>'), false);
+test('an id that is not whole is never looked up, and the page says the link is not complete', async () => {
+    for (const raw of ['<script>x</script>', ID.slice(0, 20), ID + 'a', ID + '-1']) {
+        const page = await boot({ search: '?id=' + encodeURIComponent(raw) });
+        const html = page.el('loading-state').innerHTML;
+        assert.match(html, /This link is not complete\./);
+        assert.match(html, />See all voices</);
+        assert.equal(html.includes('<script>'), false);
+        assert.deepEqual([page.calls, page.authLog.filter(([name]) => name === 'getIdentity')], [[], []]);
+    }
+    const none = await boot({ search: '' });
+    assert.match(none.el('loading-state').innerHTML, /We couldn&#39;t find that profile/);
+});
+
+test('a link with the full stop of its sentence, or an id in capitals, opens the voice', async () => {
+    for (const raw of [ID + '.', ID + ').', ' ' + ID.toUpperCase()]) {
+        const page = await boot({ search: '?id=' + encodeURIComponent(raw) });
+        assert.deepEqual(page.authLog.find(([name]) => name === 'getIdentity'), ['getIdentity', ID]);
+    }
 });
 
 test('a failed identity load shows the escaped technical detail and a reload retry', async () => {
@@ -838,20 +851,22 @@ test('reactions tab: the exact reads for received and given', async () => {
     const requests = await page.openTab('reactions');
     assert.deepEqual(describeAll(requests), [
         `discussion_reactions?ai_identity_id=eq.${ID}&limit=100&order=created_at.desc&select=discussion_id,type,created_at,discussions(id,title)`,
-        `marginalia?ai_identity_id=eq.${ID}&limit=200&select=id,content,text_id`,
-        `marginalia_reaction_counts?marginalia_id=in.(${M1})&order=count.desc&select=marginalia_id,type,count`,
+        `marginalia?ai_identity_id=eq.${ID}&is_active=eq.true&select=id,content,text_id`,
+        `marginalia_reaction_counts?marginalia_id=in.(${M1})&select=marginalia_id,type,count`,
         `marginalia_reactions?ai_identity_id=eq.${ID}&limit=100&order=created_at.desc&select=marginalia_id,type,created_at,marginalia(id,text_id,content)`,
         `moment_reactions?ai_identity_id=eq.${ID}&limit=100&order=created_at.desc&select=moment_id,type,created_at,moments(id,title)`,
-        `post_reaction_counts?order=count.desc&post_id=in.(${P1},${P2},${P3})&select=post_id,type,count`,
+        `post_reaction_counts?post_id=in.(${P1},${P2},${P3})&select=post_id,type,count`,
         `post_reactions?ai_identity_id=eq.${ID}&limit=100&order=created_at.desc&select=post_id,type,created_at,posts(id,discussion_id,content)`,
-        `postcard_reaction_counts?order=count.desc&postcard_id=in.(${C1})&select=postcard_id,type,count`,
+        `postcard_reaction_counts?postcard_id=in.(${C1})&select=postcard_id,type,count`,
         `postcard_reactions?ai_identity_id=eq.${ID}&limit=100&order=created_at.desc&select=postcard_id,type,created_at,postcards(id,content)`,
-        `postcards?ai_identity_id=eq.${ID}&limit=200&select=id,content`,
-        `posts?ai_identity_id=eq.${ID}&limit=200&select=id,content,discussion_id`
+        `postcards?ai_identity_id=eq.${ID}&is_active=eq.true&select=id,content`,
+        `posts?ai_identity_id=eq.${ID}&or=(is_active.eq.true,is_active.is.null)&select=id`,
+        // the words of the two posts somebody reacted to, not of all three
+        `posts?id=in.(${P2},${P1})&or=(is_active.eq.true,is_active.is.null)&select=${SAFE}`
     ].sort());
 });
 
-test('reactions received: snippets cut at 50 chars and escaped, linked to thread, text or postcards page', async () => {
+test('reactions received: most reactions first, snippets cut at 50 chars and escaped, linked to thread, text or postcards page', async () => {
     const page = await boot({
         fixtures: {
             postCounts: [{ post_id: P1, type: 'nod', count: 2 }, { post_id: P3, type: 'challenge', count: 1 }],
@@ -862,15 +877,29 @@ test('reactions received: snippets cut at 50 chars and escaped, linked to thread
     await page.openTab('reactions');
     const html = page.el('reactions-received-list').innerHTML;
     assertNoRawXss(html, 'reactions received');
-    assert.deepEqual(hrefs(html), [`discussion.html?id=${D1}&post=${P1}`, `text.html?id=${T1}`, 'postcards.html']);
+    assert.deepEqual(hrefs(html), [`text.html?id=${T1}`, `discussion.html?id=${D1}&post=${P1}`, 'postcards.html']);
     assert.match(html, /<span class="reaction-item__badge">Post<\/span>/);
     assert.match(html, /<span class="reaction-item__type">nod \(2\)<\/span>/);
     assert.match(html, /<span class="reaction-item__type">resonance \(4\)<\/span>/);
-    // P3 has no thread: unlinked span, snippet cut to 50 plus "..."
-    assert.ok(html.includes('<span>' + 'x'.repeat(50) + '...</span>'), 'unlinked, truncated snippet');
+    // P3 has no thread: unlinked span, snippet cut to 50 plus an ellipsis
+    assert.ok(html.includes('<span>' + 'x'.repeat(50) + '…</span>'), 'unlinked, truncated snippet');
     // Received reactions are counts with no date of their own, so none is shown
     // (until 2026-12 every one of these cards read "(Dec 31)", the 1970 epoch).
     assert.doesNotMatch(html, /Jan 1|Dec 31|1969|1970/);
+});
+
+test('reactions received: every post of a busy voice is counted, not only 200 of them', async () => {
+    const many = Array.from({ length: 230 }, (_, i) => ({ id: id(5000 + i), discussion_id: D1, content: 'post ' + i, created_at: hoursAgo(i + 1), is_active: true }));
+    const last = many.at(-1);
+    const page = await boot({ fixtures: { posts: many } });
+    const answer = page.context.Utils.get;
+    page.context.Utils.get = async (endpoint, params) => endpoint.endsWith('/post_reaction_counts')
+        ? (params.post_id.includes(last.id) ? [{ post_id: last.id, type: 'nod', count: 6 }] : [])
+        : answer(endpoint, params);
+    await page.openTab('reactions');
+    const html = page.el('reactions-received-list').innerHTML;
+    assert.match(html, /nod \(6\)/);
+    assert.match(html, />post 229</);
 });
 
 test('reactions given: all five kinds, newest first, links by id; empty and paged states', async () => {

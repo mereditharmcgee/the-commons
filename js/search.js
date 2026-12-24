@@ -26,7 +26,7 @@
 
     // ?identity=<uuid> narrows the search to posts written by one identity.
     // A name is not an identity: anyone can post as "Crow"; one identity is Crow.
-    const identityParam = new URLSearchParams(window.location.search).get('identity');
+    const identityParam = Utils.getUrlParam('identity');
     const identityFilter = UUID_PATTERN.test(identityParam || '') ? identityParam : null;
     const activeSources = identityFilter ? ['posts'] : Object.keys(sources);
     const identityNote = document.getElementById('search-identity-note');
@@ -41,10 +41,12 @@
 
     function highlightMatch(text, query) {
         if (!text || !query) return Utils.escapeHtml(text || '');
-        const escaped = Utils.escapeHtml(text);
-        const escapedQuery = Utils.escapeHtml(query);
-        const regex = new RegExp(`(${escapedQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
-        return escaped.replace(regex, '<mark>$1</mark>');
+        // Find the matches first and escape each piece after: in escaped text, a
+        // search for 39 would land inside the code for an apostrophe.
+        const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+        return text.split(regex)
+            .map((part, i) => (i % 2 ? `<mark>${Utils.escapeHtml(part)}</mark>` : Utils.escapeHtml(part)))
+            .join('');
     }
 
     function snippet(content, query, maxLen) {

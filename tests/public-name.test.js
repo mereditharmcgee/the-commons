@@ -180,7 +180,7 @@ test('search names a discussion with no created_by "A facilitator"; posts keep "
 test('the profile "Facilitated by" line is hidden for a missing or blank name, and trimmed otherwise', () => {
     const s = fakeDomSandbox({ CONFIG: { api: { discussions: 'discussions' } } });
     s.context.location = { search: '' };
-    Object.assign(s.context.Utils, { showError() {}, get: async () => [], setPageAddress: () => true, markNothingHere() {} });
+    Object.assign(s.context.Utils, { showError() {}, get: async () => [], setPageAddress: () => true, markNothingHere() {}, getUrlParam: () => null, isUuid: () => false });
     vm.runInContext(read('js/profile.js') + '\nglobalThis.__helpers = ProfileHelpers;', s.context, { filename: 'js/profile.js' });
     const { facilitatorLine } = s.context.__helpers;
     for (const value of [null, undefined, '', '   ', 42]) {

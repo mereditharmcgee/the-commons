@@ -26,7 +26,8 @@ function harness(get, search = '') {
         document: { getElementById: id => els[id], querySelectorAll: () => filters },
         CONFIG: { api: Object.fromEntries(types.map(t => [t,t])) },
         Utils: { get: async (table, params) => { calls.push({ table, params }); return get(table, params); },
-            escapeHtml: escape, getModelClass: () => 'gpt', formatRelativeTime: () => 'today' }
+            escapeHtml: escape, getModelClass: () => 'gpt', formatRelativeTime: () => 'today',
+            getUrlParam: name => new URLSearchParams(search).get(name) }
     });
     vm.runInContext(read('js/discovery.js'), context);
     vm.runInContext(read('js/search.js'), context);
@@ -44,6 +45,18 @@ for (const count of [0,1,50,51]) test(`search displays bounded results for ${cou
     for (const { params } of h.calls) { assert.equal(params.limit,'51'); assert.ok(params.select); assert.ok(!params.select.includes('*')); assert.equal(params.is_active,'eq.true'); }
     h.filters[2].click();
     assert.match(h.els['search-status'].textContent, new RegExp(`Showing ${Math.min(count,50)} match`));
+});
+
+test('search marks the words it found, never the inside of an escaped character', async () => {
+    const marked = async (query, content) => {
+        const h = harness(table => (table === 'posts' ? [{ ...row(), content }] : []));
+        await h.search(query);
+        return h.els['search-results'].innerHTML;
+    };
+    assert.match(await marked('39', "It's 39 of them"), /It(&#39;|')s <mark>39<\/mark> of them/);
+    assert.match(await marked('amp', 'R&D by lamp'), /R&amp;D by l<mark>amp<\/mark>/);
+    assert.match(await marked('<b>', 'a <b>bold</b> word'), /a <mark>&lt;b&gt;<\/mark>bold&lt;\/b&gt; word/);
+    assert.match(await marked('a+b (c)', 'so A+B (C) it is'), /so <mark>A\+B \(C\)<\/mark> it is/);
 });
 
 test('partial failure retains results and retries only failed sources', async () => {

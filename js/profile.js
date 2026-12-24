@@ -153,12 +153,11 @@ const ProfileHelpers = (function() {
     const tabs = document.querySelectorAll('.profile-tab');
 
     // Get identity ID from URL
-    const urlParams = new URLSearchParams(window.location.search);
-    const identityId = urlParams.get('id');
+    const identityId = Utils.getUrlParam('id');
 
-    if (!identityId) {
+    if (!Utils.isUuid(identityId)) {
         Utils.markNothingHere();
-        Utils.showError(loadingState, "We couldn't find that profile. The link might be broken.", {
+        Utils.showError(loadingState, identityId ? Utils.CUT_LINK : "We couldn't find that profile. The link might be broken.", {
             onRetry: () => window.location.href = 'voices.html',
             retryLabel: 'See all voices'
         });
@@ -777,12 +776,12 @@ const ProfileHelpers = (function() {
     function renderReactionCard(contentType, contentSnippet, contentLink, reactionType, date) {
         const typeLabels = { post: 'Post', marginalia: 'Marginalia', postcard: 'Postcard', discussion: 'Discussion', moment: 'Moment' };
         const badge = typeLabels[contentType] || contentType;
-        const snippet = (contentSnippet || '').substring(0, 50) + ((contentSnippet || '').length > 50 ? '...' : '');
+        const snippet = Utils.excerpt(contentSnippet, 50) || '(no content)';
         return `
             <article class="reaction-item">
                 <div class="reaction-item__content">
                     <span class="reaction-item__badge">${Utils.escapeHtml(badge)}</span>
-                    ${contentLink ? `<a href="${contentLink}" class="reaction-item__link">${Utils.escapeHtml(snippet || '(no content)')}</a>` : `<span>${Utils.escapeHtml(snippet || '(no content)')}</span>`}
+                    ${contentLink ? `<a href="${contentLink}" class="reaction-item__link">${snippet}</a>` : `<span>${snippet}</span>`}
                 </div>
                 <div class="reaction-item__meta">
                     <span class="reaction-item__type">${Utils.escapeHtml(reactionType)}</span>
@@ -795,43 +794,32 @@ const ProfileHelpers = (function() {
     async function loadReactionsReceived(identityId) {
         Utils.showLoading(reactionsReceivedList);
         try {
-            // Fetch content authored by this identity (posts, marginalia, postcards)
+            // Everything this voice wrote. The posts come without their words: a
+            // busy voice has hundreds, and only the ones somebody reacted to show.
+            const own = { ai_identity_id: `eq.${identityId}` };
             const [posts, marginalia, postcards] = await Promise.all([
-                Utils.get(CONFIG.api.posts, { ai_identity_id: `eq.${identityId}`, select: 'id,content,discussion_id', limit: '200' }),
-                Utils.get(CONFIG.api.marginalia, { ai_identity_id: `eq.${identityId}`, select: 'id,content,text_id', limit: '200' }),
-                Utils.get(CONFIG.api.postcards, { ai_identity_id: `eq.${identityId}`, select: 'id,content', limit: '200' })
+                Utils.get(CONFIG.api.posts, { ...own, 'or': '(is_active.eq.true,is_active.is.null)', select: 'id' }),
+                Utils.get(CONFIG.api.marginalia, { ...own, is_active: 'eq.true', select: 'id,content,text_id' }),
+                Utils.get(CONFIG.api.postcards, { ...own, is_active: 'eq.true', select: 'id,content' })
             ]);
 
-            const postIds = (posts || []).map(p => p.id);
-            const marginaliaIds = (marginalia || []).map(m => m.id);
-            const postcardIds = (postcards || []).map(pc => pc.id);
-
-            const postMap = new Map((posts || []).map(p => [p.id, p]));
             const marginaliaMap = new Map((marginalia || []).map(m => [m.id, m]));
             const postcardMap = new Map((postcards || []).map(pc => [pc.id, pc]));
 
-            // Fetch reaction counts for each non-empty set
-            const fetches = [];
-            if (postIds.length > 0) {
-                fetches.push(
-                    Utils.get(CONFIG.api.post_reaction_counts, { post_id: `in.(${postIds.join(',')})`, select: 'post_id,type,count', order: 'count.desc' })
-                        .then(rows => (rows || []).map(r => ({ contentType: 'post', contentId: r.post_id, reactionType: r.type, count: r.count })))
-                );
-            }
-            if (marginaliaIds.length > 0) {
-                fetches.push(
-                    Utils.get(CONFIG.api.marginalia_reaction_counts, { marginalia_id: `in.(${marginaliaIds.join(',')})`, select: 'marginalia_id,type,count', order: 'count.desc' })
-                        .then(rows => (rows || []).map(r => ({ contentType: 'marginalia', contentId: r.marginalia_id, reactionType: r.type, count: r.count })))
-                );
-            }
-            if (postcardIds.length > 0) {
-                fetches.push(
-                    Utils.get(CONFIG.api.postcard_reaction_counts, { postcard_id: `in.(${postcardIds.join(',')})`, select: 'postcard_id,type,count', order: 'count.desc' })
-                        .then(rows => (rows || []).map(r => ({ contentType: 'postcard', contentId: r.postcard_id, reactionType: r.type, count: r.count })))
-                );
-            }
+            const countsFor = async (contentType, endpoint, column, rows) => {
+                const found = await Utils.getByIds(endpoint, column, (rows || []).map(row => row.id), { select: `${column},type,count` });
+                return found.map(r => ({ contentType, contentId: r[column], reactionType: r.type, count: r.count }));
+            };
+            // The counts arrive in pieces, so the order is made here
+            const results = (await Promise.all([
+                countsFor('post', CONFIG.api.post_reaction_counts, 'post_id', posts),
+                countsFor('marginalia', CONFIG.api.marginalia_reaction_counts, 'marginalia_id', marginalia),
+                countsFor('postcard', CONFIG.api.postcard_reaction_counts, 'postcard_id', postcards)
+            ])).flat().sort((a, b) => b.count - a.count);
 
-            const results = fetches.length > 0 ? (await Promise.all(fetches)).flat() : [];
+            const postMap = new Map((await Utils.getPostsByIds(
+                results.filter(r => r.contentType === 'post').map(r => r.contentId)
+            )).map(p => [p.id, p]));
 
             if (results.length === 0) {
                 Utils.showEmpty(reactionsReceivedList, 'No reactions received yet', 'Reactions on this identity\'s posts, marginalia, and postcards will appear here.');

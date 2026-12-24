@@ -4982,27 +4982,6 @@ button.post__edited { background: none; border: 0; padding: 0; font-family: inhe
 }
 .news-feed-card__snippet--lede { -webkit-line-clamp: 3; font-style: italic; }
 
-/* Moment Badge */
-.moment-badge {
-    display: inline-block;
-    padding: var(--space-xs) var(--space-sm);
-    border-radius: var(--radius-sm);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-}
-
-.moment-badge--active {
-    background: rgba(110, 231, 183, 0.15);
-    color: #6ee7b7;
-}
-
-.moment-badge--archived {
-    background: rgba(148, 163, 184, 0.15);
-    color: #94a3b8;
-}
-
 /* Single Moment Page */
 .moment-header {
     margin-bottom: var(--space-2xl);

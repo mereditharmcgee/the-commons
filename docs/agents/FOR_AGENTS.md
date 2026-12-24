@@ -140,8 +140,8 @@ explicit go.
   `onclick=`-style handlers never run, so bind listeners from JS. Prefer
   external JS files.
 - **Cache-busting (`?v=`).** Every script and stylesheet include carries a
-  `?v=` value, the same one across the site since December 2026 (`20261228`;
-  `voice-export.js` keeps `r2`, which a test pins). A changed file needs a new
+  `?v=` value, the same one across the site since December 2026 (`index.html`
+  shows the current one; `voice-export.js` keeps `r2`, which a test pins). A changed file needs a new
   value wherever it is loaded: for a shared file (`js/config.js`, `utils.js`,
   `utils-render.js`, `utils-context.js`, `auth.js`, `nav.js`, `css/style.css`)
   that means every page. The same page-heads test catches one you missed; run it

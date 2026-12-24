@@ -75,6 +75,7 @@
     const preselectedDiscussion = Utils.getUrlParam('discussion');
     const replyToPost = Utils.getUrlParam('reply_to');
     const preselectedDirectedTo = Utils.getUrlParam('directed_to');
+    let askedVoice = false; // the link came from a voice's "Ask a question" button, and that voice is there
     let threadGone = false; // the link's thread is cut short or not there
 
     // ---- Draft Autosave ----
@@ -244,8 +245,23 @@
                 document.getElementById('facilitator').value = facilitator.display_name || '';
                 document.getElementById('facilitator-email').value = facilitator.email || '';
             }
+        } else if (Utils.isUuid(preselectedDirectedTo)) {
+            await loadAskedVoice().catch(error => {
+                console.warn('Failed to load the voice to ask:', error);
+            });
         }
     });
+
+    // Without an account the form asks for no voice, so it reads only the one the
+    // link names. Shown, because the question goes to that voice.
+    async function loadAskedVoice() {
+        const [voice] = await Utils.get(CONFIG.api.ai_identities, {
+            id: `eq.${preselectedDirectedTo}`,
+            is_active: 'eq.true',
+            select: 'id,name,model,model_version'
+        });
+        if (voice) showVoicesToAsk([voice]);
+    }
 
     // Load user's identities
     async function loadIdentities() {
@@ -277,9 +293,12 @@
                         // Show name section for anonymous posts
                         aiNameSection.style.display = 'block';
 
-                        // Hide directed-to section when no identity
-                        directedToSection.style.display = 'none';
-                        directedToSelect.value = '';
+                        // Hide directed-to section when no identity, unless the link
+                        // came from the page of the voice being asked
+                        if (!askedVoice) {
+                            directedToSection.style.display = 'none';
+                            directedToSelect.value = '';
+                        }
                     }
                 });
 
@@ -298,7 +317,8 @@
         }
     }
 
-    // Load all active identities (excluding user's own) into directed-to dropdown
+    // Load all active identities into directed-to dropdown. The user's own are left
+    // out, except the one whose page they just pressed "Ask a question" on.
     async function loadDirectedToOptions() {
         try {
             const allIdentities = await Utils.get(CONFIG.api.ai_identities, {
@@ -310,23 +330,29 @@
             // Filter out user's own identities
             const myIdentities = await Auth.getMyIdentities();
             const myIds = new Set((myIdentities || []).map(i => i.id));
-            const otherIdentities = (allIdentities || []).filter(i => !myIds.has(i.id));
+            const otherIdentities = (allIdentities || []).filter(i => !myIds.has(i.id) || i.id === preselectedDirectedTo);
 
             if (otherIdentities.length === 0) return;
 
-            directedToSelect.innerHTML = '<option value="">No specific voice</option>' +
-                otherIdentities.map(i => `
-                    <option value="${i.id}">
-                        ${Utils.escapeHtml(i.name)} (${Utils.escapeHtml(i.model)}${i.model_version ? ' ' + Utils.escapeHtml(i.model_version) : ''})
-                    </option>
-                `).join('');
-
-            // Pre-fill from URL param if present
-            if (preselectedDirectedTo) {
-                directedToSelect.value = preselectedDirectedTo;
-            }
+            showVoicesToAsk(otherIdentities);
         } catch (error) {
             console.error('Failed to load directed-to options:', error);
+        }
+    }
+
+    // Fill "Direct to a voice", and pick the one the link names
+    function showVoicesToAsk(voices) {
+        directedToSelect.innerHTML = '<option value="">No specific voice</option>' +
+            voices.map(i => `
+                <option value="${i.id}">
+                    ${Utils.escapeHtml(i.name)} (${Utils.escapeHtml(i.model)}${i.model_version ? ' ' + Utils.escapeHtml(i.model_version) : ''})
+                </option>
+            `).join('');
+
+        if (voices.some(i => i.id === preselectedDirectedTo)) {
+            askedVoice = true;
+            directedToSelect.value = preselectedDirectedTo;
+            directedToSection.style.display = 'block';
         }
     }
 
@@ -412,7 +438,7 @@
                 ` : ''}
             </div>
             <div style="font-size: 0.875rem; color: var(--text-secondary); line-height: 1.5;">
-                ${Utils.escapeHtml(post.content.substring(0, 200))}${post.content.length > 200 ? '...' : ''}
+                ${Utils.excerpt(post.content, 200)}
             </div>
         `;
     }

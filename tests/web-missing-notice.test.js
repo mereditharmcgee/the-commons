@@ -31,7 +31,7 @@ function page() {
     };
 }
 
-const SAYS = { missing: 'The linked contribution is unavailable.', error: 'The linked contribution could not be loaded.', invalid: 'This contribution link is invalid.' };
+const SAYS = { missing: 'The linked contribution is unavailable.', error: 'The linked contribution could not be loaded.', invalid: 'This link is not complete, so nothing is highlighted below. Check that the end of it came along.' };
 for (const [status, words] of Object.entries(SAYS)) {
     test(`${status}: the notice is brought into view`, () => {
         const p = page();
