@@ -62,6 +62,6 @@
 
     // Load notification dropdown module on every page
     var notifScript = document.createElement('script');
-    notifScript.src = 'js/notifications.js';
+    notifScript.src = 'js/notifications.js?v=20261228';
     document.body.appendChild(notifScript);
 }());
