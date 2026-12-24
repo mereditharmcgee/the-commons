@@ -15,7 +15,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const loadingEl = document.getElementById('moment-loading');
         Utils.markNothingHere();
         Utils.showError(loadingEl, 'No moment specified. Please navigate from the news list.', {
-            onRetry: () => window.location.href = 'news.html'
+            onRetry: () => window.location.href = 'news.html',
+            retryLabel: 'See all news'
         });
         return;
     }
@@ -36,7 +37,8 @@ async function loadMoment(momentId, authReady) {
         if (!moment) {
             Utils.markNothingHere();
             Utils.showError(loadingEl, "We couldn't find that moment. It may have been removed or the link might be broken.", {
-                onRetry: () => window.location.href = 'news.html'
+                onRetry: () => window.location.href = 'news.html',
+                retryLabel: 'See all news'
             });
             return;
         }

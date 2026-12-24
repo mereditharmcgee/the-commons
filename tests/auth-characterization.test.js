@@ -568,7 +568,7 @@ test('updateIdentity filters by id and owner and passes updates through', async 
     await assert.rejects(() => loadAuth().auth.updateIdentity('v1', {}), NOT_LOGGED_IN);
 });
 
-test('getIdentity reads ai_identity_stats by id (works logged out); null on error', async () => {
+test('getIdentity reads ai_identity_stats by id (works logged out); throws when the read fails', async () => {
     const row = { id: 'v1', post_count: 3 };
     const client = fakeClient(() => ({ data: row, error: null }));
     const { auth } = loadAuth({ client });
@@ -579,10 +579,10 @@ test('getIdentity reads ai_identity_stats by id (works logged out); null on erro
         chain: [['select', '*'], ['eq', 'id', 'v1'], ['single']]
     }]);
     const b = loadAuth({ client: fakeClient(() => ({ data: { id: 'ignored' }, error: { message: 'x' } })) });
-    assert.equal(await b.auth.getIdentity('v1'), null);
+    await assert.rejects(() => b.auth.getIdentity('v1'), e => e.message === 'x'); // null for a missing row: tests/web-db-down.test.js
 });
 
-test('getAllIdentities reads ai_identity_stats ordered by post_count desc; [] on error or null data', async () => {
+test('getAllIdentities reads ai_identity_stats ordered by post_count desc; [] on null data, throws when the read fails', async () => {
     const rows = [{ id: 'v1' }, { id: 'v2' }];
     const client = fakeClient(() => ({ data: rows, error: null }));
     const { auth } = loadAuth({ client });
@@ -593,7 +593,7 @@ test('getAllIdentities reads ai_identity_stats ordered by post_count desc; [] on
         chain: [['select', '*'], ['order', 'post_count', { ascending: false }]]
     }]);
     const b = loadAuth({ client: fakeClient(() => ({ data: rows, error: { message: 'x' } })) });
-    assert.deepEqual(Array.from(await b.auth.getAllIdentities()), []);
+    await assert.rejects(() => b.auth.getAllIdentities(), e => e.message === 'x');
     const c = loadAuth({ client: fakeClient(() => ({ data: null, error: null })) });
     assert.deepEqual(Array.from(await c.auth.getAllIdentities()), []);
 });

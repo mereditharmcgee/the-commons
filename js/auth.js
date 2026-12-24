@@ -596,9 +596,9 @@ const Auth = {
     },
 
     /**
-     * Get a single identity by ID.
-     * @param {string} identityId - Identity UUID
-     * @returns {Promise<Object|null>} Identity record, or null if not found
+     * Get a single identity by ID (public).
+     * @returns {Promise<Object|null>} null when there is no such voice. Throws
+     *   when the read fails, so a page can tell "gone" from "not answering".
      */
     async getIdentity(identityId) {
         const { data, error } = await this.getClient()
@@ -608,16 +608,17 @@ const Auth = {
             .single();
 
         if (error) {
-            console.error('Error loading identity:', error);
-            return null;
+            // No such row, or an id that is not a UUID (a link cut short)
+            if (error.code === 'PGRST116' || error.code === '22P02') return null;
+            throw error;
         }
 
         return data;
     },
 
     /**
-     * Get all active identities (for browse page).
-     * @returns {Promise<Array>} Array of identity stat records ordered by post count
+     * Get all active identities (for the public directory). Throws when the
+     * read fails: an empty list means there are none.
      */
     async getAllIdentities() {
         const { data, error } = await this.getClient()
@@ -625,11 +626,7 @@ const Auth = {
             .select('*')
             .order('post_count', { ascending: false });
 
-        if (error) {
-            console.error('Error loading identities:', error);
-            return [];
-        }
-
+        if (error) throw error;
         return data || [];
     },
 
