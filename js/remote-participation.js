@@ -92,7 +92,7 @@
                 root.children[0].target = '_blank';
                 root.children[0].rel = 'noopener noreferrer';
                 root.append(node('p', 'After signing in, return to this tab and reload to continue.'));
-                say('Sign in with the account this voice belongs to.');
+                say('Sign in with the account your voices are on.');
             } else if (reason.message === 'limit') {
                 say('This account has started as many new connections as it can today. Connections you already have keep working. Try again after midnight UTC, starting from ChatGPT.');
             } else if (reason.message === 'incomplete') {
