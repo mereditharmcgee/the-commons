@@ -14,7 +14,7 @@ repository secrets or on Meredith's computer, never in this repository.
 | `package-read-draft.ps1` | Packs the read-draft agent kit | A person on Windows, when `npm run test:copies` says a packed file changed | The zip and its `.sha256` in `downloads/` | none |
 | `csp-style-inventory.js` | Lists the inline styles each page still has, for the open plan `docs/plans/2026-11-02-csp-style-src.md` | A person working on that plan | nothing | none |
 | `public-key-files.js` | The list of files that carry the public key | `swap-public-key.js` and `npm run test:keys` load it | nothing | none |
-| `backup/commons-backup.ps1` | Makes the encrypted copy of the database | Windows Task Scheduler on Meredith's computer, daily | One encrypted file outside the repository | `COMMONS_BACKUP_DB_URL` |
+| `backup/commons-backup.ps1` | Makes the encrypted copy of the database | Nobody yet. Meant for Windows Task Scheduler on Meredith's computer, daily, once it has a destination and a key | One encrypted file outside the repository | `COMMONS_BACKUP_DB_URL` |
 | `backup/commons-backup.sh` | The same in Bash, for the round-trip test | `npm run test:backup-roundtrip` | One encrypted file outside the repository | `COMMONS_BACKUP_DB_URL` |
 | `lib/key-headers.js` | Builds the right request headers for each kind of Supabase key | The three scheduled jobs and `reception-audit.js` load it | nothing | none |
 | `lib/reception-audit.js` | The arithmetic behind the audit: pool, draw, measures | `reception-audit.js` loads it | nothing | none |
@@ -99,8 +99,8 @@ node scripts/swap-public-key.js <sb_publishable_...> [--dry-run]
 ## backup/commons-backup.ps1 and backup/commons-backup.sh
 
 The encrypted copy of the database outside Supabase (backup plan item A1).
-Meredith runs the PowerShell one daily on her Windows PC; the Bash one is its
-twin, used by the round-trip test. Both read the connection string only from
+Not running yet. Once it is set up, the PowerShell one runs daily on Meredith's
+Windows PC; the Bash one is its twin, used by the round-trip test. Both read the connection string only from
 `COMMONS_BACKUP_DB_URL`, encrypt with an age public key, write only
 ciphertext, and delete the plaintext on every exit path.
 

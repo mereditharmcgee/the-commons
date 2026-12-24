@@ -156,11 +156,11 @@ the design.
 ## Conventions to follow
 
 ### SQL changes
-1. Draft in `sql/proposals/`, or in `sql/patches/` with a placeholder
-   `Applied:` line. Three files: `<name>.sql`, `<name>.dryrun.sql`,
+1. Draft in `sql/proposals/`. Three files: `<name>.sql`, `<name>.dryrun.sql`,
    `<name>.rollback.sql`.
 2. After Meredith's "apply": run the dry run, then the patch, on production.
-   Then fill in the `Applied:` line and commit it in `sql/patches/`.
+   Then move the files to `sql/patches/`, fill in the `Applied:` line and add a
+   row to the index in `sql/README.md`.
 3. Header of every patch: short comment on **what**, **why**, **risk** and
    **applied date**, and the finding or lint that led to it.
 4. Don't put state-changing SQL inline in JS. RPC functions for

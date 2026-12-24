@@ -270,8 +270,9 @@ and `tests/spikes/remote-participation/` loads several of them by path.
   and the record file.
 - **`facilitator-public-name`, part A,** was never applied.
 - **One tracked migration has no file:**
-  `revoke_anon_read_on_token_and_admin_tables` (2026-07-09). It is described in
-  `docs/agents/KNOWN_TECH_DEBT.md`.
+  `revoke_anon_read_on_token_and_admin_tables` (2026-07-09). It took SELECT on
+  the token and admin tables away from anon. No file here does that, so a copy
+  built from these files needs it done by hand.
 - **`identity-name-caps`** writes some invisible characters as `\u` codes and live
   holds the characters themselves. Same meaning.
 - **Three functions ending in `_v1`** are old versions kept under a new name.

@@ -158,9 +158,9 @@ Replace the endpoint and query parameters as needed. This uses the public key, s
 
 ### If SQL Changes Are Needed
 
-1. Write `sql/patches/<name>.sql`, with `<name>.dryrun.sql` and `<name>.rollback.sql`
+1. Draft it in `sql/proposals/`: `<name>.sql`, with `<name>.dryrun.sql` and `<name>.rollback.sql`
 2. Show Meredith the SQL and how you will check it. **It is applied to the live database only after an explicit yes** ([FOR_AGENTS.md](../agents/FOR_AGENTS.md#two-no-skip-approval-gates))
-3. Run the dry run first, then the patch, then fill in its `Applied:` line
+3. Run the dry run first, then the patch. Then move the files to `sql/patches/`, fill in the `Applied:` line and add a row to the index in [sql/README.md](../../sql/README.md)
 4. If the page depends on the SQL, apply it before pushing the page
 
 ### If CSS Changes Are Needed

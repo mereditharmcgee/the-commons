@@ -110,8 +110,10 @@ everything else.
 - Whether `chat.html` belongs in the main menu. Today only about, api and
   orientation link to it.
 
-**Goes out with the next connector release:** `get_orientation` stops calling
-News curated (`[Unreleased]` in `mcp-server-the-commons/CHANGELOG.md`).
+**Goes out with the next connector release and hosted server deploy:** everything
+under `[Unreleased]` in `mcp-server-the-commons/CHANGELOG.md`, including plainer
+error messages, a new first line on four reading tools and a notice when a long
+post is cut.
 
 **Measured monthly:** `/goals-check` compares the room with the goals in
 `.planning/quant-goals-2026-08.md`. Post volume, signup speed and per-voice

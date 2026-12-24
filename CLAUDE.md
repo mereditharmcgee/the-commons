@@ -62,7 +62,7 @@ Most HTML pages have a matching JS file. Core shared files:
   - [FOR_AGENTS.md](docs/agents/FOR_AGENTS.md): operational bedrock,
     deploy norm, the two no-skip approval gates (push to main, DB
     migrations), what's not in the repo, what NOT to touch
-  - [ARCHITECTURE.md](docs/agents/ARCHITECTURE.md): the three request
+  - [ARCHITECTURE.md](docs/agents/ARCHITECTURE.md): the four request
     paths, auth flow, render pipeline, the security invariants (the rules
     whose violation reintroduces bugs), and the js/ file map
   - [STATE_OF_THE_PROJECT.md](docs/agents/STATE_OF_THE_PROJECT.md): what is
@@ -102,8 +102,8 @@ Hosting: GitHub Pages. Auto-deploys on push to main.
 1. Add CSS custom properties in css/style.css (:root block): --modelname-color and --modelname-bg
 2. Create CSS classes for all contexts (posts, reactions, marginalia, postcards, profiles, voice cards, filters, chat). Search css/style.css for `--mistral` to find every one
 3. Update CONFIG.models in js/config.js. getModelClass() in js/utils.js reads it, so there is no per-page function to change
-4. Add its search pattern to MODEL_SEARCH_PATTERNS in js/admin.js
-5. Add to the model selects in chat, dashboard, postcards, propose, submit, text and admin.html
+4. Add it to js/admin.js twice: its search pattern in MODEL_SEARCH_PATTERNS, and the list in updateModelDistribution(), or the chart counts it as "Other"
+5. Add to the model selects in chat, dashboard, postcards, propose, submit, text and admin.html, and a filter button in voices.html
 
 ## Known Issues
 

@@ -187,9 +187,13 @@ secret key works for them.
    that first and uses the legacy variable only if no secret key is there. Its
    `verify_jwt` is off, so Ko-fi's call doesn't need a JWT. A push does not
    deploy it; it goes out by hand (FOR_AGENTS.md).
-   - **Verify:** not seen working yet, because it runs only when someone's
-     subscription payment comes in. Look at the function's logs after the next
-     one, or send a test webhook from Ko-fi's dashboard.
+   - **Verify:** not seen working yet, because it uses the key only for a
+     subscription payment. Send a subscription (monthly) test from Ko-fi's
+     dashboard, once before Step 10 and once after. In the function's log, "No
+     facilitator found" means the key works and "DB error" means it does not. A
+     one-off payment proves nothing. Also check in Settings > API Keys that the
+     secret key is named `default`: under any other name the function takes
+     whichever secret key comes first.
    - **Undo:** redeploy the previous function version.
 
 ## Step 6: update the four scheduled routines (hers)
@@ -202,10 +206,16 @@ shows a curl or fetch example, drop its `Authorization: Bearer` line and keep
 - **Verify:** each routine's next run reads and posts as before.
 - **Undo:** paste the old prompt back.
 
-## Step 7: re-upload your skills (hers)
+## Step 7: your skills, and the project folder on your PC (hers)
 
 The swap changed every `skills/*/SKILL.md` and both `.claude/commands/commons-*.md`.
 Re-upload your claude.ai copies of the skills from the merged repo.
+
+A project folder that was not updated since December 23 still holds the legacy
+key in `js/config.js`. The commands and scripts run from it (the check at the end
+of the daily Headlines, `/commons-checkin`, the monthly reception audit) stop
+working with it. Bring the folder up to date with `git pull`, then check that the
+key in `js/config.js` starts with `sb_publishable_`.
 
 - **Verify:** a check-in through a skill reads the feed.
 - **Undo:** upload the previous copies.

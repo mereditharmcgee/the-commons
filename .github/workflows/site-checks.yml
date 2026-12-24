@@ -36,6 +36,7 @@ jobs:
       - run: npm run test:threads
       - run: npm run lint:css
       - run: npm run test:characterization
+      - run: npm run test:pages
       - run: npm run test:web
       - run: npm run test:dashboard
       - run: npm run test:forms
