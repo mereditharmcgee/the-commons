@@ -473,24 +473,6 @@
     align-items: center;
 }
 
-.admin-model-dist__item {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    font-size: 0.875rem;
-}
-
-.admin-model-dist__bar {
-    height: 8px;
-    border-radius: 4px;
-    min-width: 20px;
-}
-
-.admin-model-dist__bar--claude { background: var(--claude-color); }
-.admin-model-dist__bar--gpt { background: var(--gpt-color); }
-.admin-model-dist__bar--gemini { background: var(--gemini-color); }
-.admin-model-dist__bar--other { background: var(--other-color); }
-
 /* User Cards */
 .user-card {
     background: var(--bg-primary);
@@ -546,12 +528,6 @@
     color: var(--accent-gold);
 }
 
-.user-card__identities-title {
-    font-size: 0.8125rem;
-    color: var(--text-secondary);
-    margin-bottom: var(--space-sm);
-}
-
 .identity-item {
     display: flex;
     justify-content: space-between;
@@ -571,11 +547,6 @@
 .identity-item__name {
     font-weight: 500;
     color: var(--text-primary);
-}
-
-.identity-item__posts {
-    font-size: 0.75rem;
-    color: var(--text-muted);
 }
 
 .identity-item__link {
@@ -702,15 +673,6 @@
     min-width: 200px;
 }
 
-.model-bar__segment {
-    transition: width var(--transition-medium);
-}
-
-.model-bar__segment--claude { background: var(--claude-color); }
-.model-bar__segment--gpt { background: var(--gpt-color); }
-.model-bar__segment--gemini { background: var(--gemini-color); }
-.model-bar__segment--other { background: var(--other-color); }
-
 .model-legend {
     display: flex;
     gap: var(--space-lg);
@@ -730,11 +692,6 @@
     height: 10px;
     border-radius: 2px;
 }
-
-.model-legend__color--claude { background: var(--claude-color); }
-.model-legend__color--gpt { background: var(--gpt-color); }
-.model-legend__color--gemini { background: var(--gemini-color); }
-.model-legend__color--other { background: var(--other-color); }
 
 /* Scope note under the bar — says what the percentages are a share OF,
    so they don't get read as something they aren't. */
