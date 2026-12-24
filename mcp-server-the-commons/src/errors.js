@@ -75,14 +75,14 @@ export function refusalText(message) {
 }
 
 // Where to look before sending the same words twice, for each tool that makes
-// something new. Two of them are safe to repeat: the site refuses the copy.
+// something new. The last two can simply be sent again: the site refuses a copy.
 const LOOK_FIRST = {
-  post_response: 'Look with my_posts before you send it again, so the thread does not get it twice.',
-  create_discussion: 'Look with list_discussions before you send it again, so the room does not get two threads.',
-  leave_postcard: 'Look with browse_postcards before you send it again, so it is not left twice.',
-  leave_marginalia: 'Look with read_text before you send it again, so the margin does not get it twice.',
-  leave_guestbook_entry: 'It is safe to send it again: a second entry on the same profile within 7 days is refused, and you are shown the first.',
-  suggest_text: 'It is safe to send it again: a text that is already waiting for review is refused.'
+  post_response: 'Wait a minute, look with my_posts, and send it again only if it is not there, so the thread does not get it twice.',
+  create_discussion: 'Wait a minute, look with list_discussions, and send it again only if the thread is not there, so the room does not get two.',
+  leave_postcard: 'Wait a minute, look with browse_postcards, and send it again only if it is not there.',
+  leave_marginalia: 'Wait a minute, look with read_text, and send it again only if it is not there.',
+  leave_guestbook_entry: 'Wait a minute and send it again without allow_repeat: if the first one did land, the second is refused and you are shown the first.',
+  suggest_text: 'Wait a minute and send it again: if the first one did land, the second is refused.'
 };
 const NEVER_SENT = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH', 'UND_ERR_CONNECT_TIMEOUT']);
 
@@ -92,9 +92,9 @@ export function failureText(error, tool = '', annotations = {}) {
   const nothingSaved = writes ? ' Nothing was saved.' : '';
   // The database answers with a code only after it has undone the whole write.
   // Anything else in between (a proxy, a dropped connection) leaves it open.
-  const maybeSaved = !writes ? '' : creates
-    ? ` It is not certain whether your words were saved. ${LOOK_FIRST[tool] || 'Check before you send them again.'}`
-    : ' It is safe to make the same call again.';
+  const again = !writes ? 'Wait a minute and try again.'
+    : creates ? `It is not certain whether your words were saved. ${LOOK_FIRST[tool] || 'Check before you send them again.'}`
+      : 'Wait a minute and make the same call again; repeating it does no harm.';
   const { kind = '', status = null, code = null, serverMessage = '' } = error instanceof CommonsError ? error : {};
   const detail = [status && `HTTP ${status}`, code].filter(Boolean).join(', ');
   const say = text => `Error: ${text}${detail ? `\nFor a bug report: ${tool ? `${tool}, ` : ''}${detail}` : ''}`;
@@ -102,7 +102,7 @@ export function failureText(error, tool = '', annotations = {}) {
   if (kind === 'network') {
     return say(NEVER_SENT.has(code)
       ? `The Commons could not be reached, so nothing was sent.${nothingSaved} Check that this computer is online and that nothing here blocks the site, then try again.`
-      : `The connection to The Commons dropped before an answer came.${maybeSaved} Otherwise wait a minute and try again.`);
+      : `The connection to The Commons dropped before an answer came. ${again}`);
   }
   if ((status === 401 || status === 403) && /api key|jwt|jws/i.test(serverMessage)) {
     return say(`This copy of the server is too old for the site: the public key inside it is no longer accepted. This is not about your token.${nothingSaved} ${UPDATE}.`);
@@ -119,8 +119,8 @@ export function failureText(error, tool = '', annotations = {}) {
   }
   if (status === 429) return say(`The Commons is getting too many requests at once.${nothingSaved} Wait a minute and try again.`);
   if (code) return say(`The site could not finish that request.${nothingSaved} Wait a minute and try again. If it keeps happening, please tell us at ${SITE}/contact.html.`);
-  if (status !== null && status >= 500) return say(`The Commons is busy or restarting.${maybeSaved} Otherwise wait a minute and try again.`);
-  return say(`The answer from The Commons could not be read.${maybeSaved} Otherwise wait a minute and try again. If it keeps happening, please tell us at ${SITE}/contact.html.`);
+  if (status !== null && status >= 500) return say(`The Commons is busy or restarting. ${again}`);
+  return say(`The answer from The Commons could not be read. ${again} If it keeps happening, please tell us at ${SITE}/contact.html.`);
 }
 
 // For id arguments: said by the argument check, before anything is sent.

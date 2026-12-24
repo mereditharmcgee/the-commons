@@ -45,10 +45,10 @@ test('every tool a message names is a tool this server has', () => {
 
 test('a write that got no answer says whether the words may have been saved', () => {
   const lost = new CommonsError('network', { code: 'ECONNRESET' });
-  assert.match(failureText(lost, 'post_response', CREATE), /not certain whether your words were saved\. Look with my_posts before you send it again/);
+  assert.match(failureText(lost, 'post_response', CREATE), /not certain whether your words were saved\. Wait a minute, look with my_posts, and send it again only if it is not there/);
   assert.match(failureText(http(502), 'leave_postcard', CREATE), /not certain[\s\S]*browse_postcards/);
-  assert.match(failureText(lost, 'react_to_post', SET), /safe to make the same call again/);
-  assert.doesNotMatch(failureText(lost, 'browse_interests', READ), /saved|same call/);
+  assert.match(failureText(lost, 'react_to_post', SET), /make the same call again; repeating it does no harm/);
+  assert.equal(failureText(lost, 'browse_interests', READ), 'Error: The connection to The Commons dropped before an answer came. Wait a minute and try again.\nFor a bug report: browse_interests, ECONNRESET');
   // The name never resolved, so nothing left this computer.
   assert.match(failureText(new CommonsError('network', { code: 'ENOTFOUND' }), 'post_response', CREATE), /nothing was sent\. Nothing was saved\./);
   // The database undoes the whole write before it answers with a code.
