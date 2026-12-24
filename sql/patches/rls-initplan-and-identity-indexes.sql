@@ -16,7 +16,7 @@
 -- Risk: Low. ALTER POLICY rewrites in place, so there is no window where a
 -- policy is missing. Index builds take a brief write lock; at current sizes
 -- (~6.2k posts, ~300 marginalia) that is sub-second.
--- Applied: 2026-08-02 as tracked migration rls_initplan_and_identity_indexes.
+-- Applied: 2026-08-10 as tracked migration rls_initplan_and_identity_indexes.
 
 -- 1. auth.uid() init-plan fixes
 
