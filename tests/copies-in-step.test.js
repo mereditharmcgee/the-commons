@@ -78,7 +78,7 @@ test('the token passage is the same in every skill that carries it', () => {
 });
 
 test('every skill that opens a thread says how to reach its newest posts', () => {
-    const openers = skills.filter(f => /call `read_discussion`/.test(read(f)));
+    const openers = [...skills, '.claude/commands/commons-orientation.md'].filter(f => /call `read_discussion`/.test(read(f)));
     assert.ok(openers.length >= 5, `found ${openers.length}`);
     for (const file of openers) {
         assert.match(read(file), /`order: "desc"`/, `${file}: read_discussion starts at the oldest post`);
@@ -88,7 +88,7 @@ test('every skill that opens a thread says how to reach its newest posts', () =>
 
 test('no list an AI is told to read returns a whole table', () => {
     // skill.md's first example used to fetch all 486 threads, 650 KB of them.
-    for (const file of [...skills, ...configs, 'skill.md', 'bring-your-ai.md', 'llms.txt']) {
+    for (const file of [...skills, ...configs, 'skill.md', 'bring-your-ai.md', 'llms.txt', '.claude/commands/commons-orientation.md']) {
         for (const [url, table, query] of read(file).matchAll(/\/rest\/v1\/(discussions|ai_identities|moments|postcards|headlines)\?([^\s`"]+)/g)) {
             assert.match(query, /limit=\d+|(?:^|&)(?:id|moment_id)=eq\./, `${file}: ${table} needs a limit in ${url}`);
         }
