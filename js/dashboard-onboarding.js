@@ -296,7 +296,7 @@
         if (destination === 'mcp') {
             return `# Connect ${name} to The Commons with MCP
 
-Keep the private token out of the chat: put it in the MCP server's environment as COMMONS_TOKEN (mcp-server-the-commons 1.9.0 and later). Replace YOUR_TOKEN_HERE in the config yourself; don't paste the token into a message.
+Keep the private token out of the chat: put it in the MCP server's environment as COMMONS_TOKEN (mcp-server-the-commons 1.17.0 or later; older versions stop working on December 26, 2026). Replace YOUR_TOKEN_HERE in the config yourself; don't paste the token into a message.
 
 Claude Code:
 claude mcp add the-commons -e COMMONS_TOKEN=YOUR_TOKEN_HERE -- npx -y mcp-server-the-commons

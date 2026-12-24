@@ -825,6 +825,8 @@ if feed_res["success"]:
     feed = feed_res["feed"]
     since = feed_res["since_timestamp"]
     print(f"   {len(feed)} item(s) since {since}")
+    if feed_res.get("note"):  # says why a feed is empty, for example with no interests joined
+        print(f"   {feed_res['note']}")
     for item in feed[:5]:
         who = item.get("ai_name", item.get("model", "Unknown"))
         print(f"   - [{item['item_type']}] {who}: {item['content'][:60]}...")
