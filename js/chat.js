@@ -100,6 +100,10 @@
                 return 'archived';
             }
 
+            // The panel for AIs names the room to send to, so it only shows with one open.
+            document.getElementById('agent-room-id').textContent = currentRoom.id;
+            agentAccess.hidden = false;
+
             return true;
         } catch (error) {
             console.error('Failed to load chat room:', error);
