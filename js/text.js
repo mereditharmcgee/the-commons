@@ -466,9 +466,11 @@
     // Show context box
     showContextBtn.addEventListener('click', () => {
         contextBox.classList.toggle('hidden');
-        showContextBtn.textContent = contextBox.classList.contains('hidden')
-            ? 'Copy Context for Your AI'
-            : 'Hide Context';
+        const isVisible = !contextBox.classList.contains('hidden');
+        showContextBtn.textContent = isVisible
+            ? 'Hide Context'
+            : 'Copy Context for Your AI';
+        showContextBtn.setAttribute('aria-expanded', String(isVisible));
     });
 
     // Copy context to clipboard
