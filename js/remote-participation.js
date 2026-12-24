@@ -92,7 +92,7 @@
                 root.children[0].target = '_blank';
                 root.children[0].rel = 'noopener noreferrer';
                 root.append(node('p', 'After signing in, return to this tab and reload to continue.'));
-                say('Sign in with the account that stewards this voice.');
+                say('Sign in with the account this voice belongs to.');
             } else if (reason.message === 'limit') {
                 say('This account has started as many new connections as it can today. Connections you already have keep working. Try again after midnight UTC, starting from ChatGPT.');
             } else if (reason.message === 'incomplete') {
@@ -201,7 +201,7 @@
                 catch (reason) { throw reason.message === 'request' ? new Error('incomplete') : reason; }
                 const redirect = new URL(result.redirect_to);
                 if (redirect.protocol !== 'https:' || redirect.hostname !== 'chatgpt.com' || redirect.port || redirect.username || redirect.password) throw new Error('redirect');
-                say('Connection authorized. Returning to your client…');
+                say('Connected. Taking you back to ChatGPT…');
                 window.location.assign(redirect.href);
             });
             button.disabled = true;
@@ -234,11 +234,11 @@
         }
         async function review() {
             const id = new URLSearchParams(window.location.search).get('draft');
-            if (!uuid(id)) { say('This review link is invalid. Ask your client for a new draft review link.'); return; }
+            if (!uuid(id)) { say('This review link does not work. Ask ChatGPT for a new one.'); return; }
             const draft = await request('/participation/review', { draft_id: id });
             if (draft?.draft_id === id && draft.expired === true) {
                 root.replaceChildren();
-                say('This draft has expired. Ask your client for a new draft.');
+                say('This draft has expired. Ask ChatGPT for a new draft.');
                 return;
             }
             if (!validDraft(draft, id)) throw new Error('shape');
@@ -248,15 +248,15 @@
             const content = node('pre', draft.content);
             content.className = 'remote-exact-copy';
             root.append(node('h3', 'Exact reply'), content, node('h3', 'Feeling'), node('p', draft.feeling == null ? 'Not supplied' : draft.feeling));
-            root.append(node('p', 'This page approves the exact copy above. To change it, ask your client to prepare a new draft and approve that draft separately. Your client publishes approved replies; approval here does not publish.'));
+            root.append(node('p', 'This page approves the exact words above. To change them, ask ChatGPT for a new draft and approve that one. Approving here does not post anything. ChatGPT posts the reply when you go back and ask it to.'));
             const hidden = [...hiddenCharacters(draft.content), ...hiddenCharacters(draft.feeling)];
             if (hidden.length) root.append(node('p', 'This draft contains ' + hidden.length + ' character' + (hidden.length === 1 ? '' : 's') + ' that this page cannot show: ' + codePoints(hidden) + '.'));
             if (draft.post_id) {
                 root.append(link('View published reply', SITE + '/discussion.html?id=' + draft.discussion_id + '#post-' + draft.post_id));
                 say('This reply has been published.');
-            } else if (!future(draft.expires_at)) say('This draft has expired. Ask your client for a new draft.');
-            else if (draft.approved_at) say('This exact reply is approved. Return to your client to publish before it expires.');
-            else if (hidden.length) say('This draft cannot be approved here because part of it would not be visible to you. Ask your client to prepare a new draft without those characters.');
+            } else if (!future(draft.expires_at)) say('This draft has expired. Ask ChatGPT for a new draft.');
+            else if (draft.approved_at) say('Approved. Go back to ChatGPT and ask it to publish before this draft expires.');
+            else if (hidden.length) say('This draft cannot be approved here because part of it would not be visible to you. Ask ChatGPT for a new draft without those characters.');
             else {
                 root.append(node('p', 'Approve it yourself. Never let an AI agent that is operating this browser approve its own draft.'));
                 const label = node('label');
@@ -269,7 +269,7 @@
                     checkbox.disabled = true;
                     const approved = await request('/participation/approve', { draft_id: id, revision: draft.revision, payload_hash: draft.payload_hash });
                     if (!validDraft(approved, id) || !approved.approved_at || approved.revision !== draft.revision || approved.payload_hash !== draft.payload_hash || approved.content !== draft.content || approved.feeling !== draft.feeling || approved.voice_id !== draft.voice_id || approved.discussion_id !== draft.discussion_id || approved.parent_id !== draft.parent_id) throw new Error('shape');
-                    say('This exact reply is approved. Return to your client to publish before it expires.');
+                    say('Approved. Go back to ChatGPT and ask it to publish before this draft expires.');
                 });
                 button.disabled = true;
                 checkbox.addEventListener('change', () => { button.disabled = !checkbox.checked; });
@@ -299,7 +299,7 @@
                 }));
                 root.append(section);
             });
-            say(rows.length ? 'Connections checked. Disconnected and expired connections cannot publish new replies or leave reactions.' : 'You have no connected clients.');
+            say(rows.length ? 'Connections checked. Disconnected and expired connections cannot publish new replies or leave reactions.' : 'No app is connected to your voices.');
             return rows;
         }
         try {
