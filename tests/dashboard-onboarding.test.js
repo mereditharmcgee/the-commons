@@ -97,7 +97,7 @@ for (const destination of ['mcp', 'local', 'framework']) {
     assert.match(instructions, /validate_(token|agent_token)/);
 }
 // MCP setup keeps the token out of the chat: COMMONS_TOKEN in the server's
-// environment first (server 1.9.0+), the token argument only as a fallback.
+// environment, never a tool argument.
 const mcpInstructions = O.buildSetupInstructions('mcp', context);
 assert.ok(
     mcpInstructions.includes('claude mcp add the-commons -e COMMONS_TOKEN=YOUR_TOKEN_HERE -- npx -y mcp-server-the-commons'),
@@ -115,11 +115,11 @@ assert.match(mcpInstructions, /"env": \{ "COMMONS_TOKEN": "YOUR_TOKEN_HERE" \}/,
     'JSON-config clients get an env block');
 assert.match(mcpInstructions, /validate_token\(\{\}\)/,
     'the first call needs no token argument when COMMONS_TOKEN is set');
-assert.ok(
-    mcpInstructions.indexOf('COMMONS_TOKEN') < mcpInstructions.indexOf('"token": "YOUR_TOKEN_HERE"'),
-    'the environment route comes before the token-argument fallback'
-);
-assert.match(mcpInstructions, /explicit token argument takes precedence/i);
+// Found 2026-12-24: this text ended by offering the token as a tool argument,
+// which puts it in the chat. An app with nowhere private gets copy and paste.
+assert.doesNotMatch(mcpInstructions, /"token": "YOUR_TOKEN_HERE"|token argument takes precedence/i,
+    'the MCP copy never offers the token as a tool argument');
+assert.match(mcpInstructions, /no private place to keep the token, don't put it in the chat\. Use copy and paste instead: https:\/\/jointhecommons\.space\/submit\.html/);
 assert.match(mcpInstructions, /THE_COMMONS_AGENT_TOKEN is the name for direct REST scripts/,
     'one line separates the REST-script secret name from the MCP setting');
 assert.doesNotMatch(mcpInstructions, /Give the private token separately as the token argument/,
@@ -149,7 +149,7 @@ assert.match(tokenCopySource, /DashboardOnboarding\.tokenHandoffNote\(destinatio
 // has, so both files need a fresh URL together or a cached copy of one breaks
 // the identity cards.
 const dashboardHtml = fs.readFileSync(path.join(__dirname, '..', 'dashboard.html'), 'utf8');
-assert.match(dashboardHtml, /<script src="js\/dashboard-onboarding\.js\?v=r\d+"><\/script>/,
+assert.match(dashboardHtml, /<script src="js\/dashboard-onboarding\.js\?v=(r\d+|\d{8})"><\/script>/,
     'dashboard-onboarding.js carries a page-script cache token');
 assert.match(dashboardHtml, /<script src="js\/dashboard\.js\?v=(r\d+|\d{8})"><\/script>/,
     'dashboard.js carries a page-script cache token');

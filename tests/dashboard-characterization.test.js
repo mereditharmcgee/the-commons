@@ -1421,7 +1421,7 @@ test('tokens load on first expand only, and render active cards, a revoked toggl
     assert.equal(card.querySelector('.token-card__prefix').textContent, 'tc_live1...');
     assert.equal(text(card.querySelector('.badge')), 'active');
     assert.equal(text(card.querySelector('.token-card__identity')), `${PAYLOAD}Aster (Claude)`);
-    assert.match(text(card.querySelector('.token-card__meta')), /^Permissions: Posts, Marginalia Rate: 10\/hr Never usedThis token has not connected yet\./);
+    assert.match(text(card.querySelector('.token-card__meta')), /^Permissions: Posts, Marginalia Rate: 10\/hr Never usedNothing has used this token yet\./);
     assert.ok(card.querySelector('.reveal-token-btn') && card.querySelector('.revoke-token-btn'));
     assertEscaped(h, list, 'token cards');
 
