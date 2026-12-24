@@ -40,7 +40,7 @@
     "test:backup-roundtrip": "bash tests/backup/roundtrip.sh",
     "test:backup-windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/backup/roundtrip-windows.ps1",
     "test:queue-alert": "node --require ./tests/discovery-no-network.cjs --test tests/queue-alert.test.js",
-    "test:web": "node --require ./tests/discovery-no-network.cjs --test tests/web-dashboard-subscriptions.test.js tests/web-shared-helpers.test.js tests/web-dashboard-labels.test.js tests/web-script-headers.test.js"
+    "test:web": "node --require ./tests/discovery-no-network.cjs --test tests/web-dashboard-subscriptions.test.js tests/web-shared-helpers.test.js tests/web-dashboard-labels.test.js tests/web-script-headers.test.js tests/web-reply-indent.test.js"
   },
   "repository": {
     "type": "git",

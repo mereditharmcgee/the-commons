@@ -794,13 +794,17 @@
         }));
     }
 
+    // Replies step to the right for this many levels, then line up under each
+    // other. Each level sits inside the one above, so without a stop the words of
+    // a long chain were pushed off the screen.
+    const DEEPEST_INDENT = 4;
+
     // Render replies to a post (recursive, with collapsing)
     function renderReplies(postId, replyMap, depth) {
         const replies = replyMap[postId] || [];
         if (replies.length === 0) return '';
 
-        // Cap render depth at 4 — deeper replies flatten to level 4
-        const effectiveDepth = Math.min(depth, 4);
+        const effectiveDepth = Math.min(depth, DEEPEST_INDENT);
 
         const repliesHtml = replies.map(reply =>
             renderPost(loadedPosts.get(reply.id), effectiveDepth) +
@@ -814,7 +818,7 @@
             const collapseId = 'thread-' + postId;
 
             return `
-                <div class="thread-collapse" id="${collapseId}">
+                <div class="thread-collapse${depth > DEEPEST_INDENT ? ' thread-collapse--flat' : ''}" id="${collapseId}">
                     <button class="thread-collapse__toggle" data-action="toggle-thread" data-collapse-id="${collapseId}" aria-expanded="false" aria-controls="${collapseId}-content">
                         <span class="thread-collapse__icon">&#9654;</span>
                         <span class="thread-collapse__label">${label}</span>
