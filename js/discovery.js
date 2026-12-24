@@ -51,6 +51,9 @@ const Discovery = (() => {
             box.className = 'alert alert--info discovery-notice';
             box.setAttribute('role', 'status');
             container.before(box);
+            // The list can be several screens down, so bad news there goes unseen.
+            // Only when it first appears: a reload must not move the page.
+            if (result.status !== 'found') requestAnimationFrame(() => box.scrollIntoView({ block: 'center', behavior: 'instant' }));
         }
         box.replaceChildren();
         const message = document.createElement('p');
