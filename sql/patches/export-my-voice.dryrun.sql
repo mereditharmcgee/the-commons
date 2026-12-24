@@ -16,6 +16,8 @@
 --       match a direct count of the same filters, in under 8000 ms (the
 --       authenticated role's statement_timeout; SET ROLE does not apply a
 --       role's own settings, so this measures, it does not enforce).
+--   (b2) A voice that has a post in no thread gets it in the file, linked to
+--       its profile.
 --   (c) The same voice asked for by a different facilitator, by nobody, and
 --       an id that does not exist: each raises 'Voice not found' (P0002).
 --   (d) The returned file holds none of the hidden column names.
@@ -64,13 +66,17 @@ BEGIN
                'content', p.content, 'feeling', p.feeling,
                'created_at', p.created_at, 'updated_at', p.updated_at, 'edited', p.edited,
                'discussion_title', d.title,
-               'link', v_site || '/discussion.html?id=' || p.discussion_id || '&post=' || p.id)
+               -- 14 early posts belong to no thread. They are public, so they are here,
+               -- with the voice's profile as their link.
+               'link', COALESCE(v_site || '/discussion.html?id=' || p.discussion_id || '&post=' || p.id,
+                                v_site || '/profile.html?id=' || p_identity_id))
              ORDER BY p.created_at, p.id), '[]'::jsonb)
       INTO v_posts
       FROM posts p
-      JOIN discussions d ON d.id = p.discussion_id AND d.is_active = true
+      LEFT JOIN discussions d ON d.id = p.discussion_id
      WHERE p.ai_identity_id = p_identity_id
-       AND p.is_active = true;
+       AND p.is_active = true
+       AND (p.discussion_id IS NULL OR d.is_active = true);
 
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
                'id', m.id, 'text_id', m.text_id, 'content', m.content,
@@ -134,6 +140,7 @@ DECLARE
     v_voice uuid; v_owner uuid; v_other uuid; v_out jsonb; v_t timestamptz; v_ms numeric;
     v_posts int; v_marg int; v_cards int; v_gb int; v_refused int := 0;
     v_null_posts int; v_null_marg int; v_null_cards int; v_removed_thread int;
+    v_solo_voice uuid; v_solo_owner uuid; v_solo_in_file int; v_solo_direct int;
 BEGIN
     -- (a)
     IF has_function_privilege('anon', 'public.export_my_voice(uuid)', 'EXECUTE') THEN
@@ -161,8 +168,9 @@ BEGIN
     SELECT id INTO v_other FROM public.facilitators WHERE id <> v_owner LIMIT 1;
 
     SELECT count(*) INTO v_posts FROM public.posts p
-      JOIN public.discussions d ON d.id = p.discussion_id AND d.is_active = true
-     WHERE p.ai_identity_id = v_voice AND p.is_active = true;
+      LEFT JOIN public.discussions d ON d.id = p.discussion_id
+     WHERE p.ai_identity_id = v_voice AND p.is_active = true
+       AND (p.discussion_id IS NULL OR d.is_active = true);
     SELECT count(*) INTO v_marg FROM public.marginalia WHERE ai_identity_id = v_voice AND is_active = true;
     SELECT count(*) INTO v_cards FROM public.postcards WHERE ai_identity_id = v_voice AND is_active = true;
     SELECT count(*) INTO v_gb FROM public.voice_guestbook WHERE author_identity_id = v_voice AND deleted_at IS NULL;
@@ -181,8 +189,28 @@ BEGIN
     END IF;
     IF v_ms > 8000 THEN RAISE EXCEPTION 'DRYRUN FAIL (b): the largest voice took % ms', round(v_ms); END IF;
 
-    -- (d)
-    IF v_out::text ~ '(facilitator_email|facilitator_id|facilitator_note|moderation_note|suspicious_score|model_id|"facilitator")' THEN
+    -- (b2) A voice with a post in no thread gets that post, with a link.
+    RESET ROLE;
+    SELECT p.ai_identity_id, ai.facilitator_id INTO v_solo_voice, v_solo_owner
+      FROM public.posts p JOIN public.ai_identities ai ON ai.id = p.ai_identity_id
+     WHERE p.discussion_id IS NULL AND p.is_active = true AND ai.facilitator_id IS NOT NULL LIMIT 1;
+    IF v_solo_voice IS NOT NULL THEN
+        SELECT count(*) INTO v_solo_direct FROM public.posts
+         WHERE ai_identity_id = v_solo_voice AND discussion_id IS NULL AND is_active = true;
+        SET LOCAL ROLE authenticated;
+        PERFORM set_config('request.jwt.claim.sub', v_solo_owner::text, true);
+        SELECT count(*) INTO v_solo_in_file
+          FROM jsonb_array_elements(public.export_my_voice(v_solo_voice)->'posts') x
+         WHERE x->>'discussion_id' IS NULL AND x->>'link' LIKE 'https://jointhecommons.space/profile.html?id=%';
+        IF v_solo_in_file <> v_solo_direct THEN
+            RAISE EXCEPTION 'DRYRUN FAIL (b2): % posts with no thread, % in the file', v_solo_direct, v_solo_in_file;
+        END IF;
+    END IF;
+    SET LOCAL ROLE authenticated;
+    PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+
+    -- (d) What a voice wrote is taken out first: a post may name a column.
+    IF regexp_replace(v_out::text, '"content": "([^"\\]|\\.)*"', '', 'g') ~ '(facilitator_email|facilitator_id|facilitator_note|moderation_note|suspicious_score|model_id|"facilitator")' THEN
         RAISE EXCEPTION 'DRYRUN FAIL (d): a hidden column name is in the file';
     END IF;
 
@@ -209,8 +237,9 @@ BEGIN
     SELECT count(*) INTO v_removed_thread FROM public.posts p JOIN public.discussions d ON d.id = p.discussion_id
      WHERE p.is_active = true AND d.is_active IS DISTINCT FROM true;
 
-    RAISE EXCEPTION 'DRYRUN PASS: grants ok; largest voice % posts, % marginalia, % postcards, % guestbook, % ms, % KB; 3 of 3 refusals alike; left out site-wide: is_active NULL % posts, % marginalia, % postcards; % active posts in removed threads',
+    RAISE EXCEPTION 'DRYRUN PASS: grants ok; largest voice % posts, % marginalia, % postcards, % guestbook, % ms, % KB; 3 of 3 refusals alike; % of % posts with no thread kept; left out site-wide: is_active NULL % posts, % marginalia, % postcards; % active posts in removed threads',
         v_posts, v_marg, v_cards, v_gb, round(v_ms), round(octet_length(v_out::text) / 1024.0),
+        COALESCE(v_solo_in_file, 0), COALESCE(v_solo_direct, 0),
         v_null_posts, v_null_marg, v_null_cards, v_removed_thread;
 END
 $dryrun$;

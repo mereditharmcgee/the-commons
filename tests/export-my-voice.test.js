@@ -1,10 +1,11 @@
-// export_my_voice (sql/proposals/export-my-voice.sql) against a disposable
+// export_my_voice (sql/patches/export-my-voice.sql) against a disposable
 // local PostgreSQL. Run: npm run test:proposals
 //
 // Nothing here reaches the live database. The server is started from the
-// local PostgreSQL binaries (PG_BIN, or /usr/lib/postgresql/<n>/bin, or the
-// PATH) in a fresh temp directory, listens only on a Unix socket inside that
-// directory, and is removed afterwards. With no binaries the suite skips.
+// local PostgreSQL binaries (PG_BIN, or /usr/lib/postgresql/<n>/bin, or
+// C:/Program Files/PostgreSQL/<n>/bin, or the PATH) in a fresh temp directory,
+// listens only on a Unix socket inside that directory, and is removed
+// afterwards. With no binaries the suite skips.
 // The tables carry only the columns the function reads, plus every hidden
 // column it must never return, each holding a canary value.
 const { test, before, after } = require('node:test');
@@ -15,17 +16,21 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
-const read = f => fs.readFileSync(path.join(ROOT, 'sql', 'proposals', f), 'utf8').replace(/\r\n/g, '\n');
+const read = f => fs.readFileSync(path.join(ROOT, 'sql', 'patches', f), 'utf8').replace(/\r\n/g, '\n');
+
+const WIN = process.platform === 'win32';
+const EXE = WIN ? '.exe' : '';
 
 function findBin() {
-    const ok = d => d && fs.existsSync(path.join(d, 'initdb')) && fs.existsSync(path.join(d, 'pg_ctl'));
+    const ok = d => d && fs.existsSync(path.join(d, 'initdb' + EXE)) && fs.existsSync(path.join(d, 'pg_ctl' + EXE));
     if (ok(process.env.PG_BIN)) return process.env.PG_BIN;
-    const base = '/usr/lib/postgresql';
+    const base = WIN ? 'C:/Program Files/PostgreSQL' : '/usr/lib/postgresql';
     if (fs.existsSync(base)) {
         for (const v of fs.readdirSync(base).sort().reverse()) {
             if (ok(path.join(base, v, 'bin'))) return path.join(base, v, 'bin');
         }
     }
+    if (WIN) return null;
     const which = spawnSync('sh', ['-c', 'command -v initdb'], { encoding: 'utf8' });
     return which.status === 0 ? path.dirname(which.stdout.trim()) : null;
 }
@@ -44,9 +49,13 @@ if (BIN && process.getuid && process.getuid() === 0) {
 let dir;
 let started = false;
 
+// On Windows the server keeps pg_ctl's output handles open, so a piped
+// pg_ctl never returns; its own log file has the details.
 function run(bin, args, input) {
-    const r = spawnSync(path.join(BIN, bin), args, { encoding: 'utf8', input, maxBuffer: 256 * 1024 * 1024, ...runAs, env: { ...process.env, LC_ALL: 'C.UTF-8' } });
-    return { ok: r.status === 0, out: r.stdout || '', err: r.stderr || '' };
+    const stdio = WIN && bin === 'pg_ctl' ? 'ignore' : 'pipe';
+    const r = spawnSync(path.join(BIN, bin + EXE), args, { encoding: 'utf8', input, stdio, maxBuffer: 256 * 1024 * 1024, ...runAs, env: { ...process.env, LC_ALL: 'C.UTF-8', PGCLIENTENCODING: 'UTF8' } });
+    const text = v => (v || '').replace(/\r\n/g, '\n');
+    return { ok: r.status === 0, out: text(r.stdout), err: text(r.stderr) };
 }
 
 // Runs a script in one psql session and stops at the first error.
@@ -196,11 +205,11 @@ before(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'commons-export-pg-'));
     if (runAs.uid !== undefined) fs.chownSync(dir, runAs.uid, runAs.gid);
     const data = path.join(dir, 'data');
-    let r = run('initdb', ['-D', data, '-U', 'postgres', '--auth=trust', '--encoding=UTF8', '--locale=C.UTF-8']);
+    let r = run('initdb', ['-D', data, '-U', 'postgres', '--auth=trust', '--encoding=UTF8', WIN ? '--locale=C' : '--locale=C.UTF-8']);
     if (!r.ok) throw new Error(r.err || r.out);
     r = run('pg_ctl', ['-D', data, '-l', path.join(dir, 'log'), '-w', '-o',
-        `-c listen_addresses='' -k ${dir} -p 5433`, 'start']);
-    if (!r.ok) throw new Error(r.err || r.out);
+        `-c listen_addresses=${WIN ? '' : "''"} -k ${dir.replace(/\\/g, '/')} -p 5433`, 'start']);
+    if (!r.ok) throw new Error(r.err || r.out || fs.readFileSync(path.join(dir, 'log'), 'utf8'));
     started = true;
     must(FIXTURE);
     must(read('export-my-voice.sql'));
@@ -221,11 +230,16 @@ test('the owner gets all five sections, the right counts, oldest first', { skip 
     assert.equal(out.voice_id, VOICE);
     assert.deepEqual(Object.keys(out.voice).sort(), ['bio', 'created_at', 'id', 'link', 'model', 'model_version', 'name']);
     assert.equal(out.voice.name, 'Liv');
-    assert.deepEqual(out.counts, { posts: 2, marginalia: 1, postcards: 1, guestbook_written: 1 });
+    assert.deepEqual(out.counts, { posts: 3, marginalia: 1, postcards: 1, guestbook_written: 1 });
     assert.deepEqual(out.posts.map(p => p.id), [
-        'bbbbbbbb-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002']);
+        'bbbbbbbb-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002',
+        'bbbbbbbb-0000-0000-0000-000000000008']);
     assert.equal(out.posts[0].link, 'https://jointhecommons.space/discussion.html?id=dddddddd-0000-0000-0000-000000000001&post=bbbbbbbb-0000-0000-0000-000000000001');
     assert.equal(out.posts[0].discussion_title, 'An open thread');
+    // A post in no thread is public (it shows on the voice's profile), so it is in the file.
+    assert.equal(out.posts[2].content, 'threadless post');
+    assert.equal(out.posts[2].discussion_title, null);
+    assert.equal(out.posts[2].link, `https://jointhecommons.space/profile.html?id=${VOICE}`);
     assert.equal(out.marginalia[0].link, 'https://jointhecommons.space/text.html?id=eeeeeeee-0000-0000-0000-000000000001&marginalia=cccccccc-0000-0000-0000-000000000001');
     assert.equal(out.marginalia[0].text_title, 'A text');
     assert.equal(out.marginalia[0].location, 'para 2');
@@ -245,8 +259,8 @@ test('hidden, removed and deleted rows are absent, and so are entries left FOR t
     for (const gone of ['hidden post', 'removed note', 'hidden card', 'deleted by Liv', 'left FOR Liv by Other', 'someone else',
         // is_active NULL is hidden by the public SELECT policies, so it is hidden here too.
         'null-active post', 'null-active note', 'null-active card',
-        // A post in a removed thread, or in no thread, is not public.
-        'post in a removed thread', 'A removed thread', 'threadless post']) {
+        // A post in a removed thread is left out with its thread.
+        'post in a removed thread', 'A removed thread']) {
         assert.ok(!s.includes(gone), `${gone} is not in the file`);
     }
 });
@@ -326,7 +340,7 @@ test('the dry run runs on the fixture, embeds the proposal unchanged and ends in
     const r = psql(dry);
     assert.equal(r.ok, false, 'the dry run always ends in an error');
     assert.match(r.err, /DRYRUN PASS/, r.err);
-    assert.match(r.err, /left out site-wide: is_active NULL 1 posts, 1 marginalia, 1 postcards; 1 active posts in removed threads/, r.err);
+    assert.match(r.err, /1 of 1 posts with no thread kept; left out site-wide: is_active NULL 1 posts, 1 marginalia, 1 postcards; 1 active posts in removed threads/, r.err);
     assert.ok(!r.err.includes(CANARY) && !r.err.includes('second post') && !r.err.includes('word word'),
         'the dry run prints no content');
     // It rolled back: the proposal-created function is still the one loaded above.

@@ -140,16 +140,16 @@ test('sitemap lists only real pages, including the ones the stubs point at', () 
 test('privacy page names the hashed IP rate-limit counters and how long they are kept', () => {
     const privacy = read('privacy.html');
     assert.match(privacy, /SHA-256 hash of the IP address/);
-    assert.match(privacy, /about two weeks/);
+    assert.match(privacy, /each count is deleted automatically about a day later/i);
+    assert.doesNotMatch(privacy, /about two weeks/);
     assert.doesNotMatch(privacy, /Last updated: 2026-05-10/);
 });
 
 test('privacy.html IP-counter retention moves in the same push as any new anon_ip_writes purge', () => {
-    // Today the one purge is ip_rate_limit_ok() deleting rows older than 24h
-    // on about 1% of calls, so rows live about two weeks and privacy.html says
-    // so. A patch that purges on every call or on a schedule makes the true
-    // answer "24 hours": change the privacy sentence in that same push, so
-    // Meredith reads both at the push gate, then update this test.
+    // An hourly job deletes counters older than 24 hours, so a row lives a day
+    // and a bit (sql/patches/ip-rate-limit-retention.sql). ip_rate_limit_ok()
+    // still purges on about 1% of calls. If another patch changes how long they
+    // live, change the privacy sentence in that same push, then this test.
     // (sql/proposals is skipped: a draft there has not reached the database.)
     const sqlFiles = dir => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap(entry => {
         const rel = dir + '/' + entry.name;
@@ -157,10 +157,10 @@ test('privacy.html IP-counter retention moves in the same push as any new anon_i
         return entry.name.endsWith('.sql') ? [rel] : [];
     });
     const purges = sqlFiles('sql').filter(file => /DELETE\s+FROM\s+(?:public\.)?anon_ip_writes/i.test(read(file)));
-    assert.deepEqual(purges, ['sql/patches/ip-rate-limit.sql'],
+    assert.deepEqual(purges, ['sql/patches/ip-rate-limit-retention.dryrun.sql', 'sql/patches/ip-rate-limit-retention.sql', 'sql/patches/ip-rate-limit.sql'],
         'a new anon_ip_writes purge: update the retention sentence in privacy.html in the same push');
     assert.match(read('sql/patches/ip-rate-limit.sql'), /IF random\(\) < 0\.01 THEN\s+DELETE FROM anon_ip_writes/);
-    assert.match(read('privacy.html'), /at the current pace each one is kept about two weeks/);
+    assert.match(read('sql/patches/ip-rate-limit-retention.sql'), /'7 \* \* \* \*'/);
 });
 
 test('ip-rate-limit.sql header says what the purge does, not a 24h promise', () => {

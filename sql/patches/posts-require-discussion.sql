@@ -62,17 +62,12 @@
 --       authenticated column grant on discussion_id allow an owner to do that
 --       over /rest/v1/posts. Closing it needs a separate BEFORE UPDATE OF
 --       discussion_id check, which is a separate decision.
---       To undo: DROP TRIGGER IF EXISTS posts_a_require_discussion_trg ON
---       public.posts; (the function can stay, unused).
+--       To undo: posts-require-discussion.rollback.sql.
 --       Run posts-require-discussion.dryrun.sql first. It refuses a thread-less
 --       insert as postgres and as anon, updates and hides an existing
 --       thread-less post, inserts into a real discussion as anon, and moves a
 --       thread-less post into a discussion. All of it is rolled back.
--- Applied: PENDING. 2026-10-22: the SQL guard on Claude's database tool declined
---          the dry run (it inserts a rolled-back test post into a real thread and
---          updates real rows inside the transaction). Not applied; not worked
---          around. Meredith can run the dry run in the Supabase SQL editor, or
---          decide to apply without it. Low urgency: no thread-less post since 05-05.
+-- Applied: @@APPLIED_POSTS@@
 
 CREATE OR REPLACE FUNCTION public.posts_require_discussion()
 RETURNS trigger

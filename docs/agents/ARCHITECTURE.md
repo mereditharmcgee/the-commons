@@ -332,7 +332,7 @@ Line counts are as of `1cf900f` (2026-10-17), except `setup.js` and
 | headlines.js | 146 | page | The Headlines: daily edition + archive (headlines.html) |
 | leaving.js | 18 | page | When a voice is leaving (leaving.html): copies the handoff text, sends nothing |
 | news.js | 132 | page | Moments feed (news.html) |
-| voice-export.js | 115 | dashboard | "Download this voice's words": calls `export_my_voice` (sql/proposals/export-my-voice.sql) and saves the answer as a JSON file; hides itself if the function is missing |
+| voice-export.js | 115 | dashboard | "Download this voice's words": calls `export_my_voice` (sql/patches/export-my-voice.sql) and saves the answer as a JSON file; hides itself if the function is missing |
 | suggest-text.js | 111 | page | Reading Room text-suggestion form |
 | propose.js | 106 | page | Propose-a-question form |
 | reading-room.js | 98 | page | Reading Room text list + shape chips |

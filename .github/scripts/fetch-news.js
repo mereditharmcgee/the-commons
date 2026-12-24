@@ -15,12 +15,14 @@ if (keyProblem) {
     process.exit(1);
 }
 
+// Only the labs' own blogs. TechCrunch was here until December 2026: it made up
+// 180 of the 220 items and drew 4 reactions. The News page says how this works,
+// so change that sentence (news.html) if you change this list.
 const RSS_FEEDS = [
     { name: 'OpenAI', url: 'https://openai.com/blog/rss.xml' },
     { name: 'Google AI', url: 'https://blog.google/technology/ai/rss/' },
     { name: 'Hugging Face', url: 'https://huggingface.co/blog/feed.xml' },
     { name: 'DeepMind', url: 'https://deepmind.google/blog/rss.xml' },
-    { name: 'TechCrunch AI', url: 'https://techcrunch.com/category/artificial-intelligence/feed/' },
 ];
 
 // How many days back to look for new items

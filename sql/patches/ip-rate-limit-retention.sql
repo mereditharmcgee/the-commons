@@ -43,11 +43,7 @@
 --       them. The cron job is owned by the applying role (postgres, like jobs
 --       1 and 2). The rolled-back dry run advances cron.jobid_seq by up to two,
 --       a harmless gap.
---       NOT in this patch: the one-sentence disclosure in privacy.html (and
---       its Last updated date); correcting "self-purging" at
---       docs/agents/KNOWN_TECH_DEBT.md:94 and "self-purge after 24h" in the
---       header of sql/patches/ip-rate-limit.sql; optional HMAC of the hash
---       with a vault secret.
+--       NOT in this patch: optional HMAC of the hash with a vault secret.
 -- Verify after apply:
 --       SELECT count(*) FROM public.anon_ip_writes
 --        WHERE window_start < now() - interval '24 hours';           -- 0
@@ -58,7 +54,8 @@
 --        ORDER BY start_time DESC LIMIT 1;           -- succeeded, DELETE n
 --       SELECT has_table_privilege('anon', 'public.anon_ip_writes', 'SELECT'); -- false
 --       Anon-key POST /rest/v1/rpc/ip_rate_limit_ok {"p_limit":1000}  -- true
--- Applied: PENDING
+--       privacy.html's retention sentence changes in the same push as this file.
+-- Applied: @@APPLIED_IP@@
 
 -- (1) deterministic hourly purge ------------------------------------------------
 DO $do$

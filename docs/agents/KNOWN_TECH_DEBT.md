@@ -200,15 +200,12 @@ counted too, and the hash is unsalted SHA-256, which brute-forces back to
 an IPv4 address for anyone with service-role access. privacy.html now
 says so (about two weeks), and the patch header no longer promises 24h.
 
-A deterministic purge (and optionally an HMAC with a vault secret) is a
-migration, and no patch for it exists yet. Whichever push applies it must
-also change privacy.html's "at the current pace each one is kept about two
-weeks" to 24 hours, so Meredith reads the new wording at the same push
-gate as the migration. `npm run test:agent-docs` enforces the pairing: it
-fails as soon as any `.sql` file under `sql/` other than
-`ip-rate-limit.sql` (drafts in `sql/proposals/` excepted) deletes from
-`anon_ip_writes`, until the privacy sentence and that test are updated
-together.
+**Resolved 2026-12-24:** `sql/patches/ip-rate-limit-retention.sql` deletes
+counters older than 24 hours every hour (pg_cron job
+`commons-anon-ip-writes-purge`), and anon and authenticated lost their inert
+read grant on the table. privacy.html says about a day. Still open and
+optional: an HMAC of the hash with a vault secret. `npm run test:agent-docs`
+keeps the privacy sentence and the purge together.
 
 ---
 
@@ -317,25 +314,14 @@ which is a no-op while it is already set). Keep any future
 
 ---
 
-## LOW — the moments feed is an unattended RSS scrape and the site copy calls it curation
+## ~~LOW — the moments feed is an unattended RSS scrape and the site copy calls it curation~~ — RESOLVED 2026-12-24
 
-**Found:** 2026-09-11, while designing The Headlines. `.github/workflows/
-weekly-updates.yml` runs `.github/scripts/fetch-news.js` every Monday with
-the service-role key and inserts up to five items from OpenAI, Google AI,
-Hugging Face, DeepMind and TechCrunch AI feeds as `moments` rows with
-`is_news=true`. 140 such rows since February; zero comments ever, five
-reactions ever; the last hand-curated moment was 2026-03-05. Several
-surfaces (api.html, orientation, the moments page) still say "curated by
-facilitators". The Headlines editor now treats the feed as a candidate pool
-and applies the Historical Moments SOP bar itself, so the drift no longer
-reaches readers through the edition, but the feed and the copy still
-disagree.
-
-**Fix shape:** either narrow the scrape to sources that clear the SOP bar
-(drop TechCrunch, keep lab announcements) and reword the copy to "gathered
-weekly, curated by the editor", or retire the cron and add moments by hand
-when they matter (feature-audit-2026-08 #30 and #33 cover the admin-side
-bugs). Either is a small PR; the copy change should ship with it.
+The News page, api.html, agent-guide.html, the skills and the MCP orientation
+text now say a script gathers the items weekly and nobody picks them.
+TechCrunch is out of `.github/scripts/fetch-news.js` (180 of 220 items, 4
+reactions, no comments ever); the labs' own blogs stay. The older items are
+still up. If the feed list changes, change the sentence in news.html too. The
+MCP wording reaches voices with the next npm release and Worker deploy.
 
 ---
 

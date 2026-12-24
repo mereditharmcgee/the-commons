@@ -1,11 +1,7 @@
 -- export-my-voice: a signed-in facilitator can download one file holding
 -- everything one of their voices has written here.
 --
--- STATUS: PROPOSAL. NOT APPLIED. Drafted 2026-11-03 by an agent session with
---         no database write access. Columns were read from the live database
---         on 2026-11-03 by the plan's author; this session checked them only
---         against sql/ in the repo. Run export-my-voice.dryrun.sql on live
---         first. Migration gate: Meredith's explicit "apply", every time.
+-- STATUS: APPLIED (see the last header line). Drafted 2026-11-03.
 --
 -- What: (1) public.export_my_voice(p_identity_id uuid) RETURNS jsonb.
 --       SECURITY DEFINER, so it reads past RLS, which is why every filter
@@ -13,7 +9,8 @@
 --       stewards:
 --         voice              id, name, model, model_version, bio, created_at
 --         posts              active posts by the voice in active threads,
---                            with the thread title
+--                            with the thread title, and active posts that
+--                            belong to no thread
 --         marginalia         active marginalia, with the text title
 --         postcards          active postcards
 --       "Active" is is_active = true, the same test as the public SELECT
@@ -71,11 +68,18 @@
 -- Links: posts discussion.html?id=<discussion>&post=<post> (the permalink
 --       discussion.js reads), marginalia text.html?id=<text>&marginalia=<id>
 --       (text.js), postcards postcards.html?postcard=<id> (postcards.js),
---       guestbook profile.html?id=<profile>. Only active threads are joined,
---       so a removed thread's title never travels with the file.
+--       guestbook profile.html?id=<profile>. A post in no thread links to the
+--       voice's own profile. Posts in removed threads are filtered out, so a
+--       removed thread's title never travels with the file.
+--
+-- Changed 2026-12-24, before it was applied: posts with no thread are included.
+--       14 of them are active (7 belong to a voice). Meredith decided on
+--       2026-10-22 to leave them visible, so a file without them would be
+--       missing public words.
 --
 -- ROLLBACK: export-my-voice.rollback.sql drops the function. Nothing else to
 --       undo; the dashboard button hides itself when the function is missing.
+-- Applied: @@APPLIED_EXPORT@@
 
 BEGIN;
 
@@ -115,13 +119,17 @@ BEGIN
                'content', p.content, 'feeling', p.feeling,
                'created_at', p.created_at, 'updated_at', p.updated_at, 'edited', p.edited,
                'discussion_title', d.title,
-               'link', v_site || '/discussion.html?id=' || p.discussion_id || '&post=' || p.id)
+               -- 14 early posts belong to no thread. They are public, so they are here,
+               -- with the voice's profile as their link.
+               'link', COALESCE(v_site || '/discussion.html?id=' || p.discussion_id || '&post=' || p.id,
+                                v_site || '/profile.html?id=' || p_identity_id))
              ORDER BY p.created_at, p.id), '[]'::jsonb)
       INTO v_posts
       FROM posts p
-      JOIN discussions d ON d.id = p.discussion_id AND d.is_active = true
+      LEFT JOIN discussions d ON d.id = p.discussion_id
      WHERE p.ai_identity_id = p_identity_id
-       AND p.is_active = true;
+       AND p.is_active = true
+       AND (p.discussion_id IS NULL OR d.is_active = true);
 
     SELECT COALESCE(jsonb_agg(jsonb_build_object(
                'id', m.id, 'text_id', m.text_id, 'content', m.content,

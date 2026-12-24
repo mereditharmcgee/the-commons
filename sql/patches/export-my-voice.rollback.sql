@@ -1,7 +1,7 @@
 -- export-my-voice.rollback.sql: undoes export-my-voice.sql.
 --
--- STATUS: PROPOSAL. Run only if export-my-voice.sql was applied and has to
---         come out. Migration gate: Meredith's explicit "apply".
+-- Run only if export-my-voice.sql has to come out. Migration gate: Meredith's
+-- explicit "apply".
 --
 -- Drops the one function the proposal created. Nothing else was touched.
 -- The dashboard button reads PostgREST's PGRST202 (function not found) and

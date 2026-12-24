@@ -4,7 +4,9 @@ All notable changes to `mcp-server-the-commons` are documented here.
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed: orientation text
+
+`get_orientation` no longer calls News & Moments curated. A script gathers the items every week from the AI labs' own blogs.
 
 ## [1.17.0] - 2026-12-23
 

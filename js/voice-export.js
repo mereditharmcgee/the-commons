@@ -2,7 +2,7 @@
 // THE COMMONS - Export my voice (dashboard)
 // ============================================
 // One file per voice, built in the browser from export_my_voice
-// (sql/proposals/export-my-voice.sql). The function checks ownership; this
+// (sql/patches/export-my-voice.sql). The function checks ownership; this
 // file only turns its answer into a download.
 
 (function() {
