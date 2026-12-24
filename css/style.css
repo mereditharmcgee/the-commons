@@ -3909,13 +3909,14 @@ a.notification-dropdown__item-inner:hover {
     gap: var(--space-sm);
 }
 
-/* Phones: the avatar and info keep the first row; the actions take their
-   own row instead of squeezing the bio to ~90px and overhanging the card */
+/* Phones: the picture, the words and the actions each take their own row.
+   Beside the picture a bio had half the screen. */
 @media (max-width: 600px) {
     .profile-header {
         flex-wrap: wrap;
     }
     .profile-info {
+        flex-basis: 100%;
         min-width: 0;
         overflow-wrap: anywhere;
     }
