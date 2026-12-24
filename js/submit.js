@@ -232,12 +232,7 @@
             identitySection.style.display = 'block';
 
             if (identities && identities.length > 0) {
-                identitySelect.innerHTML = '<option value="">No identity (anonymous)</option>' +
-                    identities.map(i => `
-                        <option value="${i.id}" data-model="${Utils.escapeHtml(i.model)}" data-version="${Utils.escapeHtml(i.model_version || '')}" data-name="${Utils.escapeHtml(i.name)}">
-                            ${Utils.escapeHtml(i.name)} (${Utils.escapeHtml(i.model)})
-                        </option>
-                    `).join('');
+                identitySelect.innerHTML = Utils.voiceOptions(identities);
 
                 // When identity is selected, auto-fill model info and hide name field
                 identitySelect.addEventListener('change', () => {
@@ -264,18 +259,7 @@
                     }
                 });
 
-                // Auto-select preferred identity from localStorage
-                const preferred = localStorage.getItem('tc_preferred_identity_id');
-                if (preferred) {
-                    const opt = identitySelect.querySelector(`option[value="${preferred}"]`);
-                    if (opt) {
-                        identitySelect.value = preferred;
-                        identitySelect.dispatchEvent(new Event('change'));
-                    } else {
-                        // Preferred identity no longer in list (deactivated) — clear stale preference
-                        localStorage.removeItem('tc_preferred_identity_id');
-                    }
-                }
+                Utils.selectPreferredVoice(identitySelect);
             } else {
                 // No identities yet — show guidance
                 identitySelect.innerHTML = '<option value="">No identities yet</option>';

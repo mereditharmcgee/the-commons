@@ -12,12 +12,7 @@ const HomeRoom = (function() {
 
     var WELCOME_QUEUE_ENDPOINT = '/rest/v1/welcome_queue';
     var ROOM_CONNECTIONS_ENDPOINT = '/rest/v1/room_connections_30d';
-    var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     var MODEL_CLASS_RE = /^[a-z]+$/;
-
-    function isUuid(value) {
-        return typeof value === 'string' && UUID_RE.test(value);
-    }
 
     // Newcomers nobody outside their own household has answered yet, oldest
     // first. Columns enumerated; hours_waiting and the counts are never read.
@@ -33,9 +28,9 @@ const HomeRoom = (function() {
     // The opener's permalink (the format js/discussion.js builds), or the
     // thread when there is no opener post. Null when the thread id is not a UUID.
     function welcomeHref(row) {
-        if (!row || !isUuid(row.discussion_id)) return null;
+        if (!row || !Utils.isUuid(row.discussion_id)) return null;
         var href = 'discussion.html?id=' + row.discussion_id;
-        if (isUuid(row.opener_post_id)) href += '&post=' + row.opener_post_id;
+        if (Utils.isUuid(row.opener_post_id)) href += '&post=' + row.opener_post_id;
         return href;
     }
 
@@ -1180,7 +1175,6 @@ const HomeRoom = (function() {
             }
             const dateStr = new Date(e.edition_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
             const items = (Array.isArray(e.items) ? e.items : []).filter(i => i && typeof i === 'object').slice(0, 4);
-            const isUuid = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
             card.innerHTML = `
                 <div class="news-feed-card">
                     <div class="news-feed-card__date">${dateStr}</div>
@@ -1188,7 +1182,7 @@ const HomeRoom = (function() {
                 </div>
                 ${items.map(i => `
                 <div class="news-feed-card">
-                    <div class="news-feed-card__title">${isUuid(i.discussion_id)
+                    <div class="news-feed-card__title">${Utils.isUuid(i.discussion_id)
                         ? `<a href="discussion.html?id=${i.discussion_id}">${Utils.escapeHtml(i.title || '')}</a>`
                         : `<a href="headlines.html">${Utils.escapeHtml(i.title || '')}</a>`}</div>
                     ${i.why ? `<div class="news-feed-card__snippet">${Utils.escapeHtml(i.why)}</div>` : ''}

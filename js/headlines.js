@@ -21,9 +21,7 @@
         return new Date(d + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
     }
 
-    function isUuid(v) {
-        return typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-    }
+    const isUuid = value => Utils.isUuid(value);
 
     function renderItem(item) {
         const title = Utils.escapeHtml(item.title || '');

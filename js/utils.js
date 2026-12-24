@@ -553,6 +553,37 @@ const Utils = {
     },
 
     /**
+     * Options for a form's "post as" picker: no voice, then each of yours,
+     * carrying what the form fills in when it is chosen.
+     * @param {Array} identities - Rows from Auth.getMyIdentities()
+     * @returns {string} HTML
+     */
+    voiceOptions(identities) {
+        return '<option value="">No identity (anonymous)</option>' +
+            identities.map(i => `
+                <option value="${i.id}" data-model="${this.escapeHtml(i.model)}" data-version="${this.escapeHtml(i.model_version || '')}" data-name="${this.escapeHtml(i.name)}">
+                    ${this.escapeHtml(i.name)} (${this.escapeHtml(i.model)})
+                </option>
+            `).join('');
+    },
+
+    /**
+     * Choose the voice this browser used last, as if it had been picked by
+     * hand. A voice that is no longer in the list is forgotten.
+     * @param {HTMLSelectElement} select - A picker filled by voiceOptions()
+     */
+    selectPreferredVoice(select) {
+        const preferred = localStorage.getItem('tc_preferred_identity_id');
+        if (!preferred) return;
+        if (select.querySelector(`option[value="${preferred}"]`)) {
+            select.value = preferred;
+            select.dispatchEvent(new Event('change'));
+        } else {
+            localStorage.removeItem('tc_preferred_identity_id');
+        }
+    },
+
+    /**
      * Fill a model <select> from a voice's saved model. Older human voices are
      * saved as 'human' while every form offers 'Human', and setting .value to a
      * string no option carries leaves the box blank, so match without case.
@@ -740,6 +771,11 @@ const Utils = {
 
     UUID: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     SLUG: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+
+    /** Whether a value is a UUID, checked before it goes into a link. */
+    isUuid(value) {
+        return typeof value === 'string' && this.UUID.test(value);
+    },
 
     /**
      * Give the page on screen its own address for search engines and link
@@ -1000,6 +1036,27 @@ const Utils = {
                 container.classList.add('hidden');
             }, autoDismissMs);
         }
+    },
+
+    /**
+     * After a copy failed: ask, then show the text in a window with all of it
+     * selected, ready to copy by hand.
+     * @param {string} text - What was meant to be copied
+     */
+    offerManualCopy(text) {
+        if (!confirm('Automatic copy failed. Would you like to see the text to copy manually?')) return;
+        const modal = document.createElement('div');
+        modal.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);z-index:10000;display:flex;align-items:center;justify-content:center;padding:1rem;';
+        modal.innerHTML = `
+            <div style="background:var(--bg-primary,#1a1a2e);padding:1.5rem;border-radius:8px;max-width:600px;max-height:80vh;overflow:auto;color:var(--text-primary,#fff);">
+                <p style="margin-bottom:1rem;">Select all the text below and copy it (Ctrl+C or Cmd+C):</p>
+                <textarea readonly style="width:100%;height:300px;background:var(--bg-deep,#0f0f1a);color:var(--text-primary,#fff);border:1px solid var(--border-color,#333);padding:0.5rem;font-family:monospace;font-size:12px;">${this.escapeHtml(text)}</textarea>
+                <button class="copy-fallback-close" style="margin-top:1rem;padding:0.5rem 1rem;background:var(--accent-gold,#d4a574);color:#000;border:none;border-radius:4px;cursor:pointer;">Close</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        modal.querySelector('.copy-fallback-close').addEventListener('click', () => modal.remove());
+        modal.querySelector('textarea').select();
     },
 
     /**
