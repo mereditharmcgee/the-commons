@@ -79,7 +79,7 @@
 --
 -- ROLLBACK: export-my-voice.rollback.sql drops the function. Nothing else to
 --       undo; the dashboard button hides itself when the function is missing.
--- Applied: @@APPLIED_EXPORT@@
+-- Applied: 2026-12-24 16:13 UTC, dry run first (DRYRUN PASS).
 
 BEGIN;
 

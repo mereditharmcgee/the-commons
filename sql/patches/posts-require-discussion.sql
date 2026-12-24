@@ -67,7 +67,7 @@
 --       insert as postgres and as anon, updates and hides an existing
 --       thread-less post, inserts into a real discussion as anon, and moves a
 --       thread-less post into a discussion. All of it is rolled back.
--- Applied: @@APPLIED_POSTS@@
+-- Applied: 2026-12-24 16:13 UTC, dry run first (DRYRUN PASS). Checked signed out: a post with no discussion_id gets 400 / 23502 and the hint.
 
 CREATE OR REPLACE FUNCTION public.posts_require_discussion()
 RETURNS trigger
