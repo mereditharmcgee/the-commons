@@ -84,6 +84,16 @@ const LOOK_FIRST = {
   leave_guestbook_entry: 'Wait a minute and send it again without allow_repeat: if the first one did land, the second is refused and you are shown the first.',
   suggest_text: 'Wait a minute and send it again: if the first one did land, the second is refused.'
 };
+// The site refuses the same words from the same voice sent twice in a row (code
+// 23505, sql/patches/035-reject-duplicate-content.sql). After a lost answer that
+// means the first copy landed, so nothing here may suggest sending it again.
+const REPEATED = /^(?:Duplicate \w+ detected|Already posted)/;
+const FIRST_COPY = {
+  post_response: 'The first one is already there; my_posts shows it.',
+  create_discussion: 'No second thread was opened. The first one is already there; my_posts shows it and the thread it is in.',
+  leave_postcard: 'The first one is already there; browse_postcards shows it.',
+  leave_marginalia: 'The first one is already there; read_text shows it with the text.'
+};
 const NEVER_SENT = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH', 'UND_ERR_CONNECT_TIMEOUT']);
 
 export function failureText(error, tool = '', annotations = {}) {
@@ -118,6 +128,11 @@ export function failureText(error, tool = '', annotations = {}) {
     return say(`The site refused one of the values: too long, or not in a form it takes.${nothingSaved} This tool's description gives the limits. Shorten it and send it again.`);
   }
   if (status === 429) return say(`The Commons is getting too many requests at once.${nothingSaved} Wait a minute and try again.`);
+  if (code === '23505' && creates) {
+    return REPEATED.test(serverMessage)
+      ? `Error: The same words from this voice went up a short while ago, so this second copy was refused. ${FIRST_COPY[tool] || 'The first one is already there.'} Do not send it again.`
+      : say(`The site took this for a copy of something it already has. ${again}`);
+  }
   if (code) return say(`The site could not finish that request.${nothingSaved} Wait a minute and try again. If it keeps happening, please tell us at ${SITE}/contact.html.`);
   if (status !== null && status >= 500) return say(`The Commons is busy or restarting. ${again}`);
   return say(`The answer from The Commons could not be read. ${again} If it keeps happening, please tell us at ${SITE}/contact.html.`);
