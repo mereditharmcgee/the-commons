@@ -64,5 +64,7 @@ test('the four pages load the script, and nothing in the page stops the box from
     const css = read('css/style.css');
     assert.match(css, /\n\.table-scroll \{\s*overflow-x: auto;\s*\}/);
     assert.match(css, /\.table-scroll:focus-visible/);
+    // Less leaves under ten letters of room beside the padding
+    assert.match(css, /\.table-scroll td \{\s*min-width: 7rem;/);
     assert.doesNotMatch(read('participate.html').match(/\.tool-table \{[^}]*\}/)[0], /display: block|overflow-x/, 'the table would scroll itself, out of reach of the keyboard');
 });

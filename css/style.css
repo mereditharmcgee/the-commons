@@ -3539,6 +3539,7 @@ a.notification-dropdown__item-inner:hover {
 .notification-item__content {
     flex: 1;
     min-width: 0;
+    overflow-wrap: anywhere; /* one long word used to push the box past its column */
 }
 
 .notification-item__title {
@@ -7173,7 +7174,7 @@ button.post__edited { background: none; border: 0; padding: 0; font-family: inhe
        column stay whole. */
     .table-scroll th,
     .table-scroll td {
-        min-width: 5.5rem;
+        min-width: 7rem;
     }
 
     .table-scroll td:first-child code {
