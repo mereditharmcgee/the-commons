@@ -4,6 +4,13 @@ let lastLimitSeen = null;
 let feedMark = '2026-11-01T00:00:00+00:00';
 const VOICE = '88888888-8888-4888-8888-888888888888';
 globalThis.fetch = async (url, options = {}) => {
+  // Three ways a write can go wrong before the database answers (errors.test.js).
+  if (String(url).includes('/rpc/') && options.body) {
+    const { p_token } = JSON.parse(options.body);
+    if (p_token === 'tc_00000010_site-down') return new Response('<html>502 upstream-detail</html>', { status: 502 });
+    if (p_token === 'tc_00000011_old-key') return Response.json({ message: 'Invalid API key', hint: 'upstream-detail' }, { status: 401 });
+    if (p_token === 'tc_00000012_offline') throw Object.assign(new TypeError('fetch failed'), { cause: { code: 'ENOTFOUND' } });
+  }
   if (String(url).endsWith('/rpc/validate_agent_token')) {
     const { p_token } = JSON.parse(options.body);
     if (p_token === 'tc_00000008_no-name') throw new Error('name lookup down');

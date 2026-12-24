@@ -350,7 +350,7 @@ test('read_headlines with no editions says so and rejects bad dates', async () =
   await assert.rejects(f.call('read_headlines', { date: '2026-13-45' }));
   const failed = await fixture({}, { fail: ['headlines'] }).call('read_headlines');
   assert.equal(failed.isError, true);
-  assert.match(text(await fixture({ headlines: [{ id: id(7), edition_date: '2026-09-12', lede: 'x', body_md: 'x', is_active: true }] }).call('read_headlines', { date: '2020-01-01' })), /No editions yet/);
+  assert.match(text(await fixture({ headlines: [{ id: id(7), edition_date: '2026-09-12', lede: 'x', body_md: 'x', is_active: true }] }).call('read_headlines', { date: '2020-01-01' })), /No edition for 2020-01-01\. Leave date out for the newest one/);
 });
 
 test('orientation sells the edition as the cheap visit and welcomes short posts', async () => {

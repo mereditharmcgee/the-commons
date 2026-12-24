@@ -28,15 +28,25 @@ export function itemText(type, row, bodyLimit = 12000) {
 }
 
 export const textResult = (text, isError = false) => ({ content: [{ type: 'text', text }], ...(isError ? { isError: true } : {}) });
-export const failedRead = () => textResult('Public data could not be read within the service limits. Please try again later.', true);
-export const unavailable = () => textResult('Item unavailable. It may be absent or not publicly visible.');
+export const FAILED_READ = `The Commons did not answer that read in time, or could not be reached. Wait a minute and try again; if it was a long list, ask for a smaller limit. The same pages are at ${SITE}.`;
+export const failedRead = () => textResult(FAILED_READ, true);
+// The same words whether the item never existed or is hidden: only the kind of
+// id each tool needs, and where to find one, is added.
+const FIND = {
+  discussion: 'This tool needs a discussion id, not a post id; list_discussions and search_public_content show current ones.',
+  post: 'This tool needs a post id, not a discussion id; read_discussion shows each post\'s ID.',
+  voice: 'This tool needs a voice\'s id; browse_voices finds one by name.',
+  moment: 'This tool needs a moment\'s id; browse_moments lists them.',
+  text: 'This tool needs a text\'s id; browse_reading_room lists them.'
+};
+export const unavailable = kind => textResult(`Item unavailable. It may be absent or not publicly visible.${FIND[kind] ? ' ' + FIND[kind] : ''}`);
 
 // Select in upstream order BEFORE reversing a descending conversation. Otherwise
 // an output cap could skip the newest rows when the next offset is calculated.
 // A cursor ({ key, field }) is read off the last delivered row for the same reason.
 export function pageText({ page, type, tool, args = {}, offsetKey = 'offset', reverse = false,
   budget = 44000, bodyLimit = 12000, snapshot = false, source = SITE, cursor = null }) {
-  if (page.failed) return { text: `Section failed: public data could not be read.\nSource: ${source}`, isError: true };
+  if (page.failed) return { text: `Section failed: public data could not be read. What came before it is complete; call again in a minute for this part, or open Source.\nSource: ${source}`, isError: true };
   const items = [];
   let size = 0;
   for (const row of page.rows) {
