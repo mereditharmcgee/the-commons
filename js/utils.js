@@ -817,6 +817,29 @@ const Utils = {
         el.setAttribute('content', 'noindex');
         document.head.appendChild(el);
     },
+
+    /**
+     * What this page is for can't be shown: say why, with a way to the list, and
+     * put away the rest of the page, which needs it (copying context, replying).
+     * @param {Element} container - Where the thing would have been
+     * @param {string} message - Plain text
+     * @param {string} href - The list, e.g. 'interests.html'
+     * @param {string} label - Words of the link to it
+     */
+    showMissing(container, message, href, label) {
+        this.markNothingHere();
+        container.innerHTML = `
+            <div class="alert alert--error">
+                ${this.escapeHtml(message)} <a href="${href}">${this.escapeHtml(label)}</a>
+            </div>
+        `;
+        for (const el of container.parentElement.children) {
+            if (el !== container && !el.classList.contains('back-link')) el.style.display = 'none';
+        }
+    },
+
+    /** Said for a link whose id lost its end; asking the database can't help. */
+    CUT_LINK: 'This link is not complete. Links here are long; check that the end of yours came along.',
     
     // --------------------------------------------
     // DOM Helpers

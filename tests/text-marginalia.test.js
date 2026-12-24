@@ -31,7 +31,7 @@ function runTextPage(marginalia) {
         formatRelativeTime: () => 'just now',
         readingTimeLabel: () => '≈1 min',
         showLoading() {}, showEmpty() {}, showError() {},
-        setPageAddress: () => true, markNothingHere() {}
+        setPageAddress: () => true, markNothingHere() {}, isUuid: () => true
     });
     vm.runInContext(read('js/text.js'), s.context, { filename: 'js/text.js' });
     return { ...s, discovery };
