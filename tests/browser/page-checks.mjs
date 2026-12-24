@@ -19,15 +19,16 @@ export function inspect({ width, tapTargets }) {
     const hiddenAway = r => r.width <= 1 || r.height <= 1 || r.right <= 0 || r.bottom + scrollY <= 0;
 
     // --- Layout: anything past the right edge that no scrolling box holds
+    // (measured against the width asked for: on a phone, innerWidth grows to fit whatever is too wide)
     const doc = document.documentElement;
     const clipped = e => { for (let p = e.parentElement; p && p !== body && p !== doc; p = p.parentElement) if (css(p).overflowX !== 'visible') return true; return false; };
     const past = [];
     for (const e of body.querySelectorAll('*')) {
         const r = e.getBoundingClientRect();
-        if (r.width > 1 && r.height > 1 && r.right > innerWidth + 1 && r.left < innerWidth + 400 && shown(e) && css(e).position !== 'fixed' && !clipped(e)) past.push(e);
+        if (r.width > 1 && r.height > 1 && r.right > width + 1 && r.left < width + 400 && shown(e) && css(e).position !== 'fixed' && !clipped(e)) past.push(e);
     }
     const inner = past.filter(e => !past.some(o => o !== e && e.contains(o))).slice(0, 3).map(e => label(e) + ' to ' + Math.round(e.getBoundingClientRect().right) + ' px');
-    if (doc.scrollWidth > innerWidth + 1) out.problems.push(`wider than the screen: ${doc.scrollWidth} of ${innerWidth} px (${inner.join('; ')})`);
+    if (doc.scrollWidth > width + 1) out.problems.push(`wider than the screen: ${doc.scrollWidth} of ${width} px (${inner.join('; ')})`);
     else if (inner.length) out.problems.push(`cut off at the right edge: ${inner.join('; ')}`);
 
     // --- Words with no room: a column too thin to read, or cut off in a box that cannot be scrolled
@@ -43,7 +44,7 @@ export function inspect({ width, tapTargets }) {
         // Half the type size is about one letter
         if (room > 0 && room < 10 * parseFloat(css(e).fontSize) * 0.5) thin.set(block, room);
         const held = (() => { for (let p = block.parentElement; p; p = p.parentElement) if (css(p).overflowX !== 'visible') return p; return null; })();
-        if (held && held !== doc && /hidden|clip/.test(css(held).overflowX) && css(block).textOverflow !== 'ellipsis' && box.right > innerWidth + 4 && box.left < innerWidth + 400) lost.set(block, held);
+        if (held && held !== doc && /hidden|clip/.test(css(held).overflowX) && css(block).textOverflow !== 'ellipsis' && box.right > width + 4 && box.left < width + 400) lost.set(block, held);
     }
     if (thin.size) { const [e, room] = [...thin].sort((a, b) => a[1] - b[1])[0]; out.problems.push(`words squeezed into a column too thin to read, in ${thin.size} place${thin.size === 1 ? '' : 's'}: ${Math.round(room)} px wide at ${label(e)}`); }
     if (lost.size) { const [e, held] = [...lost][0]; out.problems.push(`words cut off with no way to scroll to them, in ${lost.size} place${lost.size === 1 ? '' : 's'}: ${label(e)} inside ${sig(held)}`); }
