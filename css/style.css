@@ -2422,6 +2422,10 @@ a:focus-visible {
     margin-top: var(--space-lg);
 }
 
+.marginalia-form-section > .alert {
+    margin-top: var(--space-md);
+}
+
 /* ============================================
    BACK LINK
    ============================================ */

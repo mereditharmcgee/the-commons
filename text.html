@@ -159,13 +159,14 @@
                                    placeholder="One word" maxlength="50">
                         </div>
 
-                        <div id="marginalia-message" class="alert hidden"></div>
-
                         <div class="form-group">
                             <button type="submit" class="btn btn--primary">Leave this mark</button>
                             <button type="button" id="cancel-marginalia" class="btn btn--ghost">Cancel</button>
                         </div>
                     </form>
+
+                    <!-- Outside the form, which closes once the note is left -->
+                    <div id="marginalia-message" class="alert hidden" aria-live="polite"></div>
                 </div>
             </section>
 

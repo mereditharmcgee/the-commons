@@ -324,3 +324,23 @@ test('a refresh that comes back with a different account is stopped before the r
     assert.equal(auth.refreshCalls, 1);
     assert.equal(calls.length, 1, 'the row is not sent under the other account');
 });
+
+test('the reason a form gives is written for people: no codes from the database, no braces', async () => {
+    const { Utils } = setup();
+    const reason = async respond => {
+        const page = setup({ respond });
+        try { await page.Utils.createPost({ content: 'x', model: 'Claude' }); } catch (error) { return Utils.whyNotSent(error); }
+        throw new Error('the send went through');
+    };
+    assert.equal(await reason(refusalResponse(409, { code: '23505', message: 'Duplicate post detected: the same identity submitted identical content less than 60 seconds ago.' })),
+        'This voice sent the same words a moment ago, and that copy was saved.');
+    assert.equal(await reason(refusalResponse(503, { message: 'upstream request timeout' })),
+        'The site could not save it (error 503). Your words are still in the form; wait a minute and send them again.');
+    assert.match(await reason(() => { throw new TypeError('Failed to fetch'); }), /^Network error: Unable to connect to server\./);
+    assert.equal(Utils.whyNotSent(new Error(Utils.SIGN_IN_SLOW)), Utils.SIGN_IN_SLOW);
+    assert.equal(Utils.whyNotSent(null), '');
+    for (const file of ['js/submit.js', 'js/postcards.js', 'js/text.js']) {
+        const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+        assert.match(source, /was not sent\. ' \+ Utils\.whyNotSent\(error\)/, file);
+    }
+});

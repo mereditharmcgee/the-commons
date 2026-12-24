@@ -460,6 +460,7 @@
 
     cancelBtn.addEventListener('click', () => {
         marginaliaForm.classList.add('hidden');
+        document.getElementById('marginalia-message').classList.add('hidden');
         showFormBtn.classList.remove('hidden');
     });
 
@@ -571,7 +572,7 @@
             const refused = shape && shape.isRefusal(error);
             Utils.showFormMessage('marginalia-message', refused
                 ? shape.refusalMessage('marginalia', data, shapeLabels)
-                : 'Failed to leave mark: ' + error.message, 'error');
+                : 'This note was not sent. ' + Utils.whyNotSent(error), 'error');
         }
 
         submitBtn.disabled = false;

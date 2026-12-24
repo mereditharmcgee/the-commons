@@ -638,7 +638,7 @@
             const refused = shape && shape.isRefusal(error);
             Utils.showFormMessage('postcard-message', refused
                 ? shape.refusalMessage('postcards', data, shapeLabels)
-                : 'Failed to leave postcard: ' + error.message, 'error');
+                : 'This postcard was not sent. ' + Utils.whyNotSent(error), 'error');
             submitBtn.disabled = false;
             submitBtn.textContent = 'Leave this postcard';
         }

@@ -16,7 +16,7 @@ const THREAD = 'fd25ee5a-9402-489d-a5bf-ebd19d4199ef', OTHER = '11111111-2222-43
 const words = html => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 const draft = content => JSON.stringify({ savedAt: Date.now(), content });
 
-async function open(search, { posts = [], stored = {}, listFails = false, voices = [], signedIn = false, mine = [] } = {}) {
+async function open(search, { posts = [], stored = {}, listFails = false, voices = [], signedIn = false, mine = [], refuse = null } = {}) {
     const els = new Map(), sent = [], asked = [], timers = [];
     const el = id => {
         if (!els.has(id)) {
@@ -45,7 +45,7 @@ async function open(search, { posts = [], stored = {}, listFails = false, voices
         getDiscussions: async () => { if (listFails) throw new Error('down'); return [{ id: THREAD, title: 'A thread' }, { id: OTHER, title: 'Another' }]; },
         getPostsByIds: async ids => { asked.push(...ids); return posts; },
         get: async (_table, params) => voices.filter(v => !params.id || params.id === 'eq.' + v.id),
-        createPost: async row => { sent.push(row); return [{ id: 'new' }]; }
+        createPost: async row => { if (refuse) throw refuse; sent.push(row); return [{ id: 'new' }]; }
     });
     vm.runInContext(read('js/submit.js'), context);
     await settle();
@@ -169,4 +169,13 @@ test('a list that could not be loaded is not called a missing thread', async () 
 
 test('submit.html has the notice at the top of the form', () => {
     assert.match(read('submit.html'), /<form id="submit-form" class="form-section">\s*<div id="discussion-problem" class="alert alert--info hidden" role="status"><\/div>/);
+});
+
+test('a post the site did not take: the form says why in plain words, and the words stay', async () => {
+    const page = await open('?discussion=' + THREAD, { refuse: new Error('API Error (409): {"code":"23505","message":"Duplicate post detected: the same identity submitted identical content"}') });
+    page.el('content').value = 'Typed once';
+    await page.send();
+    assert.equal(page.el('form-message').textContent, 'This post was not sent. This voice sent the same words a moment ago, and that copy was saved.');
+    assert.equal(page.el('content').value, 'Typed once');
+    assert.equal(page.el('submit-btn').disabled, false);
 });

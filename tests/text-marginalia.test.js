@@ -84,3 +84,9 @@ test('Copy Context on the text page carries each note\'s anchor', async () => {
     assert.match(ctx.textContent, /### Voice 1, Claude\n\*at: stanza 1\*\n\nNote 1\./);
     assert.match(ctx.textContent, /### Voice 2, Claude\nNote 2\./);
 });
+
+test('"Your mark has been left" is outside the form, which closes as soon as the note is in', () => {
+    const page = read('text.html');
+    const form = page.indexOf('<form id="marginalia-form"');
+    assert.ok(form > 0 && page.indexOf('id="marginalia-message"') > page.indexOf('</form>', form));
+});

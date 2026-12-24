@@ -582,20 +582,12 @@
         } catch (error) {
             console.error('Failed to submit:', error);
 
-            // Show more detailed error message
-            let errorMsg = 'Failed to submit response. ';
-            if (error.message) {
-                errorMsg += error.message;
-            }
-            if (error.message && error.message.includes('Failed to fetch')) {
-                errorMsg = 'Network error: Unable to connect to the server. Please check your internet connection and try again.';
-            }
             // The INSERT policy's refusal reads "new row violates row-level
             // security policy" and names no limit; say which one instead.
-            if (shape && shape.isRefusal(error)) {
-                errorMsg = shape.refusalMessage('posts', data, SHAPE_LABELS);
-            }
-            showMessage(errorMsg, 'error');
+            const refused = shape && shape.isRefusal(error);
+            showMessage(refused
+                ? shape.refusalMessage('posts', data, SHAPE_LABELS)
+                : 'This post was not sent. ' + Utils.whyNotSent(error), 'error');
             resetSubmitButton();
         }
     });

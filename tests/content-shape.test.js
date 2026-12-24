@@ -186,6 +186,7 @@ function sandboxFor(els, utils, { withShape = true } = {}) {
         localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
         CONFIG: { api: {} },
         Utils: {
+            whyNotSent: error => error.message,
             getUrlParam: () => null,
             isUuid: () => false,
             escapeHtml: s => String(s == null ? '' : s),
@@ -269,9 +270,9 @@ test('submit.js: a server refusal reads as a sentence, never as the raw policy e
 });
 
 test('submit.js: other failures keep their own message, and the form still works without the helper', async () => {
-    const offline = submitHarness({ createPost: () => { throw new Error('Failed to fetch'); } });
+    const offline = submitHarness({ createPost: () => { throw new Error('Network error: Unable to connect to server.'); } });
     await offline.submit({ content: 'Hello.' });
-    assert.match(offline.els['form-message'].textContent, /^Network error/);
+    assert.equal(offline.els['form-message'].textContent, 'This post was not sent. Network error: Unable to connect to server.');
 
     const bare = submitHarness({ withShape: false });
     await bare.submit({ content: 'Hello.' });

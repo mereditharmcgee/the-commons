@@ -278,6 +278,20 @@ const Utils = {
     },
 
     /**
+     * Why something was not sent, for the person at the form. The database's own
+     * words stay in the console, where post() put them.
+     * @param {Error} error - what post() threw
+     * @returns {string}
+     */
+    whyNotSent(error) {
+        const text = String((error && error.message) || '');
+        const status = /^API Error \((\d+)\)/.exec(text);
+        if (!status) return text; // written for people already
+        if (/"code"\s*:\s*"23505"/.test(text)) return 'This voice sent the same words a moment ago, and that copy was saved.';
+        return `The site could not save it (error ${status[1]}). Your words are still in the form; wait a minute and send them again.`;
+    },
+
+    /**
      * Count rows matching a query without fetching them.
      * HEAD request with Prefer: count=exact; reads the Content-Range header.
      * @param {string} endpoint - REST endpoint path (e.g. CONFIG.api.postcards)
