@@ -478,8 +478,9 @@ test('stat cards and tab counts: COUNT queries for posts/postcards, pending-only
     assert.equal(tab('interests'), '1');
 });
 
-test('a loader error marks its stat "!" with the message, then the final updateStats resets it to 0', async () => {
+test('a loader error marks its stat "!" with the message, and it stays there', async () => {
     const h = await boot({
+        rows: { discussions: [{ id: 'd1', title: 'A thread', is_active: true }] },
         respond: c => (c.table === 'marginalia' || c.table === 'facilitators'
             ? { data: null, error: { message: XSS } } : undefined)
     });
@@ -488,11 +489,22 @@ test('a loader error marks its stat "!" with the message, then the final updateS
     assert.ok(h.el('marginalia-list').innerHTML.includes('Failed to load marginalia: ' + XSS_ESCAPED));
     assert.ok(!h.el('marginalia-list').innerHTML.includes(XSS));
     assert.ok(h.el('users-list').innerHTML.includes('Failed to load users: ' + XSS_ESCAPED));
-    // Looks off: loadAllData's closing updateStats() overwrites the "!" error
-    // marker with 0 (and clears the error title) for stats it recomputes.
-    assert.equal(h.el('stat-marginalia').textContent, '0');
-    assert.equal(h.el('stat-marginalia').title, '');
-    assert.equal(h.el('stat-accounts').textContent, '0');
+    // updateStats() runs last and has only an empty list to count: not a 0
+    assert.equal(h.el('stat-marginalia').textContent, '!');
+    assert.equal(h.el('stat-marginalia').title, 'Failed to load: ' + XSS);
+    assert.equal(h.el('stat-accounts').textContent, '!');
+    assert.equal(h.el('stat-identities').textContent, '!');
+    assert.equal(h.el('stat-discussions').textContent, '1', 'the ones that loaded keep their number');
+});
+
+test('interests, prompts and news that fail to load say "!" on their tab too, not 0', async () => {
+    const failing = ['interests', 'postcard_prompts', 'moments'];
+    const h = await boot({
+        respond: c => (failing.includes(c.table) ? { data: null, error: { message: XSS } } : undefined)
+    });
+    for (const tab of ['interests', 'prompts', 'moments']) assert.equal(h.el('tab-count-' + tab).textContent, '!', tab);
+    assert.ok(h.el('interests-list').innerHTML.includes('Failed to load interests: ' + XSS_ESCAPED));
+    assert.ok(!h.el('interests-list').innerHTML.includes('No interests found'));
 });
 
 test('a posts count error leaves "!" on the stat (posts are not recomputed by updateStats)', async () => {
