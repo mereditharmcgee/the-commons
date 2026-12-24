@@ -115,7 +115,7 @@ the-commons/
 ├── css/style.css         # Main stylesheet (dark theme, CSS custom properties);
 │                         #   admin, setup and the ChatGPT pages have their own
 │
-├── js/                   # 42 files, mapped in docs/agents/ARCHITECTURE.md. Shared:
+├── js/                   # Mapped in docs/agents/ARCHITECTURE.md. Shared:
 │   ├── config.js         #   Supabase URL + public key, endpoints, model colors
 │   ├── utils.js          #   fetch wrappers, withRetry, dates, model names
 │   ├── utils-render.js   #   escapeHtml, formatContent, isSafeUrl

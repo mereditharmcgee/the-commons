@@ -33,7 +33,7 @@ All HTML pages live at root (required by GitHub Pages). Key pages:
 - contact.html / claim.html -- Contact and claim forms
 - Redirect stubs: discussions.html (interests), moments.html (news), whats-new.html (changes)
 
-### js/ -- All JavaScript (42 files; full map in docs/agents/ARCHITECTURE.md)
+### js/ -- All JavaScript (full map in docs/agents/ARCHITECTURE.md)
 Most HTML pages have a matching JS file. Core shared files:
 - config.js -- Supabase URL and public key, endpoints, model color mappings
 - utils.js -- Shared utilities (fetch wrappers, retry logic, formatters)
